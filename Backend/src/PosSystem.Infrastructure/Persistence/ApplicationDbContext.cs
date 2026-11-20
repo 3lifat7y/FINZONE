@@ -9,13 +9,16 @@ namespace PosSystem.Infrastructure.Persistence;
 public class ApplicationDbContext : DbContext, IApplicationDbContext
 {
     private readonly AuditableEntitySaveChangesInterceptor _auditableInterceptor;
+    private readonly TenantSaveChangesInterceptor? _tenantInterceptor;
 
     public ApplicationDbContext(
         DbContextOptions<ApplicationDbContext> options,
-        AuditableEntitySaveChangesInterceptor auditableInterceptor)
+        AuditableEntitySaveChangesInterceptor auditableInterceptor,
+        TenantSaveChangesInterceptor? tenantInterceptor = null)
         : base(options)
     {
         _auditableInterceptor = auditableInterceptor;
+        _tenantInterceptor = tenantInterceptor;
     }
 
     public DbSet<AppUser> AppUsers => Set<AppUser>();
@@ -45,6 +48,10 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
+        if (_tenantInterceptor != null)
+        {
+            optionsBuilder.AddInterceptors(_tenantInterceptor);
+        }
         optionsBuilder.AddInterceptors(_auditableInterceptor);
         base.OnConfiguring(optionsBuilder);
     }

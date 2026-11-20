@@ -35,8 +35,15 @@ public static class DependencyInjection
         services.AddScoped<ISalesInvoiceNumberGenerator, SalesInvoiceNumberGenerator>();
         services.AddScoped<IReturnInvoiceNumberGenerator, ReturnInvoiceNumberGenerator>();
 
+        // Multi-Tenancy Core Foundation (Phase 02)
+        services.AddScoped<ITenantContext, TenantContext>();
+        services.AddScoped<ITenantStorageService, TenantStorageService>();
+        services.AddScoped<ITenantCacheService, TenantCacheService>();
+        services.AddScoped<ITenantScopeExecutor, TenantScopeExecutor>();
+
         // Interceptors
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();
+        services.AddScoped<TenantSaveChangesInterceptor>();
 
         // Database Configuration - Explicit and Environment-Aware Provider Selection
         // Step 1: Resolve provider explicitly BEFORE any provider-specific configuration

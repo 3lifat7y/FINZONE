@@ -74,7 +74,7 @@ Every document in this directory is a complete, self-contained implementation pl
 |:---:|:---|:---|:---:|:---:|
 | **00** | [00-Repository-Audit-Report.md](file:///d:/Projects/Finzone/Implementation-Plans/00-Repository-Audit-Report.md)<br>[00-Architecture-Baseline.md](file:///d:/Projects/Finzone/Implementation-Plans/00-Architecture-Baseline.md)<br>[00-Frontend-Backend-Compatibility.md](file:///d:/Projects/Finzone/Implementation-Plans/00-Frontend-Backend-Compatibility.md)<br>[00-POS-Business-Rules-Compliance.md](file:///d:/Projects/Finzone/Implementation-Plans/00-POS-Business-Rules-Compliance.md)<br>[00-Technical-Verification-Report.md](file:///d:/Projects/Finzone/Implementation-Plans/00-Technical-Verification-Report.md)<br>[00-Phase-Closure-Report.md](file:///d:/Projects/Finzone/Implementation-Plans/00-Phase-Closure-Report.md) | Comprehensive audit of backend (.NET 10), frontend (Angular 19), 1,108 passing automated tests, zero QZ Tray, native printing certified | Read-only | Completed & Verified (Conditionally Ready on Owner Sign-off) |
 | **01** | [01-Modular-Architecture-Foundation.md](file:///d:/Projects/Finzone/Implementation-Plans/01-Modular-Architecture-Foundation.md)<br>[Phase-01-Module-Ownership-Matrix.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-01-Module-Ownership-Matrix.md)<br>[Phase-01-Dependency-Matrix.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-01-Dependency-Matrix.md)<br>[Phase-01-Modular-Architecture-Report.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-01-Modular-Architecture-Report.md)<br>[Phase-01-Frontend-Architecture-Mapping.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-01-Frontend-Architecture-Mapping.md)<br>[Phase-01-Architecture-Tests-Report.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-01-Architecture-Tests-Report.md)<br>[Phase-01-Closure-Report.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-01-Closure-Report.md) | 6 capability modules mapped, Clean Architecture verified, 10 automated architecture tests passing, 1,116 total automated tests (100%), 0 DB changes | No DB Changes | Completed & Ready for Owner Review |
-| **02** | [02-Multi-Tenancy-Core-Foundation.md](file:///d:/Projects/Finzone/Implementation-Plans/02-Multi-Tenancy-Core-Foundation.md) | ITenantContext, Middleware, Query Filters, Interceptors, Raw SQL | Code Abstractions Only | Planned |
+| **02** | [02-Multi-Tenancy-Core-Foundation.md](file:///d:/Projects/Finzone/Implementation-Plans/02-Multi-Tenancy-Core-Foundation.md)<br>[Phase-02-Pre-Implementation-Audit.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-02-Pre-Implementation-Audit.md)<br>[Phase-02-Tenant-Architecture-Report.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-02-Tenant-Architecture-Report.md)<br>[Phase-02-Tenant-Resolution-Flow.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-02-Tenant-Resolution-Flow.md)<br>[Phase-02-Tenant-Isolation-Matrix.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-02-Tenant-Isolation-Matrix.md)<br>[Phase-02-Raw-SQL-Isolation-Audit.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-02-Raw-SQL-Isolation-Audit.md)<br>[Phase-02-Storage-Cache-Isolation.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-02-Storage-Cache-Isolation.md)<br>[Phase-02-Testing-Report.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-02-Testing-Report.md)<br>[Phase-02-Closure-Report.md](file:///d:/Projects/Finzone/Implementation-Plans/Phase-02-Closure-Report.md) | ITenantContext, Middleware, Anti-Spoofing, Interceptors, Storage/Cache, 42 new tests, 1,158 total automated tests (100%), 0 DB changes | Code Abstractions Only | Completed & Ready for Owner Review |
 | **03** | [03-Database-Migration-Tenant-Isolation.md](file:///d:/Projects/Finzone/Implementation-Plans/03-Database-Migration-Tenant-Isolation.md) | Physical TenantId migration, composite indexes, atomic counters | Physical DB Schema Change | Planned |
 | **04** | [04-Identity-Authorization.md](file:///d:/Projects/Finzone/Implementation-Plans/04-Identity-Authorization.md) | Multi-store memberships, Phone+Password login, Mandatory PIN | Schema & Auth Tables | Planned |
 | **05** | [05-Subscription-Entitlements.md](file:///d:/Projects/Finzone/Implementation-Plans/05-Subscription-Entitlements.md) | Subscription plans, 5-step capability pipeline, atomic quotas | Billing & Quota Tables | Planned |
@@ -90,7 +90,15 @@ Every document in this directory is a complete, self-contained implementation pl
 | **15** | [15-Cloud-Synchronization-Engine.md](file:///d:/Projects/Finzone/Implementation-Plans/15-Cloud-Synchronization-Engine.md) | Durable SyncQueue, Cloud batch sync APIs, OperationId idempotency, at-least-once delivery, multi-device & return reconciliation | Cloud Idempotency Table | Planned |
 | **16** | [16-Desktop-Distribution-Certification.md](file:///d:/Projects/Finzone/Implementation-Plans/16-Desktop-Distribution-Certification.md) | Production installer, background auto-update with persistent data preservation, device admin portal, 5-pillar desktop certification battery | Distribution Artifacts | Planned |
 
-### Additional Master References:
+### Additional Master References & Cross-Phase Standards:
+- [Global-Frontend-UI-UX-Design-System.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md) — **Permanent Cross-Phase Architectural Standard:** Centralized Global Frontend UI/UX Design System for the entire Finzone platform (SaaS Admin, Store Admin, POS Core, Desktop WebView2). Binding on all phases with frontend work.
+  - Supporting Specifications:
+    - [Global-Frontend-Design-Tokens.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md) — Centralized Design Tokens (Color, Typography, Spacing, Radius, Shadows).
+    - [Global-Frontend-Layout-and-Navigation.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md) — Application Shell & Floating Collapsible Sidebar Standard.
+    - [Global-Frontend-Component-Catalog.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md) — Reusable Component Specifications & Standards.
+    - [Global-Frontend-Responsive-and-Accessibility.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md) — Multi-Device Ergonomics, Breakpoints & WCAG Standards.
+    - [Global-Frontend-Future-Phase-Integration.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Future-Phase-Integration.md) — Mandatory Future Phase Governance & Agent Contract.
+    - [Global-Frontend-Implementation-Roadmap.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Implementation-Roadmap.md) — 13-Stage Future Implementation Roadmap.
 - [Decision-Log.md](file:///d:/Projects/Finzone/Implementation-Plans/Decision-Log.md) — Comprehensive Architecture Decision Log (ADR-001 through ADR-023) and Open Decisions Approval Register (DEC-01 through DEC-23).
 - [README.md](file:///d:/Projects/Finzone/README.md) — Master Project Instructions & Implementation Roadmap.
 
@@ -156,18 +164,19 @@ Industry Catalog (Layer 2) & Implementation Priorities:
 
 ## 5. Coding Agent Governance Protocol
 
-When implementing any approved phase, the coding agent must strictly adhere to the following 14-step protocol:
+When implementing any approved phase, the coding agent must strictly adhere to the following 15-step protocol:
 1. Read the approved Architecture Baseline and master roadmap.
 2. Inspect the current state of the repository.
 3. Review the specific Phase Implementation Plan in `Implementation-Plans/`.
-4. Verify all prerequisites are met.
-5. Identify all expected file changes.
-6. Verify strict phase boundaries (e.g., zero DB changes in Phase 01).
-7. Implement changes incrementally with continuous compilation.
-8. Execute unit and integration tests after each change.
-9. Verify non-regression across existing POS behavior.
-10. Execute build verification (`dotnet build Backend/PosSystem.sln` and `npm run build`).
-11. Compile evidence (test runner output, build logs).
-12. Produce the Phase Closure Report documenting all changes, evidence, and known deviations.
-13. Submit completion report for user review.
-14. **STOP and wait for explicit approval** before initiating the subsequent phase.
+4. **Mandatory Global Frontend Design Check:** If the phase includes ANY frontend work, read and comply with `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md` and associated token/component specifications.
+5. Verify all prerequisites are met.
+6. Identify all expected file changes.
+7. Verify strict phase boundaries (e.g., zero DB changes in Phase 01).
+8. Implement changes incrementally with continuous compilation.
+9. Execute unit and integration tests after each change.
+10. Verify non-regression across existing POS behavior.
+11. Execute build verification (`dotnet build Backend/PosSystem.sln` and `npm run build`).
+12. Compile evidence (test runner output, build logs).
+13. Produce the Phase Closure Report documenting all changes, evidence, and known deviations.
+14. Submit completion report for user review.
+15. **STOP and wait for explicit approval** before initiating the subsequent phase.

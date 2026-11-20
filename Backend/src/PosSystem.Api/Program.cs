@@ -204,6 +204,7 @@ if (!app.Environment.IsDevelopment())
 app.UseRateLimiter();
 
 app.UseAuthentication();
+app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();
 
 // Root endpoint confirming backend online status

@@ -132,7 +132,11 @@ public class ModularArchitectureTests
             typeof(IBarcodeSequenceGenerator),
             typeof(ISalesInvoiceNumberGenerator),
             typeof(IReturnInvoiceNumberGenerator),
-            typeof(IAdminConfiguration)
+            typeof(IAdminConfiguration),
+            typeof(ITenantContext),
+            typeof(ITenantStorageService),
+            typeof(ITenantCacheService),
+            typeof(ITenantScopeExecutor)
         };
 
         var infrastructureTypes = InfrastructureAssembly.GetTypes()
