@@ -48,7 +48,7 @@ import { PullToRefreshService } from '../../../core/services/pull-to-refresh.ser
 
             <span class="text-xs font-medium">
               @if (ptr.isThresholdReached()) {
-                <span class="font-bold text-[#F2BE45]">اترك للتحديث الآن ✓</span>
+                <span class="font-bold text-[#F2BE45]">اترك للتحديث الآن</span>
               } @else {
                 <span>اسحب لتحديث الصفحة...</span>
               }

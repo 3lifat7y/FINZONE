@@ -57,7 +57,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
 
         <a
           routerLink="/settings/users/create"
-          class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-sm font-bold transition-all shadow-lg hover:shadow-[#F2BE45]/20 flex items-center gap-2 cursor-pointer active:scale-95"
+          class="w-full sm:w-auto min-h-[40px] justify-center px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs sm:text-sm font-bold transition-all shadow-lg hover:shadow-[#F2BE45]/20 inline-flex items-center gap-2 cursor-pointer"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -179,13 +179,13 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                     <!-- Role -->
                     <td class="px-5 py-4">
                       @if (user.role === 'Admin') {
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
-                          <span>⭐</span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
+                          <svg class="w-3.5 h-3.5 text-[#F2BE45]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                           <span>مشرف عام</span>
                         </span>
                       } @else {
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
-                          <span>👤</span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                           <span>مشغل / كاشير</span>
                         </span>
                       }
@@ -194,8 +194,8 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                     <!-- Sections -->
                     <td class="px-5 py-4">
                       @if (user.role === 'Admin') {
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
-                          <span>✓</span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                          <svg class="w-3.5 h-3.5 text-[#10B981]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                           <span>وصول كامل لكافة الأقسام</span>
                         </span>
                       } @else if (user.assignedSections && user.assignedSections.length > 0) {
@@ -240,7 +240,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                         <a
                           [routerLink]="['/settings/users', user.id, 'edit']"
                           title="تعديل البيانات الأساسية"
-                          class="p-2 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors inline-flex items-center justify-center cursor-pointer"
+                          class="min-w-[32px] min-h-[32px] p-1.5 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors inline-flex items-center justify-center cursor-pointer"
                         >
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -251,7 +251,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                         @if (user.role === 'Admin') {
                           <span
                             title="المشرف العام يمتلك وصولاً كاملاً تلقائياً"
-                            class="p-2 rounded-lg text-[#B9AFC2] opacity-30 cursor-not-allowed inline-flex items-center justify-center"
+                            class="min-w-[32px] min-h-[32px] p-1.5 rounded-lg text-[#B9AFC2] opacity-30 cursor-not-allowed inline-flex items-center justify-center"
                           >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -261,7 +261,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                           <a
                             [routerLink]="['/settings/users', user.id, 'permissions']"
                             title="تعديل صلاحيات الأقسام"
-                            class="p-2 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors inline-flex items-center justify-center cursor-pointer"
+                            class="min-w-[32px] min-h-[32px] p-1.5 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors inline-flex items-center justify-center cursor-pointer"
                           >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -274,7 +274,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                           type="button"
                           (click)="openResetPasswordModal(user)"
                           title="إعادة تعيين كلمة المرور"
-                          class="p-2 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors inline-flex items-center justify-center cursor-pointer"
+                          class="min-w-[32px] min-h-[32px] p-1.5 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors inline-flex items-center justify-center cursor-pointer"
                         >
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
@@ -291,7 +291,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                             isCurrentLoggedInUser(user.id) ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer',
                             user.isActive ? 'text-[#EF4444] hover:bg-[#EF4444]/10' : 'text-[#10B981] hover:bg-[#10B981]/10'
                           ]"
-                          class="p-2 rounded-lg transition-colors inline-flex items-center justify-center"
+                          class="min-w-[32px] min-h-[32px] p-1.5 rounded-lg transition-colors inline-flex items-center justify-center"
                         >
                           @if (user.isActive) {
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -313,7 +313,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                           [ngClass]="[
                             isCurrentLoggedInUser(user.id) ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer hover:bg-[#EF4444]/10 text-[#B9AFC2] hover:text-[#EF4444]'
                           ]"
-                          class="p-2 rounded-lg transition-colors inline-flex items-center justify-center"
+                          class="min-w-[32px] min-h-[32px] p-1.5 rounded-lg transition-colors inline-flex items-center justify-center"
                         >
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -376,13 +376,13 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                   <!-- Role Badge -->
                   <div>
                     @if (user.role === 'Admin') {
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
-                        <span>⭐</span>
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
+                        <svg class="w-3.5 h-3.5 text-[#F2BE45]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                         <span>مشرف عام</span>
                       </span>
                     } @else {
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
-                        <span>👤</span>
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                         <span>مشغل / كاشير</span>
                       </span>
                     }
@@ -412,8 +412,8 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                 <div class="space-y-1.5 pt-0.5">
                   <div class="text-[11px] text-[#B9AFC2] font-semibold">الأقسام المصرح بها:</div>
                   @if (user.role === 'Admin') {
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
-                      <span>✓</span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                      <svg class="w-3.5 h-3.5 text-[#10B981]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                       <span>وصول كامل لكافة الأقسام</span>
                     </span>
                   } @else if (user.assignedSections && user.assignedSections.length > 0) {
@@ -436,7 +436,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                   <!-- Edit Profile Link -->
                   <a
                     [routerLink]="['/settings/users', user.id, 'edit']"
-                    class="min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] hover:bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    class="min-h-[40px] px-2.5 py-2 rounded-xl bg-[#1C1426] hover:bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -448,7 +448,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                   @if (user.role !== 'Admin') {
                     <a
                       [routerLink]="['/settings/users', user.id, 'permissions']"
-                      class="min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] hover:bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      class="min-h-[40px] px-2.5 py-2 rounded-xl bg-[#1C1426] hover:bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -461,7 +461,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                   <button
                     type="button"
                     (click)="openResetPasswordModal(user)"
-                    class="min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] hover:bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    class="min-h-[40px] px-2.5 py-2 rounded-xl bg-[#1C1426] hover:bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
@@ -478,7 +478,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                       isCurrentLoggedInUser(user.id) ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer',
                       user.isActive ? 'text-[#EF4444] hover:bg-[#EF4444]/10' : 'text-[#10B981] hover:bg-[#10B981]/10'
                     ]"
-                    class="min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    class="min-h-[40px] px-2.5 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     @if (user.isActive) {
                       <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -501,7 +501,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                     [ngClass]="[
                       isCurrentLoggedInUser(user.id) ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer hover:bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/30'
                     ]"
-                    class="col-span-2 sm:col-span-1 min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    class="col-span-2 sm:col-span-1 min-h-[40px] px-2.5 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <svg class="w-3.5 h-3.5 shrink-0 text-[#EF4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -526,8 +526,8 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
 
       <!-- Status Toggle Confirmation Modal -->
       @if (isConfirmDeactivateOpen() && userToToggle()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-          <div class="w-full max-w-md bg-[#1C1426] border border-[#453157] shadow-2xl rounded-2xl overflow-hidden p-6 space-y-4">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
+          <div class="w-full max-w-md bg-[#1C1426] border border-[#453157] shadow-md rounded-2xl overflow-hidden p-6 space-y-4">
             <div
               [ngClass]="userToToggle()!.isActive ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[#10B981]/15 text-[#10B981]'"
               class="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto"
@@ -555,7 +555,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
               <button
                 type="button"
                 (click)="cancelToggleStatus()"
-                class="px-4 py-2 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors cursor-pointer"
+                class="px-4 py-2 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 cursor-pointer"
               >
                 إلغاء
               </button>
@@ -563,7 +563,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                 type="button"
                 (click)="executeToggleStatus()"
                 [ngClass]="userToToggle()!.isActive ? 'bg-[#EF4444] hover:bg-[#DC2626]' : 'bg-[#10B981] hover:bg-[#059669]'"
-                class="px-5 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-md cursor-pointer"
+                class="px-5 py-2 rounded-xl text-xs font-bold text-white shadow-md cursor-pointer"
               >
                 {{ userToToggle()!.isActive ? 'نعم، تعطيل الحساب' : 'نعم، تفعيل الحساب' }}
               </button>
@@ -574,8 +574,8 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
 
       <!-- Delete User Confirmation Modal -->
       @if (isConfirmDeleteOpen() && userToDelete()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in" data-testid="delete-user-modal">
-          <div class="w-full max-w-md bg-[#1C1426] border border-[#EF4444]/40 shadow-2xl rounded-2xl overflow-hidden p-6 space-y-4">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75" data-testid="delete-user-modal">
+          <div class="w-full max-w-md bg-[#1C1426] border border-[#EF4444]/40 shadow-md rounded-2xl overflow-hidden p-6 space-y-4">
             <div class="w-12 h-12 rounded-2xl bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#EF4444] flex items-center justify-center mx-auto">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

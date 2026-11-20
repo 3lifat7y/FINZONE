@@ -60,8 +60,8 @@ graph TD
 5. **External AI Service Consumption Model:** Finzone consumes an external AI service for OCR and predictive forecasting, and does not develop, host, or execute AI models internally. .NET owns authentication, tenant isolation, entitlements, quotas, file sanitization, persistence, and user interfaces. The external service has zero direct SQL Server access and connects via versioned, provider-agnostic API contracts.
 6. **100% POS Business Logic Preservation:** Mandatory invariants (negative stock sales, draft non-deduction, purchase cancellation stock guards, historical cost freezing, customer balance decoupling, 100001 barcode sequences) certified via complete regression suites.
 7. **Hybrid Web + Windows Desktop Architecture (ADR-020):** Single POS codebase. Desktop hosts the existing Angular POS UI via WebView2, backed by an embedded local .NET 10 runtime and SQLite, providing full offline sales without duplicating POS business logic.
-8. **Local SQLite Persistence & Durability (ADR-021):** SQLite with WAL mode on desktop terminals ensures zero sales lost during unexpected power loss or crashes.
-9. **Durable SyncQueue & Idempotent Cloud Sync (ADR-022):** Offline sales queued with stable `OperationId` GUIDs; Cloud processes idempotently via `TenantProcessedOperations` table to eliminate duplicate records during network retries.
+8. **Local SQLite Persistence & Durability (ADR-021):** SQLite with WAL mode on desktop terminals ensures zero sales or returns lost during unexpected power loss or crashes.
+9. **Durable SyncQueue & At-Least-Once Cloud Sync with Server-Side Idempotent Processing (ADR-022):** Offline sales and returns queued with stable `OperationId` GUIDs; Cloud processes idempotently via `TenantProcessedOperations` table to eliminate duplicate records during network retries.
 10. **Device Registration & DPAPI Protection (ADR-023):** Physical desktop terminals registered with unique `DeviceId` and secured via Windows DPAPI.
 
 ---
@@ -73,7 +73,7 @@ Every document in this directory is a complete, self-contained implementation pl
 | # | Plan File | Focus Area | Database State | Phase Status |
 |:---:|:---|:---|:---:|:---:|
 | **00** | [00-Repository-Audit.md](file:///d:/Projects/Finzone/Implementation-Plans/00-Repository-Audit.md) | Technical audit of backend, frontend, database, and 415 tests | Read-only | Approved Baseline |
-| **01** | [01-Modular-Architecture-Foundation.md](file:///d:/Projects/Finzone/Implementation-Plans/01-Modular-Architecture-Foundation.md) | 6 logical modules, public contracts, and architecture tests | No DB Changes | Ready for Execution |
+| **01** | [01-Modular-Architecture-Foundation.md](file:///d:/Projects/Finzone/Implementation-Plans/01-Modular-Architecture-Foundation.md) | Capability boundaries, dependency rules, and architecture reflection tests | No DB Changes | Revised for Owner Review — Do Not Implement |
 | **02** | [02-Multi-Tenancy-Core-Foundation.md](file:///d:/Projects/Finzone/Implementation-Plans/02-Multi-Tenancy-Core-Foundation.md) | ITenantContext, Middleware, Query Filters, Interceptors, Raw SQL | Code Abstractions Only | Planned |
 | **03** | [03-Database-Migration-Tenant-Isolation.md](file:///d:/Projects/Finzone/Implementation-Plans/03-Database-Migration-Tenant-Isolation.md) | Physical TenantId migration, composite indexes, atomic counters | Physical DB Schema Change | Planned |
 | **04** | [04-Identity-Authorization.md](file:///d:/Projects/Finzone/Implementation-Plans/04-Identity-Authorization.md) | Multi-store memberships, Phone+Password login, Mandatory PIN | Schema & Auth Tables | Planned |
@@ -86,9 +86,9 @@ Every document in this directory is a complete, self-contained implementation pl
 | **11** | [11-Platform-Administration.md](file:///d:/Projects/Finzone/Implementation-Plans/11-Platform-Administration.md) | SuperAdmin portal, tenant lifecycle, telemetry, plan manager | Platform Audit Tables | Planned |
 | **12** | [12-Production-Readiness-Certification.md](file:///d:/Projects/Finzone/Implementation-Plans/12-Production-Readiness-Certification.md) | Seven certification pillars, 100-cashier benchmark, backup drill | Production Hardening | Planned |
 | **13** | [13-Desktop-Foundation.md](file:///d:/Projects/Finzone/Implementation-Plans/13-Desktop-Foundation.md) | WPF Desktop Host, WebView2, Angular POS reuse, local .NET runtime, DeviceId handshake, Windows DPAPI | Local File Vault | Planned |
-| **14** | [14-Offline-POS-Engine.md](file:///d:/Projects/Finzone/Implementation-Plans/14-Offline-POS-Engine.md) | SQLite 14-table schema, full catalog sync, local image cache, offline sales transactions, local inventory projections, ESC/POS printing | Client SQLite Schema | Planned |
-| **15** | [15-Cloud-Synchronization-Engine.md](file:///d:/Projects/Finzone/Implementation-Plans/15-Cloud-Synchronization-Engine.md) | Durable SyncQueue, Cloud batch sync APIs, OperationId idempotency, multi-device reconciliation, delta catalog | Cloud Idempotency Table | Planned |
-| **16** | [16-Desktop-Distribution-Certification.md](file:///d:/Projects/Finzone/Implementation-Plans/16-Desktop-Distribution-Certification.md) | Production installer, background auto-update, device admin portal, 5-pillar desktop certification battery | Distribution Artifacts | Planned |
+| **14** | [14-Offline-POS-Engine.md](file:///d:/Projects/Finzone/Implementation-Plans/14-Offline-POS-Engine.md) | SQLite schema, full catalog sync, local image cache, offline sales & full offline returns, local inventory projections, ESC/POS printing | Client SQLite Schema | Planned |
+| **15** | [15-Cloud-Synchronization-Engine.md](file:///d:/Projects/Finzone/Implementation-Plans/15-Cloud-Synchronization-Engine.md) | Durable SyncQueue, Cloud batch sync APIs, OperationId idempotency, at-least-once delivery, multi-device & return reconciliation | Cloud Idempotency Table | Planned |
+| **16** | [16-Desktop-Distribution-Certification.md](file:///d:/Projects/Finzone/Implementation-Plans/16-Desktop-Distribution-Certification.md) | Production installer, background auto-update with persistent data preservation, device admin portal, 5-pillar desktop certification battery | Distribution Artifacts | Planned |
 
 ### Additional Master References:
 - [Decision-Log.md](file:///d:/Projects/Finzone/Implementation-Plans/Decision-Log.md) — Comprehensive Architecture Decision Log (ADR-001 through ADR-023) and Open Decisions Approval Register (DEC-01 through DEC-23).
@@ -114,8 +114,8 @@ graph TD
     P11 --> P12["Phase 12: Cloud Production Readiness & Certification"]
     
     P12 --> P13["Phase 13: Windows Desktop Foundation (WPF + WebView2)"]
-    P13 --> P14["Phase 14: Offline POS Engine (SQLite + Local Sales)"]
-    P14 --> P15["Phase 15: Cloud Synchronization Engine (Idempotency)"]
+    P13 --> P14["Phase 14: Offline POS Engine (SQLite + Local Sales & Returns)"]
+    P14 --> P15["Phase 15: Cloud Synchronization Engine (At-Least-Once / Idempotent)"]
     P15 --> P16["Phase 16: Desktop Distribution & Final Certification Gate"]
 ```
 

@@ -9,7 +9,8 @@ import {
   ViewChild,
   HostListener,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -38,6 +39,11 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
     createdAtUtc: new Date().toISOString(),
     lastModifiedAtUtc: null
   };
+}
+
+export interface ProductSelectEvent {
+  product: ProductDto;
+  source: 'barcode' | 'manual';
 }
 
 /**
@@ -98,11 +104,13 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
           <button
             type="button"
             (click)="clearSearch()"
-            class="px-2.5 py-1 text-[#B9AFC2] hover:text-[#EF4444] transition-colors focus:outline-none flex-shrink-0 cursor-pointer"
+            class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 text-[#B9AFC2] hover:text-[#EF4444] transition-colors focus:outline-none flex-shrink-0 cursor-pointer"
             title="مسح البحث"
             aria-label="مسح البحث"
           >
-            ✕
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         }
 
@@ -111,7 +119,7 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
           <button
             type="button"
             (click)="openCameraScanner($event)"
-            class="camera-scanner-btn inline-flex md:hidden items-center justify-center p-2 text-[#F2BE45] hover:text-[#F6D075] hover:bg-[#453157]/50 active:scale-95 rounded-lg transition-all flex-shrink-0 cursor-pointer ml-1.5"
+            class="camera-scanner-btn inline-flex md:hidden items-center justify-center min-w-[36px] min-h-[36px] p-2 text-[#F2BE45] hover:text-[#F6D075] hover:bg-[#453157]/50 active:scale-95 rounded-lg transition-all flex-shrink-0 cursor-pointer ml-1.5"
             title="مسح الباركود بكاميرا الهاتف"
             aria-label="مسح الباركود بكاميرا الهاتف"
             [disabled]="disabled"
@@ -136,13 +144,15 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
       @if (unknownBarcodeError(); as errCode) {
         <div class="absolute top-full right-0 left-0 mt-1.5 p-2.5 rounded-xl bg-[#7F1D1D]/90 border border-[#EF4444] text-xs text-[#FCA5A5] shadow-xl z-50 flex items-center justify-between animate-fade-in">
           <div class="flex items-center gap-2">
-            <span class="text-base">⚠️</span>
+            <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
             <span>الباركود <strong class="font-mono text-white">[{{ errCode }}]</strong> غير مسجل في النظام.</span>
           </div>
           <button
             type="button"
             (click)="unknownBarcodeError.set(null)"
-            class="text-[11px] text-white/80 hover:text-white px-2 py-0.5 rounded bg-black/20"
+            class="min-h-[28px] text-[11px] text-white/80 hover:text-white px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 transition-colors cursor-pointer"
           >
             إغلاق
           </button>
@@ -165,7 +175,7 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
             <div class="overflow-y-auto divide-y divide-[#453157]/40 flex-1 hide-scrollbar">
               @for (item of searchResults(); track item.id; let idx = $index) {
                 <div
-                  (click)="selectProduct(item)"
+                  (click)="selectProduct(item, 'manual')"
                   (mouseenter)="activeIndex.set(idx)"
                   class="p-2.5 flex items-center justify-between transition-colors cursor-pointer"
                   [ngClass]="{
@@ -240,8 +250,11 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   @Input() autofocus: boolean = false;
   @Input() disabled: boolean = false;
   @Input() enableMobileCamera: boolean = true;
+  @Input() refocusOnSelect: boolean = true;
+  @Input() refocusOnBarcodeScan: boolean = true;
 
   @Output() productSelect = new EventEmitter<ProductDto>();
+  @Output() productSelectEvent = new EventEmitter<ProductSelectEvent>();
   @Output() unknownBarcode = new EventEmitter<string>();
   @Output() searchQueryChange = new EventEmitter<string>();
   @Output() searchCleared = new EventEmitter<void>();
@@ -397,29 +410,31 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
    * Handle Enter key pressed in search input
    */
   handleEnterSubmit(): void {
+    if (this.disabled || this.isLoading()) return;
+
     const results = this.searchResults();
     const idx = this.activeIndex();
 
     // 1. If an item in dropdown is actively highlighted, select it
     if (this.isOpen() && idx >= 0 && idx < results.length) {
-      this.selectProduct(results[idx]);
+      this.selectProduct(results[idx], 'manual');
       return;
     }
 
-    // 2. If results have exactly 1 item, select it directly
-    if (results.length === 1) {
-      this.selectProduct(results[0]);
+    // 2. If results have exactly 1 item and user didn't enter numeric barcode
+    if (results.length === 1 && !this.isNumericQuery()) {
+      this.selectProduct(results[0], 'manual');
       return;
     }
 
     const query = this.searchQuery().trim();
     if (!query) return;
 
-    // 3. Lookup barcode or exact product match
+    // 3. Lookup barcode or exact product match (treated as barcode scan)
     this.isLoading.set(true);
     this.lookupBarcodeOrExact(query).subscribe({
       next: (product) => {
-        this.selectProduct(product);
+        this.selectProduct(product, 'barcode');
       },
       error: () => {
         this.handleUnknownBarcode(query);
@@ -431,15 +446,16 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
    * Handle hardware barcode scan from BarcodeScannerService
    */
   handleHardwareBarcodeScan(barcode: string): void {
+    if (this.disabled) return;
     const trimmed = barcode.trim();
-    if (!trimmed) return;
+    if (!trimmed || this.isLoading()) return;
 
     this.isLoading.set(true);
     this.unknownBarcodeError.set(null);
 
     this.lookupBarcodeOrExact(trimmed).subscribe({
       next: (product) => {
-        this.selectProduct(product);
+        this.selectProduct(product, 'barcode');
       },
       error: () => {
         this.handleUnknownBarcode(trimmed);
@@ -491,19 +507,26 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   /**
    * Selected product action: emits event and resets for consecutive scans
    */
-  selectProduct(product: ProductDto): void {
+  selectProduct(product: ProductDto, source: 'barcode' | 'manual' = 'manual'): void {
+    this.isLoading.set(false);
     this.playAudioCue();
     this.productSelect.emit(product);
+    this.productSelectEvent.emit({ product, source });
+
+    const shouldRefocus = source === 'barcode' ? this.refocusOnBarcodeScan : this.refocusOnSelect;
 
     if (this.autoClearOnSelect) {
-      this.clearSearch();
+      this.clearSearch(false);
     } else {
       this.searchQuery.set(product.name);
       this.closeDropdown();
     }
 
-    // Retain focus for consecutive scans without requiring manual mouse clicks
-    this.focusInput();
+    if (shouldRefocus) {
+      this.focusInput();
+    } else {
+      this.searchInputRef?.nativeElement.blur();
+    }
   }
 
   /**
@@ -523,7 +546,7 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
     }
   }
 
-  clearSearch(): void {
+  clearSearch(refocus: boolean = true): void {
     this.searchQuery.set('');
     this.searchResults.set([]);
     this.isOpen.set(false);
@@ -531,7 +554,9 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
     this.activeIndex.set(-1);
     this.unknownBarcodeError.set(null);
     this.searchCleared.emit();
-    this.focusInput();
+    if (refocus) {
+      this.focusInput();
+    }
   }
 
   closeDropdown(): void {
@@ -582,6 +607,10 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   }
 
   focusInput(): void {
+    if (this.searchInputRef) {
+      this.searchInputRef.nativeElement.focus();
+      this.searchInputRef.nativeElement.select();
+    }
     setTimeout(() => {
       if (this.searchInputRef) {
         this.searchInputRef.nativeElement.focus();

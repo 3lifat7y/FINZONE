@@ -49,7 +49,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
           <!-- Notice when replacing an active barcode -->
           <div class="p-3 rounded-xl bg-[#78350F]/30 border border-[#F59E0B]/70 text-xs text-[#FCD34D] space-y-1">
             <div class="flex items-center gap-1.5 font-bold">
-              <span>⚠️</span>
+              <svg class="w-4 h-4 text-[#F59E0B] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <span>تنبيه أرشفة الباركود الحالي:</span>
             </div>
             <p class="text-[11px] text-[#FDE68A] leading-relaxed">
@@ -123,7 +123,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
         <!-- Conflict or Validation Alert -->
         @if (errorMessage()) {
           <div class="p-3.5 rounded-xl bg-[#7F1D1D]/40 border border-[#EF4444] text-[#FCA5A5] text-xs flex items-start gap-2 animate-shake">
-            <span class="text-sm">❌</span>
+            <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <div class="leading-relaxed">
               <p class="font-bold">تعذر تسجيل الباركود:</p>
               <p class="mt-0.5 text-[11px]">{{ errorMessage() }}</p>
@@ -134,7 +134,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
         <!-- Same Product Informational Notice -->
         @if (isSameBarcodeWarning()) {
           <div class="p-3.5 rounded-xl bg-[#78350F]/40 border border-[#F59E0B] text-[#FDE68A] text-xs flex items-start gap-2">
-            <span class="text-sm">ℹ️</span>
+            <svg class="w-4 h-4 text-[#F59E0B] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <div class="leading-relaxed">
               <p class="font-bold">تنبيه:</p>
               <p class="mt-0.5 text-[11px]">هذا الباركود مسجل بالفعل لهذا المنتج الحالي ولا حاجة لإعادة تسجيله.</p>

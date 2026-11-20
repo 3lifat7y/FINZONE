@@ -238,7 +238,7 @@ test.describe('POS Draft Invoice Resume Navigation (DEC-04)', () => {
     await expect(page.locator('text=1,600.00').first()).toBeVisible();
 
     // 8. Save draft updates (F6 or Save Draft button)
-    const saveDraftBtn = page.locator('button:has-text("حفظ كمسودة [F6]")');
+    const saveDraftBtn = page.locator('button:has-text("حفظ كمسودة")');
     await saveDraftBtn.click();
 
     // Verify PUT request was made to /pos/drafts/301 (NOT creating a new draft)
@@ -258,7 +258,7 @@ test.describe('POS Draft Invoice Resume Navigation (DEC-04)', () => {
     await expect(page.locator('text=1,600.00').first()).toBeVisible();
 
     // 11. Complete the invoice
-    const completeBtn = page.locator('button:has-text("إتمام البيع وطباعة الإيصال [F10]")');
+    const completeBtn = page.locator('#complete-sale-btn');
     await completeBtn.click();
 
     // Verify receipt modal opens with completed invoice

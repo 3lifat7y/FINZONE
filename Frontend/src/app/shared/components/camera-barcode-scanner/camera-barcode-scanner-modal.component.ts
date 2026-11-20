@@ -93,11 +93,13 @@ import {
           <button
             type="button"
             (click)="onCancel()"
-            class="w-9 h-9 rounded-full bg-[#30213D] hover:bg-[#EF4444]/20 text-[#B9AFC2] hover:text-[#EF4444] flex items-center justify-center transition-colors text-base font-bold cursor-pointer"
+            class="w-9 h-9 rounded-full bg-[#30213D] hover:bg-[#EF4444]/20 text-[#B9AFC2] hover:text-[#EF4444] flex items-center justify-center transition-colors cursor-pointer"
             title="إلغاء والعودة"
             aria-label="إلغاء والعودة"
           >
-            ✕
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
       </div>
@@ -151,8 +153,10 @@ import {
               <!-- Visual Feedback Overlay on Detection -->
               @if (status() === 'detected') {
                 <div class="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-xs rounded-2xl p-4 animate-scale-in pointer-events-none">
-                  <div class="w-12 h-12 rounded-full bg-[#10B981] flex items-center justify-center text-white text-2xl mb-2 shadow-lg shadow-[#10B981]/40">
-                    ✓
+                  <div class="w-12 h-12 rounded-full bg-[#10B981] flex items-center justify-center text-white mb-2 shadow-lg shadow-[#10B981]/40">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
                   </div>
                   <span class="text-xs font-bold text-white mb-1">تم التقاط الباركود</span>
                   <span class="font-mono font-black text-sm text-[#F2BE45] bg-[#171020]/90 px-3 py-1 rounded-lg border border-[#F2BE45]/40 tracking-wider">
@@ -196,8 +200,10 @@ import {
         <!-- ERROR STATE (Permission denied, no camera, insecure context, etc.) -->
         @if (status() === 'error') {
           <div class="absolute inset-0 flex flex-col items-center justify-center p-6 bg-[#171020] text-center z-20">
-            <div class="w-16 h-16 rounded-2xl bg-[#7F1D1D]/30 border border-[#EF4444] flex items-center justify-center text-2xl text-[#EF4444] mb-4">
-              ⚠️
+            <div class="w-16 h-16 rounded-2xl bg-[#7F1D1D]/30 border border-[#EF4444] flex items-center justify-center text-[#EF4444] mb-4">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
             </div>
             <h3 class="font-bold text-base text-white mb-2">{{ errorDetails()?.title }}</h3>
             <p class="text-xs text-[#B9AFC2] max-w-sm mb-6 leading-relaxed">
@@ -208,14 +214,17 @@ import {
               <button
                 type="button"
                 (click)="retry()"
-                class="px-5 py-2.5 rounded-xl bg-[#F2BE45] text-[#171020] font-bold text-xs hover:bg-[#F6D075] active:scale-95 transition-all shadow-md cursor-pointer"
+                class="min-h-[40px] px-5 py-2.5 rounded-xl bg-[#F2BE45] text-[#171020] font-bold text-xs hover:bg-[#F6D075] active:scale-95 transition-all shadow-md cursor-pointer flex items-center gap-1.5"
               >
-                إعادة المحاولة
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>إعادة المحاولة</span>
               </button>
               <button
                 type="button"
                 (click)="onCancel()"
-                class="px-5 py-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-[#E5DEEC] font-semibold text-xs hover:bg-[#453157] active:scale-95 transition-all cursor-pointer"
+                class="min-h-[40px] px-5 py-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-[#E5DEEC] font-semibold text-xs hover:bg-[#453157] active:scale-95 transition-all cursor-pointer"
               >
                 إلغاء والعودة
               </button>

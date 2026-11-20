@@ -15,14 +15,14 @@ import { CommonModule } from '@angular/common';
   template: `
     @if (isOpen()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-[#100B18]/80 backdrop-blur-sm animate-fade-in modal-backdrop"
+        class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-[#100B18]/80 modal-backdrop"
         (click)="handleBackdropClick($event)"
         role="dialog"
         aria-modal="true"
       >
         <div
           [ngClass]="sizeClasses"
-          class="relative w-full rounded-2xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] shadow-2xl overflow-hidden my-auto sm:my-8 modal-content-panel"
+          class="relative w-full rounded-2xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] shadow-md overflow-hidden my-auto sm:my-8 modal-content-panel"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
@@ -31,7 +31,7 @@ import { CommonModule } from '@angular/common';
             <button
               type="button"
               (click)="closeModal()"
-              class="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#B9AFC2] hover:text-[#F2BE45] p-2 rounded-xl hover:bg-[#30213D] transition-colors focus:outline-none focus:ring-2 focus:ring-[#D99B32] cursor-pointer modal-close-btn"
+              class="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#B9AFC2] hover:text-[#F2BE45] p-2 rounded-xl hover:bg-[#30213D] focus:outline-none focus:ring-2 focus:ring-[#D99B32] cursor-pointer modal-close-btn"
               title="إغلاق (Esc)"
               aria-label="إغلاق"
             >

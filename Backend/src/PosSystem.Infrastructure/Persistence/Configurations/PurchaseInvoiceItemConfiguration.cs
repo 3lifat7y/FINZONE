@@ -39,9 +39,12 @@ public class PurchaseInvoiceItemConfiguration : IEntityTypeConfiguration<Purchas
 
         builder.HasQueryFilter(i => !i.PurchaseInvoice!.IsDeleted);
 
-        // Index on PurchaseInvoiceId
+        // Indexes
         builder.HasIndex(i => i.PurchaseInvoiceId)
             .HasDatabaseName("IX_PurchaseInvoiceItems_PurchaseInvoiceId");
+
+        builder.HasIndex(i => i.ProductId)
+            .HasDatabaseName("IX_PurchaseInvoiceItems_ProductId");
 
         // Relationships
         builder.HasOne(i => i.PurchaseInvoice)

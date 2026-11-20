@@ -247,6 +247,134 @@ public class PurchasesEndpointTests : IClassFixture<CustomWebApplicationFactory>
         errorBody.Should().Contain("Received invoices cannot be deleted; use POST /api/v1/purchases/");
     }
 
+    [Fact]
+    public async Task UpdateDraft_ShouldUpdateInvoiceNumberAndItems_WithoutChangingInventory()
+    {
+        var adminToken = await AuthenticateAsync("admin", "Admin@123456");
+        var supplierId1 = await CreateSupplierAsync(adminToken);
+        var supplierId2 = await CreateSupplierAsync(adminToken);
+        var productId1 = await CreateProductAsync(adminToken, supplierId1);
+        var productId2 = await CreateProductAsync(adminToken, supplierId2);
+
+        var originalInvoiceNum = $"DFT_{Guid.NewGuid():N}"[..20];
+        var updatedInvoiceNum = $"DFT_UPD_{Guid.NewGuid():N}"[..20];
+
+        // 1. Create draft invoice
+        var createCmd = new CreatePurchaseInvoiceCommand(
+            originalInvoiceNum,
+            supplierId1,
+            DateTime.UtcNow,
+            new List<PurchaseItemInputDto> { new(productId1, 5, 100m) });
+        var createReq = CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/purchases", adminToken, createCmd);
+        var createRes = await _client.SendAsync(createReq);
+        var created = (await createRes.Content.ReadFromJsonAsync<PurchaseInvoiceDto>())!;
+
+        // 2. Update draft: change invoice number, supplier, and items
+        var updateReqPayload = new UpdatePurchaseRequest(
+            SupplierId: supplierId2,
+            InvoiceDate: DateTime.UtcNow.AddDays(-2),
+            Items: new List<PurchaseItemInputDto>
+            {
+                new(productId2, Quantity: 12, ActualPurchasePricePerUnit: 150m)
+            },
+            InvoiceNumber: updatedInvoiceNum);
+
+        var updateReq = CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/purchases/{created.Id}", adminToken, updateReqPayload);
+        var updateRes = await _client.SendAsync(updateReq);
+
+        updateRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updated = await updateRes.Content.ReadFromJsonAsync<PurchaseInvoiceDto>();
+        updated.Should().NotBeNull();
+        updated!.Id.Should().Be(created.Id); // Same ID (never duplicated)
+        updated.InvoiceNumber.Should().Be(updatedInvoiceNum);
+        updated.SupplierId.Should().Be(supplierId2);
+        updated.Status.Should().Be(PurchaseInvoiceStatus.Draft);
+        updated.TotalAmount.Should().Be(1800m); // 12 * 150
+        updated.Items.Should().HaveCount(1);
+        updated.Items[0].ProductId.Should().Be(productId2);
+        updated.Items[0].Quantity.Should().Be(12);
+
+        // Verify stock is still 0 (saving/updating draft must NEVER increase stock)
+        var stockRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/inventory?productId={productId2}", adminToken));
+        if (stockRes.IsSuccessStatusCode)
+        {
+            var stockContent = await stockRes.Content.ReadAsStringAsync();
+            stockContent.Should().NotContain("\"availableQuantity\":12");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateDraft_WithDuplicateInvoiceNumber_AcrossDifferentInvoices_ShouldReturn_409Conflict()
+    {
+        var adminToken = await AuthenticateAsync("admin", "Admin@123456");
+        var supplierId = await CreateSupplierAsync(adminToken);
+        var productId = await CreateProductAsync(adminToken, supplierId);
+
+        var invoiceNum1 = $"EX1_{Guid.NewGuid():N}"[..20];
+        var invoiceNum2 = $"EX2_{Guid.NewGuid():N}"[..20];
+
+        // 1. Create first invoice
+        var cmd1 = new CreatePurchaseInvoiceCommand(
+            invoiceNum1,
+            supplierId,
+            DateTime.UtcNow,
+            new List<PurchaseItemInputDto> { new(productId, 5, 100m) });
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/purchases", adminToken, cmd1));
+
+        // 2. Create second draft invoice
+        var cmd2 = new CreatePurchaseInvoiceCommand(
+            invoiceNum2,
+            supplierId,
+            DateTime.UtcNow,
+            new List<PurchaseItemInputDto> { new(productId, 2, 100m) });
+        var res2 = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/purchases", adminToken, cmd2));
+        var created2 = (await res2.Content.ReadFromJsonAsync<PurchaseInvoiceDto>())!;
+
+        // 3. Attempt to update second draft with first invoice's number -> Conflict
+        var updatePayload = new UpdatePurchaseRequest(
+            SupplierId: supplierId,
+            InvoiceDate: DateTime.UtcNow,
+            Items: new List<PurchaseItemInputDto> { new(productId, 2, 100m) },
+            InvoiceNumber: invoiceNum1);
+
+        var updateRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/purchases/{created2.Id}", adminToken, updatePayload));
+        updateRes.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task RepeatedDraftUpdates_ShouldUpdateSameInvoice_WithoutDuplicates()
+    {
+        var adminToken = await AuthenticateAsync("admin", "Admin@123456");
+        var supplierId = await CreateSupplierAsync(adminToken);
+        var productId = await CreateProductAsync(adminToken, supplierId);
+        var invoiceNum = $"REPT_{Guid.NewGuid():N}"[..20];
+
+        // 1. Create draft
+        var cmd = new CreatePurchaseInvoiceCommand(
+            invoiceNum,
+            supplierId,
+            DateTime.UtcNow,
+            new List<PurchaseItemInputDto> { new(productId, 1, 100m) });
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/purchases", adminToken, cmd));
+        var draft = (await createRes.Content.ReadFromJsonAsync<PurchaseInvoiceDto>())!;
+
+        // 2. Update 3 times sequentially
+        for (int q = 2; q <= 4; q++)
+        {
+            var updatePayload = new UpdatePurchaseRequest(
+                SupplierId: supplierId,
+                InvoiceDate: DateTime.UtcNow,
+                Items: new List<PurchaseItemInputDto> { new(productId, q, 100m) },
+                InvoiceNumber: invoiceNum);
+
+            var updateRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/purchases/{draft.Id}", adminToken, updatePayload));
+            updateRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var updated = (await updateRes.Content.ReadFromJsonAsync<PurchaseInvoiceDto>())!;
+            updated.Id.Should().Be(draft.Id);
+            updated.TotalAmount.Should().Be(q * 100m);
+        }
+    }
+
     private async Task<int> CreateSupplierAsync(string token)
     {
         var name = $"Sup_{Guid.NewGuid():N}"[..18];

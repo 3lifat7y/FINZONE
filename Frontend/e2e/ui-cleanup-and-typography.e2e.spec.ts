@@ -40,8 +40,8 @@ test.describe.serial('Younes POS – UI Cleanup, Icon Removal & Arabic Typograph
     expect(headerText).not.toContain('✨');
     expect(headerText).not.toContain('⭐');
 
-    // Quick Sale button (F2) must not contain ⚡ energy icon
-    const quickSaleBtn = page.locator('button', { hasText: 'عملية بيع سريعة (F2)' });
+    // Quick Sale button must not contain ⚡ energy icon or visible shortcut
+    const quickSaleBtn = page.locator('button', { hasText: 'عملية بيع سريعة' });
     await expect(quickSaleBtn).toBeVisible();
     const btnText = await quickSaleBtn.innerText();
     expect(btnText).not.toContain('⚡');

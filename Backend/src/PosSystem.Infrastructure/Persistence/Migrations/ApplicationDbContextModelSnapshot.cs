@@ -578,6 +578,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ReceivedByUserId");
 
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_PurchaseInvoices_Status");
+
                     b.HasIndex("SupplierId", "InvoiceDate")
                         .HasDatabaseName("IX_PurchaseInvoices_SupplierId_InvoiceDate");
 
@@ -619,7 +622,8 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("IX_PurchaseInvoiceItems_ProductId");
 
                     b.HasIndex("PurchaseInvoiceId")
                         .HasDatabaseName("IX_PurchaseInvoiceItems_PurchaseInvoiceId");
@@ -889,7 +893,8 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CashierUserId");
+                    b.HasIndex("CashierUserId")
+                        .HasDatabaseName("IX_SalesInvoices_CashierUserId");
 
                     b.HasIndex("CompletedByUserId")
                         .HasDatabaseName("IX_SalesInvoices_CompletedByUserId");
@@ -897,7 +902,8 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedByUserId")
                         .HasDatabaseName("IX_SalesInvoices_CreatedByUserId");
 
-                    b.HasIndex("CustomerId");
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("IX_SalesInvoices_CustomerId");
 
                     b.HasIndex("InvoiceDate")
                         .HasDatabaseName("IX_SalesInvoices_InvoiceDate");
@@ -906,8 +912,14 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_SalesInvoices_InvoiceNumber");
 
+                    b.HasIndex("PaymentStatus")
+                        .HasDatabaseName("IX_SalesInvoices_PaymentStatus");
+
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_SalesInvoices_Status");
+
+                    b.HasIndex("Status", "InvoiceDate")
+                        .HasDatabaseName("IX_SalesInvoices_Status_InvoiceDate");
 
                     b.ToTable("SalesInvoices", null, t =>
                         {

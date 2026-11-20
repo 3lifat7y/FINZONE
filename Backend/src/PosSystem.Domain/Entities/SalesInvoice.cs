@@ -7,7 +7,7 @@ namespace PosSystem.Domain.Entities;
 /// <summary>
 /// Sales invoice entity representing sales checkout and draft sessions for Younes Perfumes & Cosmetics.
 /// Supports server-side draft persistence (Decision 04), zero sales tax, multi-tender initial and subsequent payments,
-/// and decoupled customer balances (Decision 08).
+/// and automatic customer outstanding balance integration (superseding DEC-08).
 /// </summary>
 public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
 {
@@ -105,6 +105,16 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
         CompletedAtUtc = completedAtUtc;
         CompletedByUserId = completedByUserId;
         RecalculateTotals();
+    }
+
+    public void Cancel(int cancelledByUserId, string? reason, DateTime cancelledAtUtc)
+    {
+        if (Status != SalesInvoiceStatus.Completed)
+        {
+            throw new BusinessRuleValidationException("CANNOT_CANCEL_NON_COMPLETED_INVOICE", "Only completed sales invoices can be cancelled.");
+        }
+
+        Status = SalesInvoiceStatus.Cancelled;
     }
 
     public SalePayment AddPayment(

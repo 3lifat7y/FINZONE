@@ -4,7 +4,8 @@ import {
   OnInit,
   OnDestroy,
   signal,
-  computed
+  computed,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -152,7 +153,7 @@ export function getCairoTodayIso(): string {
                 title="مسح البحث"
                 aria-label="مسح البحث"
               >
-                <span class="text-sm font-bold">✕</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             }
           </div>
@@ -250,7 +251,7 @@ export function getCairoTodayIso(): string {
               <button
                 type="button"
                 (click)="applyCustomFilter()"
-                class="px-3.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold transition-colors cursor-pointer"
+                class="min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs sm:text-sm transition-colors cursor-pointer"
               >
                 تطبيق الفلتر
               </button>
@@ -259,8 +260,8 @@ export function getCairoTodayIso(): string {
 
           <!-- Range Error Alert -->
           @if (dateRangeError()) {
-            <span class="text-xs text-[#EF4444] font-semibold flex items-center gap-1">
-              <span>⚠️</span>
+            <span class="text-xs text-[#EF4444] font-semibold flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <span>{{ dateRangeError() }}</span>
             </span>
           }
@@ -308,8 +309,9 @@ export function getCairoTodayIso(): string {
             <span class="text-xs sm:text-sm font-bold" [ngClass]="periodTotalProfit() >= 0 ? 'text-[#4ADE80]' : 'text-[#EF4444]'">ج.م</span>
           </div>
           @if (invoicesWithMissingCostCount() > 0) {
-            <p class="text-[10px] text-[#FCD34D] truncate" title="يوجد {{ invoicesWithMissingCostCount() }} فاتورة سابقة تفتقر لسجل التكلفة تم استبعادها منعاً للتقدير الجزافي">
-              ⚠️ مستبعد {{ invoicesWithMissingCostCount() }} فاتورة لغياب التكلفة
+            <p class="text-[10px] text-[#FCD34D] truncate flex items-center gap-1" title="يوجد {{ invoicesWithMissingCostCount() }} فاتورة سابقة تفتقر لسجل التكلفة تم استبعادها منعاً للتقدير الجزافي">
+              <svg class="w-3.5 h-3.5 text-[#FCD34D] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              <span>مستبعد {{ invoicesWithMissingCostCount() }} فاتورة لغياب التكلفة</span>
             </p>
           } @else {
             <p class="text-[10px] text-[#4ADE80]">محسوبة من تكلفة الشراء التاريخية المجمدة</p>
@@ -347,7 +349,7 @@ export function getCairoTodayIso(): string {
         @if (error()) {
           <div class="p-4 bg-[#7F1D1D]/30 border-b border-[#EF4444]/40 text-xs text-[#FCA5A5] flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span>⚠️</span>
+              <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <span>{{ error() }}</span>
             </div>
             <button
@@ -478,19 +480,19 @@ export function getCairoTodayIso(): string {
                         <!-- Details View Button -->
                         <a
                           [routerLink]="['/sales', inv.id]"
-                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
+                          class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
                           title="عرض تفاصيل الفاتورة والبنود المجمدة"
                         >
-                          <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         </a>
                         <!-- Thermal Receipt Print Button -->
                         <button
                           type="button"
                           (click)="reprintReceipt(inv.id)"
-                          class="p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors cursor-pointer"
+                          class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors cursor-pointer"
                           title="إعادة طباعة الإيصال البسيط (DEC-07)"
                         >
-                          <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                         </button>
                       </div>
                     </td>
@@ -586,7 +588,7 @@ export function getCairoTodayIso(): string {
                 <div class="flex items-center gap-2 pt-1 border-t border-[#453157]/40">
                   <a
                     [routerLink]="['/sales', inv.id]"
-                    class="flex-1 min-h-[38px] py-2 px-3 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    class="flex-1 min-h-[40px] py-2 px-3.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     <span>عرض التفاصيل</span>
@@ -594,7 +596,7 @@ export function getCairoTodayIso(): string {
                   <button
                     type="button"
                     (click)="reprintReceipt(inv.id)"
-                    class="min-h-[38px] py-2 px-3.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+                    class="min-h-[40px] py-2 px-3.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-sm"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>طباعة الإيصال</span>
@@ -666,7 +668,8 @@ export function getCairoTodayIso(): string {
         (refresh)="loadSalesReport()"
       />
     </div>
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SalesHistoryListComponent implements OnInit, OnDestroy {
   private readonly salesService = inject(SalesService);

@@ -121,6 +121,18 @@ public class PurchaseInvoice : AuditableEntity<int>, IAggregateRoot
         InvoiceDate = invoiceDate;
     }
 
+    public void UpdateDraft(string invoiceNumber, int supplierId, DateTime invoiceDate)
+    {
+        if (Status != PurchaseInvoiceStatus.Draft)
+        {
+            throw new BusinessRuleValidationException("INVALID_INVOICE_STATE", $"Cannot update invoice number for invoice with status '{Status}'. Only Draft invoices allow invoice number changes.");
+        }
+
+        SetInvoiceNumber(invoiceNumber);
+        SetSupplier(supplierId);
+        InvoiceDate = invoiceDate;
+    }
+
     private void SetInvoiceNumber(string invoiceNumber)
     {
         if (string.IsNullOrWhiteSpace(invoiceNumber))

@@ -95,6 +95,18 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
         builder.HasIndex(s => s.InvoiceDate)
             .HasDatabaseName("IX_SalesInvoices_InvoiceDate");
 
+        builder.HasIndex(s => new { s.Status, s.InvoiceDate })
+            .HasDatabaseName("IX_SalesInvoices_Status_InvoiceDate");
+
+        builder.HasIndex(s => s.PaymentStatus)
+            .HasDatabaseName("IX_SalesInvoices_PaymentStatus");
+
+        builder.HasIndex(s => s.CustomerId)
+            .HasDatabaseName("IX_SalesInvoices_CustomerId");
+
+        builder.HasIndex(s => s.CashierUserId)
+            .HasDatabaseName("IX_SalesInvoices_CashierUserId");
+
         builder.HasIndex(s => s.CreatedByUserId)
             .HasDatabaseName("IX_SalesInvoices_CreatedByUserId");
 

@@ -82,6 +82,9 @@ graph TD
    - Integrate modern desktop update framework (Velopack / Squirrel.Windows).
    - Desktop host checks for releases on startup and every 6 hours during online connectivity.
    - Updates are downloaded silently in the background and applied cleanly upon next application launch without interrupting cashier checkout (DEC-20).
+   - The installer/updater binary directory is separate from the persistent data directory (`%LocalAppData%\Finzone\data\`). Update packages, cleanup, and uninstall routines must exclude the SQLite database, WAL/SHM files, local images, device identity, and unsynchronized sales/returns outbox.
+   - Before any local-schema migration, create a verified, versioned backup of the complete persistent data set. Apply only forward-compatible, resumable local migrations; reject an update that cannot read the current supported data version.
+   - If applying an update or migration fails, restore/reopen the last known-good application and preserved database backup, retain the downloaded update diagnostic, and keep all unsynchronized operations available for later synchronization. No updater path may purge or replace pending sales or returns.
 3. **Cloud Device Administration & Monitoring Portal:**
    - Add Device Management view in Store Settings (`Frontend/src/app/features/settings/devices-management.component.ts`).
    - Display: Device Name, `DeviceId`, Machine Name, OS Build, App Version, Last Sync Timestamp, Pending Sync Count, and Status (Active/Revoked).
@@ -127,9 +130,11 @@ graph TD
 - **TC-REL-02 (Process Kill During Transaction):** Inject a 200ms latency into SQLite transaction commit; forcefully kill `PosSystem.DesktopHost.exe` with `taskkill /F`. Relaunch application. Assert SQLite WAL rollback cleanly restored database consistency with zero corrupt pages (`PRAGMA integrity_check;` returns `ok`).
 - **TC-REL-03 (Network Loss During Sale):** Sever Ethernet cable while cashier is tendering payment. Assert application does not throw unhandled exception or freeze; smoothly transitions to offline mode and completes transaction.
 - **TC-REL-04 (Network Loss During Sync Upload):** Start sync of 50 queued sales; sever network mid-batch. Relaunch network. Assert sync worker resumes from the exact point of interruption without duplicating committed invoices.
+- **TC-REL-05 (Failed Application Update & Local Migration Recovery):** Trigger an auto-update with a simulated faulty local SQLite migration script. Assert that: (1) Persistent data directory (`%LocalAppData%\Finzone\data\`) is strictly preserved; (2) Verified pre-migration database backup is restored cleanly; (3) Application rolls back to last known-good binary; (4) Unsynchronized sales and returns in `SyncQueue` remain 100% intact and resume synchronization without loss.
 
 ### 4.3 Pillar 3: Synchronization & Multi-Device Concurrency Tests
-- **TC-SYNC-01 (Exact-Once Idempotency):** Transmit sync payload with `OperationId = OP-999`. Force network drop before receiving HTTP response. Client resubmits `OP-999`. Assert Cloud returns original invoice number without creating duplicate record or deducting stock twice.
+- **TC-SYNC-01 (At-Least-Once Delivery / Server-Side Idempotency):** Transmit sync payload with `OperationId = OP-999`. Force network drop before receiving HTTP response. Client resubmits `OP-999`. Assert Cloud returns the original recorded outcome without creating a duplicate record or inventory posting.
+- **TC-SYNC-05 (Concurrent Offline Returns):** Two terminals return quantities whose total exceeds the original invoice line. Assert both committed local operations are retained; the server emits separate financial-audit, quantity-validation, inventory-restock, and conflict-review outcomes, with no silent loss.
 - **TC-SYNC-02 (Multi-Device Concurrent Sales):** Connect 3 physical Desktop terminals to Tenant A. Seed Product stock = 10. Disconnect all 3 terminals.
   - Terminal 1 sells 6 units.
   - Terminal 2 sells 7 units.
@@ -188,6 +193,7 @@ graph TD
   - Implement `UpdateManagerService` in `PosSystem.DesktopHost`.
   - Add update check hooks on application startup and periodic timer.
   - Download update payloads to `%LocalAppData%\Finzone\updates\`.
+  - Implement persistent-data exclusion, pre-migration backup verification, supported-version compatibility checks, and failed-update recovery drills that preserve unsynchronized sales and returns.
 - **Task 16.3: Cloud Device Management UI:**
   - Implement `DevicesManagementComponent` in `Frontend/src/app/features/settings/`.
   - Connect to `/api/devices` endpoints for listing, renaming, and revoking registered terminals.
@@ -224,7 +230,8 @@ A formal **CERTIFIED FOR PRODUCTION DISTRIBUTION** release requires 100% complia
 
 1. **Installer Verified:** `Finzone-POS-Setup-x64.exe` installs cleanly in under 45 seconds on fresh Windows 10/11 machines, automatically provisioning WebView2 if absent.
 2. **Offline Durability Certified:** Zero transactions lost across 100 simulated application crash drills and hard reboots.
-3. **Exact-Once Sync Certified:** 1,000 synchronized sales processed with zero duplicate invoices and exact-once inventory deductions.
+3. **At-Least-Once Sync / Idempotent Processing Certified:** 1,000 retried deliveries produce no duplicate invoices, returns, or inventory postings.
+4. **Update Safety Certified:** A failed update and failed local-schema migration recover without loss of the persistent data directory or unsynchronized sales/returns.
 4. **Multi-Device Scalability Certified:** 5 concurrent offline terminals sync simultaneously without database deadlocks; negative inventory calculates accurately.
 5. **Security Certified:** Remote device revocation immediately terminates access; DPAPI vault rejects unauthorized local extraction.
 6. **Performance Certified:** Sub-20ms barcode lookup verified on 50,000-product SQLite catalogs.

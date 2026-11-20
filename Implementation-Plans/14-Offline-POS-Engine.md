@@ -5,7 +5,7 @@
 **Status:** Proposed Implementation Plan  
 **Phase Sequence:** Phase 14 of 16  
 **Prerequisites:** Phase 13 (Windows Desktop Foundation) Approved and Verified  
-**Execution Objective:** Implement Local SQLite Database, Full Product Catalog Download, Local Image Cache, Durable Offline Sales Transactions, Local Inventory Projections, and Local ESC/POS Thermal Printing  
+**Execution Objective:** Implement Local SQLite Database, Full Product Catalog Download, Local Image Cache, durable offline sales and owner-approved returns, local inventory projections, and local ESC/POS thermal printing
 
 ---
 
@@ -84,7 +84,7 @@ sequenceDiagram
 ### 3.1 Included Work
 1. **SQLite Database Architecture & Optimization:**
    - Configure SQLite with Write-Ahead Logging (`PRAGMA journal_mode=WAL;`), full synchronization (`PRAGMA synchronous=NORMAL;`), foreign key enforcement (`PRAGMA foreign_keys=ON;`), and cache sizing.
-   - Design and deploy 14 specialized local tables.
+   - Design and deploy the local tables required for catalog, sales, and Full Offline Returns, including the return snapshot/history, return, return-item, and refund records below.
 2. **Stage B: Full Product Catalog Download & Local Image Cache:**
    - Full catalog initial download endpoint consumption (`GET /api/sync/catalog/full`).
    - Incremental delta synchronization (`GET /api/sync/catalog/delta?since={version}`).
@@ -106,6 +106,11 @@ sequenceDiagram
 6. **Local Thermal Receipt Printing:**
    - Format 80mm continuous receipt conforming strictly to DEC-07 (9 approved fields).
    - Direct spooling via `winspool.drv` / `RawPrinterHelper` or WebView2 print bridge.
+7. **Full Offline Returns (DEC-16):**
+   - Persist each locally completed return, its refund allocation, and its sync-outbox operation atomically.
+   - Cache the original invoice's immutable line snapshots and accepted-return history required to calculate a terminal-local returnable-quantity projection.
+   - Restock the local inventory projection when the return commits; authoritative inventory acceptance remains a server decision during Phase 15.
+   - Do not offer offline customer-debt settlement: use a cached customer-debt snapshot only to display that the amount is non-authoritative and record the locally tendered refund allocation. No offline debt mutation is permitted.
 
 ### 3.2 Excluded Work
 - Transmitting queued operations to Cloud (owned by Phase 15).
@@ -119,7 +124,7 @@ sequenceDiagram
 
 ## 4. Local Database Schema & Storage Architecture
 
-The local SQLite schema comprises 14 dedicated tables storing strictly the data required for authorized offline retail workflows:
+The local SQLite schema comprises the baseline catalog/sales tables plus dedicated return snapshot, history, return, return-item, and refund tables, storing strictly the data required for authorized offline retail workflows:
 
 ```mermaid
 erDiagram
@@ -130,6 +135,11 @@ erDiagram
     LocalSales ||--|{ LocalSaleItems : "contains"
     LocalSales ||--|{ LocalPayments : "tendered by"
     LocalSales ||--|| SyncQueue : "enqueued into"
+    LocalReturns ||--|{ LocalReturnItems : "contains"
+    LocalReturns ||--|{ LocalRefunds : "refunded by"
+    LocalReturns ||--|| SyncQueue : "enqueued into"
+    LocalInvoiceReturnSnapshots ||--|{ LocalInvoiceReturnLineSnapshots : "contains"
+    LocalInvoiceReturnSnapshots ||--o{ LocalReturnHistory : "tracks past returns"
     SyncQueue ||--o| SyncConflicts : "may encounter"
 
     LocalProducts {
@@ -168,6 +178,49 @@ erDiagram
         TEXT Status
         TEXT SyncStatus
         TEXT ServerInvoiceNumber
+    }
+
+    LocalReturns {
+        TEXT ReturnOperationId PK
+        INTEGER TenantId
+        TEXT DeviceId
+        INTEGER OriginalInvoiceId
+        INTEGER CashierUserId
+        TEXT CommittedAtUtc
+        TEXT Status
+        TEXT FinancialAuditStatus
+        TEXT InventoryRestockStatus
+        TEXT QuantityValidationStatus
+        INTEGER ConflictId
+    }
+
+    LocalReturnItems {
+        INTEGER Id PK
+        TEXT ReturnOperationId FK
+        INTEGER OriginalInvoiceItemId
+        INTEGER ProductId
+        INTEGER QuantityReturned
+        DECIMAL UnitRefundPriceSnapshot
+        TEXT Reason
+    }
+
+    LocalRefunds {
+        INTEGER Id PK
+        TEXT ReturnOperationId FK
+        DECIMAL Amount
+        TEXT Method
+        DECIMAL CustomerDebtSnapshotAmount
+        TEXT RecordedAtUtc
+    }
+
+    LocalInvoiceReturnSnapshots {
+        INTEGER OriginalInvoiceId PK
+        INTEGER TenantId
+        TEXT InvoiceNumber
+        INTEGER CustomerId
+        TEXT CompletedAtUtc
+        INTEGER SnapshotVersion
+        TEXT CachedAtUtc
     }
 
     SyncQueue {
@@ -210,10 +263,23 @@ erDiagram
 - **Columns:** `ProductId` (INT PK), `TenantId` (INT NOT NULL), `CloudAuthoritativeQuantity` (INT NOT NULL), `ProjectedQuantity` (INT NOT NULL), `LastUpdatedUtc` (TEXT NOT NULL).
 - **Invariant:** `ProjectedQuantity` is decremented on every completed offline sale. May become negative (ADR-009).
 
-#### 6. `LocalCustomers` (Per DEC-18)
+#### 6. `LocalCustomers` (subject to pending DEC-18)
 - **Purpose:** Minimal customer directory for searching and tagging regular customers on receipts.
 - **Columns:** `Id` (INT PK), `TenantId` (INT NOT NULL), `Name` (TEXT NOT NULL), `PhoneNumber` (TEXT NOT NULL).
 - **Exclusion:** Credit balances, customer debt limits, and financial balances are explicitly excluded offline (ADR-011).
+
+#### 6a. `LocalInvoiceReturnSnapshots` and `LocalReturnHistory`
+- **Purpose:** A return can be committed while disconnected only against cached evidence; these tables preserve the original invoice/line snapshots and the known accepted return quantities used by the local projection.
+- **`LocalInvoiceReturnSnapshots` columns:** `OriginalInvoiceId`, `TenantId`, `InvoiceNumber`, `CustomerId`, `CompletedAtUtc`, `SnapshotVersion`, `CachedAtUtc`.
+- **`LocalInvoiceReturnLineSnapshots` columns:** `OriginalInvoiceId`, `OriginalInvoiceItemId`, `ProductId`, `ProductNameSnapshot`, `QuantitySold`, `UnitRefundPrice`, `KnownAcceptedReturnedQuantity`.
+- **`LocalReturnHistory` columns:** `ReturnOperationId` (PK), `OriginalInvoiceId`, `Status`, `QuantityJson`, `RecordedAtUtc`, `ServerReturnId` (nullable). It includes both locally committed pending returns and server-accepted history; their quantities are included in the terminal-local projection.
+
+#### 6b. `LocalReturns`, `LocalReturnItems`, and `LocalRefunds`
+- **Purpose:** Durable, immutable local evidence for every offline return.
+- **`LocalReturns` columns:** `ReturnOperationId` (PK UUID), `TenantId`, `DeviceId`, `OriginalInvoiceId`, `CashierUserId`, `CommittedAtUtc`, `Status` (`CompletedOffline`, `Acknowledged`, `ConflictReview`), `FinancialAuditStatus`, `InventoryRestockStatus`, `QuantityValidationStatus`, `ConflictId` (nullable).
+- **`LocalReturnItems` columns:** `Id`, `ReturnOperationId`, `OriginalInvoiceItemId`, `ProductId`, `QuantityReturned`, `UnitRefundPriceSnapshot`, `Reason`.
+- **`LocalRefunds` columns:** `Id`, `ReturnOperationId`, `Amount`, `Method`, `CustomerDebtSnapshotAmount` (nullable display/audit snapshot only), `RecordedAtUtc`.
+- **Constraint:** `ReturnOperationId` is also the `SyncQueue.OperationId` for operation type `SaleReturn`; no completed local return has a queue-less state.
 
 #### 7. `LocalSales`
 - **Purpose:** Durable persistence of completed and draft offline sales invoices.
@@ -272,12 +338,16 @@ Every offline operation processed by `PosSystem.DesktopHost` must strictly enfor
 6. **Mandatory Personal PIN Session Unlock (ADR-005):**
    - When terminal auto-locks after inactivity, the cashier unlocks using their 4-6 digit personal PIN.
    - The PIN is validated against the salted, DPAPI-cached hash. 5 failed attempts trigger a 15-minute lockout.
+7. **Offline return boundary (DEC-16):**
+   - In one SQLite `BEGIN IMMEDIATE` transaction: validate against cached invoice/history, insert `LocalReturns`, lines and refunds, append `LocalReturnHistory`, increase `ProjectedQuantity`, and insert the `SaleReturn` outbox row; then commit.
+   - If the process fails before commit, WAL rollback leaves no partial return, refund, stock projection, or queue record. On startup, integrity-check the database and recover/retry only committed pending outbox operations.
+   - A terminal must warn when cached invoice/history is absent or stale and may not invent a source invoice. It may not claim that its local quantity check excludes concurrent returns on other disconnected terminals.
 
 ---
 
 ## 6. Implementation Task Breakdown
 
-- **Task 14.1: SQLite Database Scaffolding & Migrations:**
+- **Task 14.1: SQLite Database Scaffolding & Local Schema Versioning:**
   - Create `PosSystem.DesktopHost/Persistence/LocalDbContext.cs` using EF Core SQLite or Dapper.
   - Implement initialization routine executing WAL pragma commands, table creation, and index creation.
 - **Task 14.2: Full & Incremental Catalog Synchronization:**
@@ -292,6 +362,8 @@ Every offline operation processed by `PosSystem.DesktopHost` must strictly enfor
 - **Task 14.5: Offline Sales Transaction Processing:**
   - Implement `CompleteOfflineSaleHandler`: begin SQLite transaction, generate `OperationId` (GUID) and `LocalInvoiceId`, insert `LocalSales`, `LocalSaleItems`, `LocalPayments`, decrement `LocalInventorySnapshots`, and enqueue to `SyncQueue`.
   - Implement `SaveOfflineDraftHandler` and `DeleteOfflineDraftHandler`.
+- **Task 14.5a: Offline Return Transaction Processing:**
+  - Implement the return snapshot cache, local returnable-quantity projection, atomic return/refund/restock/outbox transaction, and startup recovery. Do not implement a disconnected cross-device lock.
 - **Task 14.6: Local ESC/POS Thermal Printing Pipeline:**
   - Implement `LocalPrintService` formatting 80mm continuous thermal receipts according to DEC-07 (Store Name, Invoice Number, Date/Time, Items, Quantities, Unit Prices, Line Totals, Total Amount, Footer).
   - Dispatch raw byte stream to Windows default receipt printer via Win32 `winspool.drv`.

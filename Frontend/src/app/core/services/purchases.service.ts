@@ -25,8 +25,14 @@ export class PurchasesService {
   private readonly endpoint = `${environment.apiBaseUrl}/purchases`;
 
   readonly purchases = signal<PurchaseInvoiceSummaryDto[]>([]);
+  readonly purchaseInvoices = this.purchases;
   readonly isLoading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
+
+  // Dedicated pending drafts state (Requirement 6: strict state separation)
+  readonly pendingPurchaseDrafts = signal<PurchaseInvoiceSummaryDto[]>([]);
+  readonly isDraftsLoading = signal<boolean>(false);
+  readonly draftsError = signal<string | null>(null);
 
   /**
    * Retrieve purchase invoices with optional filtering by supplier, invoice number, date range, or status
@@ -64,6 +70,26 @@ export class PurchasesService {
   }
 
   /**
+   * Retrieve resumable pending purchase drafts from the backend without mutating the main purchases list.
+   * Enforces strict state separation between main purchase invoices and pending drafts (Requirement 6).
+   */
+  getPendingDrafts(): Observable<PurchaseInvoiceSummaryDto[]> {
+    this.isDraftsLoading.set(true);
+    this.draftsError.set(null);
+
+    const params = new HttpParams().set('status', 'Draft');
+    return this.http.get<PurchaseInvoiceSummaryDto[]>(this.endpoint, { params }).pipe(
+      tap((data) => this.pendingPurchaseDrafts.set(data)),
+      catchError((err) => {
+        const errorMsg = err.parsedError?.detail || 'فشل في تحميل مسودات المشتريات المعلقة';
+        this.draftsError.set(errorMsg);
+        return throwError(() => err);
+      }),
+      finalize(() => this.isDraftsLoading.set(false))
+    );
+  }
+
+  /**
    * Retrieve full details of a single purchase invoice by ID
    */
   getPurchaseById(id: number): Observable<PurchaseInvoiceDto> {
@@ -86,9 +112,13 @@ export class PurchasesService {
           totalAmount: created.totalAmount,
           status: created.status,
           totalItemsCount: created.items?.length || 0,
-          createdAtUtc: created.createdAtUtc
+          createdAtUtc: created.createdAtUtc,
+          lastModifiedAtUtc: created.lastModifiedAtUtc ?? created.createdAtUtc
         };
-        this.purchases.update((prev) => [summary, ...prev]);
+        this.purchases.update((prev) => [summary, ...prev.filter((d) => d.id !== summary.id)]);
+        if (created.status === 'Draft') {
+          this.pendingPurchaseDrafts.update((prev) => [summary, ...prev.filter((d) => d.id !== summary.id)]);
+        }
       }),
       finalize(() => this.isLoading.set(false))
     );
@@ -101,21 +131,29 @@ export class PurchasesService {
     this.isLoading.set(true);
     return this.http.put<PurchaseInvoiceDto>(`${this.endpoint}/${id}`, request).pipe(
       tap((updated) => {
+        const summary: PurchaseInvoiceSummaryDto = {
+          id: updated.id,
+          invoiceNumber: updated.invoiceNumber,
+          supplierId: updated.supplierId,
+          supplierName: updated.supplierName,
+          invoiceDate: updated.invoiceDate,
+          totalAmount: updated.totalAmount,
+          status: updated.status,
+          totalItemsCount: updated.items?.length || 0,
+          createdAtUtc: updated.createdAtUtc,
+          lastModifiedAtUtc: updated.lastModifiedAtUtc ?? new Date().toISOString()
+        };
         this.purchases.update((prev) =>
-          prev.map((p) =>
-            p.id === id
-              ? {
-                  ...p,
-                  supplierId: updated.supplierId,
-                  supplierName: updated.supplierName,
-                  invoiceDate: updated.invoiceDate,
-                  totalAmount: updated.totalAmount,
-                  status: updated.status,
-                  totalItemsCount: updated.items?.length || p.totalItemsCount
-                }
-              : p
-          )
+          prev.map((p) => (p.id === id ? summary : p))
         );
+        if (updated.status === 'Draft') {
+          this.pendingPurchaseDrafts.update((prev) => {
+            const exists = prev.some((d) => d.id === id);
+            return exists ? prev.map((d) => (d.id === id ? summary : d)) : [summary, ...prev];
+          });
+        } else {
+          this.pendingPurchaseDrafts.update((prev) => prev.filter((d) => d.id !== id));
+        }
       }),
       finalize(() => this.isLoading.set(false))
     );
@@ -131,6 +169,7 @@ export class PurchasesService {
         this.purchases.update((prev) =>
           prev.map((p) => (p.id === id ? { ...p, status: 'Received' } : p))
         );
+        this.pendingPurchaseDrafts.update((prev) => prev.filter((d) => d.id !== id));
       }),
       finalize(() => this.isLoading.set(false))
     );
@@ -146,6 +185,7 @@ export class PurchasesService {
         this.purchases.update((prev) =>
           prev.map((p) => (p.id === id ? { ...p, status: 'Cancelled' } : p))
         );
+        this.pendingPurchaseDrafts.update((prev) => prev.filter((d) => d.id !== id));
       }),
       finalize(() => this.isLoading.set(false))
     );
@@ -159,6 +199,7 @@ export class PurchasesService {
     return this.http.delete<void>(`${this.endpoint}/${id}`).pipe(
       tap(() => {
         this.purchases.update((prev) => prev.filter((p) => p.id !== id));
+        this.pendingPurchaseDrafts.update((prev) => prev.filter((p) => p.id !== id));
       }),
       finalize(() => this.isLoading.set(false))
     );

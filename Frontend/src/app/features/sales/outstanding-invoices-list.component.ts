@@ -37,7 +37,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <span>آجل المبيعات والفواتير غير المسددة</span>
           </h1>
           <p class="text-xs text-[#B9AFC2] mt-1">
-            متابعة المبالغ المستحقة على فواتير المبيعات وتحصيل الدفعات اللاحقة - فصل تام عن أرصدة العملاء (DEC-08)
+            متابعة المبالغ المستحقة على فواتير المبيعات وتحصيل الدفعات اللاحقة وتحديث أرصدة العملاء
           </p>
         </div>
 
@@ -62,7 +62,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       <!-- Outstanding Metrics Summary Bar -->
       <div class="p-4 rounded-xl bg-[#1C1426] border-2 border-[#F59E0B]/70 shadow-lg flex flex-wrap items-center justify-between gap-4">
         <div class="space-y-1">
-          <p class="text-xs text-[#B9AFC2] font-semibold">إجمالي الآجل المستحق على فواتير المبيعات (DEC-08):</p>
+          <p class="text-xs text-[#B9AFC2] font-semibold">إجمالي الآجل المستحق على فواتير المبيعات:</p>
           <div class="flex items-baseline gap-2">
             <span class="text-2xl lg:text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
               {{ totalOutstandingAmount() | number:'1.2-2' }}
@@ -117,9 +117,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         <button
           type="button"
           (click)="loadInvoices()"
-          class="px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-medium transition-colors cursor-pointer flex items-center gap-1.5"
+          class="min-h-[40px] px-4 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
         >
-          <span>🔄</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           <span>تحديث</span>
         </button>
       </div>
@@ -130,7 +130,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         @if (error()) {
           <div class="p-4 bg-[#7F1D1D]/30 border-b border-[#EF4444]/40 text-xs text-[#FCA5A5] flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span>⚠️</span>
+              <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <span>{{ error() }}</span>
             </div>
             <button
@@ -217,7 +217,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         <!-- Direct Payment Collection Button -->
                         <a
                           [routerLink]="['/sales/credit', inv.id, 'pay']"
-                          class="px-2.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors flex items-center gap-1 cursor-pointer shadow-sm"
+                          class="min-h-[32px] px-3 py-1 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors inline-flex items-center justify-center gap-1 cursor-pointer shadow-sm"
                           title="تحصيل دفعة لاحقة على هذه الفاتورة (DEC-04)"
                         >
                           <span>تحصيل</span>
@@ -226,7 +226,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         <!-- View Frozen Invoice Details Button -->
                         <a
                           [routerLink]="['/sales', inv.id]"
-                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
+                          class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
                           title="عرض تفاصيل الفاتورة المجمدة"
                         >
                           <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
@@ -297,14 +297,14 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 <div class="flex items-center gap-2 pt-1">
                   <a
                     [routerLink]="['/sales/credit', inv.id, 'pay']"
-                    class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                    class="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-sm"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
                     <span>تحصيل دفعة</span>
                   </a>
                   <a
                     [routerLink]="['/sales', inv.id]"
-                    class="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                    class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     <span>تفاصيل</span>

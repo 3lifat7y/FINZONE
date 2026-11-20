@@ -43,16 +43,19 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       } @else if (errorMessage()) {
         <!-- Error State -->
         <div class="p-8 rounded-xl bg-[#1C1426] border border-[#EF4444]/50 text-center space-y-4">
-          <span class="text-4xl">⚠️</span>
+          <div class="w-12 h-12 mx-auto rounded-full bg-[#EF4444]/20 flex items-center justify-center text-[#EF4444]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
           <h2 class="text-base font-bold text-[#F4EFF8]">{{ errorMessage() }}</h2>
           <p class="text-xs text-[#B9AFC2]">
             تعذر تحميل الفاتورة المطلوبة، قد تكون الفاتورة غير موجودة أو مسددة بالكامل مسبقاً.
           </p>
           <a
             routerLink="/sales/credit"
-            class="inline-block px-4 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-bold transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
           >
-            ← العودة لقائمة الفواتير الآجلة
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            <span>العودة لقائمة الفواتير الآجلة</span>
           </a>
         </div>
       } @else if (invoice()) {
@@ -64,7 +67,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 routerLink="/sales/credit"
                 class="text-xs text-[#B9AFC2] hover:text-[#F2BE45] transition-colors flex items-center gap-1"
               >
-                <span>←</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 <span>العودة لقائمة الآجل</span>
               </a>
               <span class="text-[#453157]">|</span>
@@ -134,13 +137,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           </div>
         </div>
 
-        <!-- Decoupled Customer Ledger Alert (DEC-08) -->
-        <div class="p-3.5 rounded-xl bg-[#78350F]/30 border border-[#F59E0B]/50 text-xs text-[#FCD34D] flex items-start gap-2.5">
+        <!-- Integrated Customer Balance Alert -->
+        <div class="p-3.5 rounded-xl bg-[#1E3A8A]/30 border border-[#3B82F6]/50 text-xs text-[#93C5FD] flex items-start gap-2.5">
           <span class="text-base">ℹ️</span>
           <div class="space-y-0.5">
-            <p class="font-bold">تنبيه نظام معتمد (DEC-08):</p>
+            <p class="font-bold">تنبيه مالي معتمد:</p>
             <p class="text-[11px] leading-relaxed">
-              تحصيل هذه الدفعة يخص الفاتورة المحددة فقط ويخفض متبقي الفاتورة مباشرة، ولا يعدل رصيد حساب العميل المستقل تلقائياً لضمان الفصل التام بين سندات الفواتير وحساب العميل العام.
+              تحصيل هذه الدفعة يخفض المبلغ المتبقي على الفاتورة مباشرة، ويُخصم تلقائياً من رصيد مديونية العميل في سجل الحسابات.
             </p>
           </div>
         </div>
@@ -206,8 +209,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
               <!-- Overpayment or Invalid Amount Alert -->
               @if (isOverpayment()) {
-                <p class="text-xs text-[#EF4444] font-semibold flex items-center gap-1 mt-1">
-                  <span>⚠️</span>
+                <p class="text-xs text-[#EF4444] font-semibold flex items-center gap-1.5 mt-1">
+                  <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                   <span>المبلغ المراد تحصيله يتجاوز المبلغ المتبقي على الفاتورة ({{ invoice()?.remainingAmount | number:'1.2-2' }} ج.م)!</span>
                 </p>
               }
@@ -256,7 +259,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <button
                 type="submit"
                 [disabled]="isSubmitDisabled()"
-                class="w-full py-3.5 rounded-xl font-black text-sm text-white bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                class="w-full min-h-[44px] py-2.5 rounded-xl font-bold text-sm text-white bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 @if (isSubmitting()) {
                   <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>

@@ -74,17 +74,18 @@ public class PurchasesController : ApiControllerBase
     }
 
     /// <summary>
-    /// Admin-only modification of a purchase invoice with atomic stock delta adjustments (Decisions 06 & 09).
+    /// Update a purchase invoice. Modifying Draft invoices is permitted for Section.Purchases users;
+    /// modifying Received invoices requires Admin role and recalculates stock deltas atomically (Decisions 06 & 09).
     /// </summary>
     [HttpPut("{id:int}")]
-    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType(typeof(PurchaseInvoiceDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PurchaseInvoiceDto>> UpdatePurchase(int id, [FromBody] UpdatePurchaseRequest request)
     {
-        var command = new UpdateReceivedPurchaseInvoiceCommand(id, request.SupplierId, request.InvoiceDate, request.Items);
+        var command = new UpdateReceivedPurchaseInvoiceCommand(id, request.SupplierId, request.InvoiceDate, request.Items, request.InvoiceNumber);
         var result = await Mediator.Send(command);
         return Ok(result);
     }
@@ -122,6 +123,7 @@ public class PurchasesController : ApiControllerBase
 public record UpdatePurchaseRequest(
     int SupplierId,
     DateTime InvoiceDate,
-    List<PurchaseItemInputDto> Items);
+    List<PurchaseItemInputDto> Items,
+    string? InvoiceNumber = null);
 
 public record CancelPurchaseRequest(string? CancellationReason = null);

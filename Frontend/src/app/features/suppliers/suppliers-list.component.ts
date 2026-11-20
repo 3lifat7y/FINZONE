@@ -74,7 +74,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
         @if (searchQuery()) {
           <app-button
             variant="ghost"
-            size="sm"
+            size="md"
             (btnClick)="clearSearch()"
           >
             مسح التصفية
@@ -94,10 +94,13 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
         >
           <app-button
             variant="primary"
-            size="sm"
+            size="md"
             (btnClick)="openCreateModal()"
           >
-            + إضافة أول مورد
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              <span>إضافة أول مورد</span>
+            </div>
           </app-button>
         </app-empty-state>
       } @else {
@@ -135,7 +138,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
                     <button
                       type="button"
                       (click)="openEditModal(sup)"
-                      class="p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors"
+                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors cursor-pointer"
                       title="تعديل المورد"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -147,7 +150,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
                     <button
                       type="button"
                       (click)="confirmDelete(sup)"
-                      class="p-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors"
+                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer"
                       title="حذف المورد"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -200,7 +203,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
                   <button
                     type="button"
                     (click)="openEditModal(sup)"
-                    class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+                    class="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     <span>تعديل المورد</span>
@@ -209,7 +212,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
                   <button
                     type="button"
                     (click)="confirmDelete(sup)"
-                    class="min-h-[38px] px-3 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1"
+                    class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     title="حذف المورد"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -244,8 +247,11 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
           هل أنت متأكد من رغبتك في حذف المورد
           <strong class="text-[#F2BE45] font-bold">"{{ supplierToDelete()?.name }}"</strong>؟
         </p>
-        <div class="p-3 rounded-lg bg-[#30213D] border border-[#453157] text-xs text-[#B9AFC2]">
-          ⚠️ <strong>تنبيه الأمان (Soft Delete):</strong> سيتم إخفاء هذا المورد من قوائم الاختيار مع الحفاظ التام على سلامة فواتير المشتريات والمنتجات المسجلة باسمه في قاعدة البيانات.
+        <div class="p-3 rounded-lg bg-[#30213D] border border-[#453157] text-xs text-[#B9AFC2] flex items-start gap-2">
+          <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <div>
+            <strong class="text-[#F4EFF8]">تنبيه الأمان (Soft Delete):</strong> سيتم إخفاء هذا المورد من قوائم الاختيار مع الحفاظ التام على سلامة فواتير المشتريات والمنتجات المسجلة باسمه في قاعدة البيانات.
+          </div>
         </div>
       </div>
 

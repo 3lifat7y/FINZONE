@@ -178,7 +178,7 @@ public class SalesProfitAndLossTests : IClassFixture<CustomWebApplicationFactory
         daily!.PeriodTotalProfit.Should().BeGreaterThan(0);
 
         // Test weekly with today's start date
-        var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var today = daily.Invoices.First().InvoiceDateTimeLocal[..10];
         var weeklyRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales?period=weekly&startDate={today}", token));
         var weekly = await weeklyRes.Content.ReadFromJsonAsync<SalesInvoicesListResponse>();
         weekly!.PeriodTotalProfit.Should().BeGreaterThan(0);

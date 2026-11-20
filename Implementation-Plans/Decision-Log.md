@@ -35,7 +35,7 @@
 
 ### ADR-004: Preservation of Existing POS Application Engine
 - **Status:** **`[Approved]`**
-- **Context:** The existing POS backend and frontend contain mature, tested, high-speed cashier checkout and inventory logic backed by 415 passing automated tests.
+- **Context:** The existing POS backend and frontend contain mature, high-speed cashier checkout and inventory logic backed by an automated baseline of 415 verified passing tests (234 unit, 181 integration). Execution evidence is tracked in the repository audit.
 - **Decision:** 100% preserve existing POS business rules, Angular pages, and workflows. Zero rewrite from scratch.
 - **Consequences:** All multi-tenant transformations wrap and integrate existing services rather than replacing them.
 
@@ -208,7 +208,7 @@
   3. The Finzone Cloud API provides dedicated synchronization endpoints (`/api/sync/operations/batch`, `/api/sync/catalog/full`, `/api/sync/catalog/delta`) and enforces **strict idempotency** via a `TenantProcessedOperations` table backed by a unique constraint on `(TenantId, OperationId)`.
   4. If a network interruption occurs after the Cloud commits a transaction but before the Desktop receives the HTTP response, subsequent retries with the same `OperationId` return the previously committed result without creating duplicate sales invoices or duplicating inventory deductions.
   5. The cashier interface remains completely unblocked, smooth, and responsive during background synchronization.
-- **Consequences:** Eliminates double-charging, duplicate invoices, and UI freezing during sync, guaranteeing exact-once transaction semantics across distributed network boundaries.
+- **Consequences:** Eliminates duplicate processing and UI freezing during sync through **at-least-once delivery with server-side idempotent processing**. It does not claim exactly-once network delivery.
 
 ---
 
@@ -226,7 +226,7 @@
 
 ## 2. Open Decisions & Approval Register
 
-The following 23 architectural, commercial, integration, and offline desktop decisions are cataloged with technical impacts, business impacts, and architect recommendations, and are currently **`[Pending Owner Approval]`**:
+The following decisions are cataloged with technical impacts, business impacts, and architect recommendations. **DEC-16 has been approved by the owner (Full Offline Returns)**; the remaining 22 decisions (DEC-01 through DEC-15 and DEC-17 through DEC-23) are currently **`[Pending Owner Approval]`**:
 
 ### General SaaS & AI Platform Decisions (DEC-01 – DEC-11)
 
@@ -321,7 +321,14 @@ The following 12 decisions govern the operational boundaries, security limits, a
   - *Mitigations for Option B:* Enforce unique `ReturnOperationId` GUIDs, restock local projected inventory, queue in `SyncQueue`, and use cloud idempotent reconciliation with row-level locks on `SalesInvoiceItems` to detect and audit any multi-device over-returns without corrupting cash drawer records.
   - *Risks of Option C:* Creating products offline leads to barcode collisions (violating 100001 sequence rules); offline purchase receiving causes purchase invoice number collisions. Master CRUD, purchases, debt balance adjustments, and AI remain online-only.
 - **Architect Recommendation:** **Option B (Sales, Sales Drafts, and Full Offline Returns Supported; Master Catalog CRUD, Purchases, Pricing, Customer Debt Adjustments, and AI Features Online-Only)**.
-- **Approval Status:** **`[Approved by Owner]`**
+- **Owner Decision:** **Option B — Sales, sales drafts, and Full Offline Returns.** Master catalog CRUD, pricing, purchasing/receiving, customer-debt adjustment, and AI operations remain online-only.
+- **Approval Status:** **`[Approved by Owner — Full Offline Returns]`**
+- **Required operating rules:**
+  1. A completed local return is committed locally with a unique `ReturnOperationId`; its return header, immutable line snapshots, refund allocation, and outbox entry are one transaction. It is never deleted or silently discarded.
+  2. Each terminal tracks its own local returnable-quantity projection from a cached original invoice plus cached accepted-return history. This is a usability projection, not a cross-device lock.
+  3. Two disconnected devices can return the same original line concurrently. Cross-device exclusivity **cannot be guaranteed while disconnected**.
+  4. On reconnect, the server processes every committed return idempotently and records the financial event even where the cumulative requested quantity exceeds the authoritative remaining returnable quantity. It separately decides the inventory-restock posting and quantity-validation outcome.
+  5. Conflicts create an immutable audit record and an administrative-review work item. They do not erase or rewrite the terminal's committed return, cash/refund evidence, or synchronization outbox.
 
 ---
 

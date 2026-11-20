@@ -12,7 +12,7 @@
 ## 1. Phase Overview
 
 ### 1.1 Objective
-Implement the bi-directional, resilient cloud synchronization engine connecting Finzone Desktop terminals with the central Finzone Cloud SaaS platform. The engine guarantees exact-once transaction processing across unreliable networks using globally unique operation identifiers (`OperationId`) and server-side idempotency tables, executes ordered batch synchronization from a durable client-side `SyncQueue`, reconciles concurrent multi-device sales according to approved retail invariants (cumulative negative stock deduction per ADR-009), resolves catalog divergence, and provides structured conflict handling without ever silently dropping a completed sale.
+Implement the bi-directional, resilient cloud synchronization engine connecting Finzone Desktop terminals with the central Finzone Cloud SaaS platform. Transport is **At-Least-Once Delivery**: a durable client outbox retries until a terminal outcome is durably acknowledged. The server applies **idempotent processing** keyed by `OperationId`, so retries return the original outcome rather than creating a duplicate. The engine never silently drops a committed sale or return.
 
 ### 1.2 Current State Findings & Gap Analysis
 - **Current State:** Cloud API (`PosSystem.Api`) currently assumes real-time, synchronous HTTP requests from browsers with immediate database commits.
@@ -175,15 +175,27 @@ The synchronization engine enforces deterministic resolution policies for all ed
 | **C-06** | **Tenant suspended while offline (DEC-15)** | Account suspended for billing/legal reasons. | Reject batch with `HTTP 403 TENANT_SUSPENDED`. | Freeze `SyncQueue` in durable state; switch local POS to read-only; never delete local sales. | Preserves legal audit trail; halts further unauthorized operations. |
 | **C-07** | **Subscription expired while offline (DEC-14)** | Expiration occurred during offline period. | Accept sales if within 3-day grace period; otherwise return `HTTP 402 PAYMENT_REQUIRED`. | Prompt store owner to renew subscription to resume sync. Sales remain queued. | Zero sales lost; enforces commercial monetization. |
 | **C-08** | **Server validation error (corrupt payload)** | Malformed JSON or negative quantity in payload. | Reject individual operation with `HTTP 422 Unprocessable Entity` and error description. | Move operation to `SyncConflicts` table; mark `Failed`; continue syncing remaining queue items. | Unaffected transactions process normally; broken transaction quarantined for admin review. |
-| **C-09** | **Network loss during response upload** | Cloud committed sale, but network dropped before client received HTTP 200. | On retry with same `OperationId`, Cloud returns existing record from `TenantProcessedOperations`. | Desktop receives original server invoice number; marks local sale `Synced`. | **Exact-once processing.** Zero duplicate invoices, zero duplicate stock deductions. |
+| **C-09** | **Network loss during response upload** | Cloud committed sale, but network dropped before client received HTTP 200. | On retry with same `OperationId`, Cloud returns existing record from `TenantProcessedOperations`. | Desktop receives original server invoice number; marks local sale `Synced`. | **At-least-once delivery with idempotent processing.** Zero duplicate invoices or stock deductions. |
 | **C-10** | **Duplicate operation submission** | Two sync worker threads accidentally submit same operation. | Unique constraint on `(TenantId, OperationId)` catches race condition; returns original record. | Handled gracefully. | Zero duplicate records. |
 | **C-11** | **Local disk exhaustion / DB corruption** | Hardware failure on cashier PC. | Cloud holds authoritative state up to last successful sync. | Desktop runs automated SQLite integrity check on startup; if corrupted, recovers from WAL or triggers cloud resync. | Recovery runbook guides store owner; un-synced paper receipts reconciled manually if drive fails. |
+| **C-12** | **Concurrent offline returns exceed remaining quantity** | Multiple disconnected terminals returned items against the same invoice line exceeding original sold count. | **Retain committed operation.** Acknowledge delivery; persist financial audit record; set quantity validation to `Exceeded`; restock only authoritative quantity (excess held pending review); open `ConflictCaseId`. | Terminal retains local return record, updates status to `ConflictReview`. No committed local record is deleted. | Financial refund audit preserved; inventory and over-return discrepancy quarantined for administrative review. |
 
 ---
 
-## 6. API Contracts
+## 6. Offline Return Reconciliation (DEC-16)
 
-### 6.1 Batch Synchronization Endpoint
+1. The server locks/serializes the authoritative original-invoice line(s), reads accepted returned quantities, and evaluates each submitted return against `quantity sold - accepted returned quantity`.
+2. It always persists an idempotent operation record and immutable financial-audit entry for a committed local return. A replay returns that same recorded outcome.
+3. If concurrent device returns exceed the authoritative remaining quantity, the server marks **return-quantity validation** as `Exceeded` and creates a conflict case. It must not silently discard the local operation.
+4. **Financial audit acceptance** means the committed local refund/cash evidence is retained and attributed; it does not itself approve stock movement.
+5. **Inventory restocking acceptance** is an independent posting decision. Only the quantity accepted by the authoritative return-validation policy is automatically restocked; disputed excess remains `PendingAdministrativeReview` and is never treated as silently restocked.
+6. **Conflict resolution** is an authorized administrative action that records the disposition (for example, accept an exception, correct a source-invoice reference, or reverse/adjust through a traceable compensating transaction). It never overwrites the original committed local return or its audit history.
+
+The batch response therefore carries distinct fields: `DeliveryAcknowledged`, `FinancialAuditStatus`, `ReturnQuantityValidationStatus`, `InventoryRestockStatus`, and `ConflictCaseId`. Client outbox rows move to a terminal acknowledged/conflict state only after this response is durably recorded locally; neither state permits deletion of the original local operation.
+
+## 7. API Contracts
+
+### 7.1 Batch Synchronization Endpoint
 - **Route:** `POST /api/sync/operations/batch`
 - **Headers:** `Authorization: Bearer {token}`, `X-Device-Id: {Guid}`, `Content-Type: application/json`
 
@@ -244,7 +256,7 @@ The synchronization engine enforces deterministic resolution policies for all ed
 
 ---
 
-## 7. Implementation Task Breakdown
+## 8. Implementation Task Breakdown
 
 - **Task 15.1: Cloud Idempotency Infrastructure:**
   - Create `TenantProcessedOperation` entity and EF Core configuration in `PosSystem.Domain` and `PosSystem.Infrastructure`.
@@ -266,7 +278,7 @@ The synchronization engine enforces deterministic resolution policies for all ed
 
 ---
 
-## 8. File Change Matrix
+## 9. File Change Matrix
 
 | File Path | Action | Responsible Module | Reason | Risk |
 |:---|:---|:---|:---|:---|
@@ -281,9 +293,9 @@ The synchronization engine enforces deterministic resolution policies for all ed
 
 ---
 
-## 9. Testing Strategy & Verification Plan
+## 10. Testing Strategy & Verification Plan
 
-1. **Exact-Once Idempotency Test:**
+1. **At-Least-Once Delivery / Server-Side Idempotency Test:**
    - Submit batch containing `OperationId = OP-100`. Assert HTTP 200 returned, `ServerInvoiceNumber = INV-01`.
    - Submit exact same batch again with `OperationId = OP-100`. Assert HTTP 200 returned with `isIdempotentReplay = true`, returning identical `ServerInvoiceNumber = INV-01`.
    - Verify SQL Server `SalesInvoices` row count increased by exactly 1, and stock deducted only once.
@@ -306,17 +318,17 @@ The synchronization engine enforces deterministic resolution policies for all ed
 
 ---
 
-## 10. Acceptance Criteria
+## 11. Acceptance Criteria
 
 1. Cloud API processes batch sync requests within 50ms per operation under normal load.
-2. 100% exact-once processing verified: zero duplicate invoices or double stock deductions on network retries.
+2. At-least-once delivery verified with server-side idempotent processing: zero duplicate invoices, returns, or inventory postings on retries.
 3. Multiple offline devices can sell the same product concurrently with full sequential inventory reconciliation.
 4. Background sync worker operates smoothly without blocking the cashier UI thread or dropping scanner keystrokes.
 5. All failed operations are safely quarantined in `SyncConflicts` without being dropped or lost.
 
 ---
 
-## 11. Definition of Done & Approval Gate
+## 12. Definition of Done & Approval Gate
 
 Phase 15 is complete when:
 - Cloud idempotency table and batch sync endpoints are deployed and covered by automated integration tests.

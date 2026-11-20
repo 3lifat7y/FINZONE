@@ -39,8 +39,7 @@ test.describe('Younes POS – Navbar Actions Dropdown Verification', () => {
     await expect(lockItem).toContainText('Ctrl+L');
 
     await expect(warehousesItem).toBeVisible();
-    await expect(warehousesItem).toContainText('المستودعات (F7)');
-    await expect(warehousesItem).toContainText('F7');
+    await expect(warehousesItem).toContainText('المستودعات والمسودات');
 
     await expect(installItem).toBeVisible();
     await expect(installItem).toContainText('تثبيت التطبيق');

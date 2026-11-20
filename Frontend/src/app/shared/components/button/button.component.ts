@@ -30,10 +30,10 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'keypad';
       [disabled]="disabled() || loading()"
       [ngClass]="[buttonClasses, 'app-btn-' + variant()]"
       (click)="handleClick($event)"
-      class="inline-flex items-center justify-center font-bold rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#D99B32] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none cursor-pointer"
+      class="inline-flex items-center justify-center font-bold focus:outline-none focus:ring-2 focus:ring-[#D99B32] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none cursor-pointer gap-2 whitespace-nowrap transition-colors"
     >
       @if (loading()) {
-        <svg class="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">
+        <svg class="animate-spin h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
         </svg>
@@ -193,10 +193,10 @@ export class ButtonComponent {
     };
 
     const sizeStyles: Record<ButtonSize, string> = {
-      sm: 'px-3 py-1.5 text-xs h-8',
-      md: 'px-4 py-2 text-sm h-10',
-      lg: 'px-6 py-3 text-base h-12',
-      keypad: 'w-full h-16 text-xl'
+      sm: 'px-3 py-1.5 text-xs min-h-[36px] rounded-lg',
+      md: 'px-4 py-2 text-xs sm:text-sm min-h-[40px] rounded-xl',
+      lg: 'px-5 py-2.5 text-sm sm:text-base min-h-[48px] rounded-xl',
+      keypad: 'w-full h-14 sm:h-16 text-xl rounded-xl'
     };
 
     return `${variantStyles[this.variant()]} ${sizeStyles[this.size()]}`;

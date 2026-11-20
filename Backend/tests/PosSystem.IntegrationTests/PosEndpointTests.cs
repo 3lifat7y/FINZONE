@@ -459,16 +459,16 @@ public class PosEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task AddPayment_ShouldNeverMutateCustomerOutstandingBalance()
+    public async Task AddPayment_AndCreditSale_ShouldAutomaticallyMutateCustomerOutstandingBalance()
     {
-        // Decision 08 invariant: Sales invoice checkout and payments never touch customer balance
+        // Superseded DEC-08: Sales invoice credit checkout increases balance, and payments reduce balance
         var token = await AuthenticateAsync("admin", "Admin@123456");
         var (productId, _) = await CreateProductWithStockAsync(token, initialStock: 5, sellingPrice: 200m);
 
         // Create customer with 500 initial balance
         var phone = $"010{Random.Shared.Next(10000000, 99999999)}";
         var custRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/customers", token,
-            new CreateCustomerCommand("Balance Decoupled Customer", phone, 500m)));
+            new CreateCustomerCommand("Balance Integrated Customer", phone, 500m)));
         var customer = await custRes.Content.ReadFromJsonAsync<CustomerDto>();
 
         // Create draft with customer
@@ -476,17 +476,34 @@ public class PosEndpointTests : IClassFixture<CustomWebApplicationFactory>
         var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
         var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
 
-        // Complete sale with 0 payment
-        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft!.Id}/complete", token, null));
+        // Complete sale with 0 payment (Unpaid credit sale: 200 EGP debt added)
+        var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft!.Id}/complete", token, null));
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // Add partial payment
-        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/invoices/{draft.Id}/payments", token,
+        // Verify customer balance increased from 500 to 700
+        var getCustAfterSale = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/customers/{customer.Id}", token));
+        var customerAfterSale = await getCustAfterSale.Content.ReadFromJsonAsync<CustomerDto>();
+        customerAfterSale!.OutstandingBalance.Should().Be(700m);
+
+        // Add partial payment of 100 EGP
+        var payRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/invoices/{draft.Id}/payments", token,
             new AddPaymentDto(100m, PaymentMethod.Cash)));
+        payRes.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // Verify customer balance is STILL 500m (Strict Decision 08 compliance)
-        var getCustRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/customers/{customer.Id}", token));
-        var customerAfter = await getCustRes.Content.ReadFromJsonAsync<CustomerDto>();
-        customerAfter!.OutstandingBalance.Should().Be(500m);
+        // Verify customer balance reduced from 700 to 600
+        var getCustAfterPay = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/customers/{customer.Id}", token));
+        var customerAfterPay = await getCustAfterPay.Content.ReadFromJsonAsync<CustomerDto>();
+        customerAfterPay!.OutstandingBalance.Should().Be(600m);
+
+        // Settle remaining 100 EGP
+        var payFullRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/invoices/{draft.Id}/payments", token,
+            new AddPaymentDto(100m, PaymentMethod.Cash)));
+        payFullRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Verify customer balance restored to 500 (fully paid off invoice credit)
+        var getCustFinal = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/customers/{customer.Id}", token));
+        var customerFinal = await getCustFinal.Content.ReadFromJsonAsync<CustomerDto>();
+        customerFinal!.OutstandingBalance.Should().Be(500m);
     }
 
     [Fact]

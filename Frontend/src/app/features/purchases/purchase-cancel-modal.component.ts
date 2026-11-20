@@ -47,7 +47,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
         <!-- Strict Inventory & Security Invariant Warning Panel (DEC-06 & DEC-09) -->
         <div class="p-4 rounded-xl bg-[#7F1D1D]/30 border border-[#EF4444] text-xs text-[#FCA5A5] space-y-2">
           <div class="flex items-center gap-2 font-bold text-[#F87171] text-sm">
-            <span>⚠️</span>
+            <svg class="w-4 h-4 text-[#F87171] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             <span>تحذير أمني ومخزني صارم (Decisions 06 & 09)</span>
           </div>
           <ul class="list-disc list-inside space-y-1 leading-relaxed text-[#FECACA]">
@@ -60,7 +60,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
         <!-- Error Alert (e.g. Negative Inventory 400 Bad Request) -->
         @if (errorMessage()) {
           <div class="p-3.5 rounded-xl bg-[#7F1D1D]/50 border border-[#DC2626] text-xs text-[#FCA5A5] flex items-start gap-2 animate-fade-in">
-            <span class="text-base text-[#EF4444]">🚫</span>
+            <svg class="w-5 h-5 text-[#EF4444] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
             <div class="leading-relaxed">
               <p class="font-bold">تعذر إلغاء الفاتورة:</p>
               <p>{{ errorMessage() }}</p>
@@ -107,7 +107,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       <div modal-footer class="flex items-center justify-end gap-3">
         <app-button
           variant="secondary"
-          size="sm"
+          size="md"
           (btnClick)="onClose()"
           [disabled]="isSubmitting()"
         >
@@ -118,7 +118,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           type="button"
           (click)="confirmCancellation()"
           [disabled]="cancelForm.invalid || isSubmitting()"
-          class="btn-cancel-invoice px-4 py-2.5 rounded-lg text-xs font-bold shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          class="btn-cancel-invoice min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           title="تأكيد إلغاء الفاتورة وعكس المخزون نهائياً"
         >
           @if (isSubmitting()) {

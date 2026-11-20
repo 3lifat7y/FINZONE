@@ -1,48 +1,55 @@
 /**
- * Botanical Swaying Motion Keyframes
- * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/PERFUME-SHOWCASE-AND-ANIMATION-PLAN.md
- * Invariant: Perfume flacon remains 100% stationary and visually stable.
- * Motion applied strictly to left dried botanicals with <= 1.5px translation and <= 0.8deg rotation.
+ * High-Performance Animation Policy — Younes POS
+ * Completely eliminates decorative background animations, infinite transform loops,
+ * and CPU/GPU-intensive continuous keyframe rendering for low-spec hardware optimization.
  */
 
-@keyframes botanical-sway {
-  0%, 100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  30% {
-    transform: translate(-1.5px, 0.4px) rotate(-0.5deg);
-  }
-  65% {
-    transform: translate(1.5px, -0.3px) rotate(0.8deg);
-  }
-}
-
+/* Botanical decorative element: 100% static, zero CPU/GPU overhead */
 .botanical-sway-element {
-  animation: botanical-sway 6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-  transform-origin: bottom center;
-  will-change: transform;
+  animation: none !important;
+  transform: none !important;
+  will-change: auto !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .botanical-sway-element {
-    animation: none !important;
-    transform: none !important;
-  }
-}
-
-/* Horizontal Shake Keyframe for PIN Verification Error (RFC 7807 401) */
+/* Functional PIN Shake Feedback (Immediate brief notification) */
 @keyframes pin-shake {
   0%, 100% {
     transform: translateX(0);
   }
   20%, 60% {
-    transform: translateX(-10px);
+    transform: translateX(-6px);
   }
   40%, 80% {
-    transform: translateX(10px);
+    transform: translateX(6px);
   }
 }
 
 .animate-shake {
-  animation: pin-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: pin-shake 0.2s ease-in-out both;
+}
+
+/* Zero Decorative Animations — Instant Display Policy */
+.animate-fade-in,
+.animate-scale-up,
+.animate-pulse {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Static, non-looping spinner fallback for lightweight CPU usage */
+.animate-spin {
+  animation: none !important;
+}
+
+/* Global Strict Reduced Motion Policy */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

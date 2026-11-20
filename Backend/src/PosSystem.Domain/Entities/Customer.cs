@@ -4,8 +4,9 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// Registered client entity in Younes Perfumes & Cosmetics with independently tracked balance (Decision 08).
-/// Outstanding balance is never automatically mutated by sales invoice checkout.
+/// Registered client entity in Younes Perfumes & Cosmetics with tracked balance.
+/// Outstanding balance automatically reflects unpaid amounts from completed sales invoices, subsequent payments,
+/// returns, cancellations, and separately recorded manual adjustments (superseding DEC-08).
 /// </summary>
 public class Customer : AuditableEntity<int>, IAggregateRoot
 {

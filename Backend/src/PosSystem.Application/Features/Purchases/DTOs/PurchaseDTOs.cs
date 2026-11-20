@@ -11,7 +11,8 @@ public record PurchaseInvoiceItemDto(
     string ProductName,
     int Quantity,
     decimal ActualPurchasePricePerUnit,
-    decimal LineTotal);
+    decimal LineTotal,
+    string? BarcodeNumber = null);
 
 public record PurchaseInvoiceDto(
     int Id,
@@ -42,4 +43,5 @@ public record PurchaseInvoiceSummaryDto(
     decimal TotalAmount,
     string Status,
     int TotalItemsCount,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    DateTime? LastModifiedAtUtc = null);

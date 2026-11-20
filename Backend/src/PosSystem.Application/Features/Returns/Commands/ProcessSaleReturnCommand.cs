@@ -75,6 +75,7 @@ public class ProcessSaleReturnCommandHandler : IRequestHandler<ProcessSaleReturn
         {
             var invoice = await _context.SalesInvoices
                 .Include(i => i.Items)
+                .Include(i => i.Customer)
                 .FirstOrDefaultAsync(i => i.Id == request.SalesInvoiceId && !i.IsDeleted, cancellationToken);
 
             if (invoice == null)
@@ -169,6 +170,14 @@ public class ProcessSaleReturnCommandHandler : IRequestHandler<ProcessSaleReturn
             else
             {
                 cashRefund = totalReturnValue;
+            }
+
+            // Automatically reduce customer's debt by the unpaid portion of the returned amount (superseding DEC-08)
+            if (invoice.CustomerId.HasValue && balanceReduction > 0)
+            {
+                var customer = invoice.Customer ?? await _context.Customers
+                    .FirstOrDefaultAsync(c => c.Id == invoice.CustomerId.Value, cancellationToken);
+                customer?.AdjustBalance(-balanceReduction);
             }
 
             _context.Returns.Add(returnEntity);

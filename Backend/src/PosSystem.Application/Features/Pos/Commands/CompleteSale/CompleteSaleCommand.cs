@@ -57,6 +57,7 @@ public class CompleteSaleCommandHandler : IRequestHandler<CompleteSaleCommand, C
             var invoice = await _context.SalesInvoices
                 .Include(i => i.Items)
                 .Include(i => i.Payments)
+                .Include(i => i.Customer)
                 .FirstOrDefaultAsync(i => i.Id == request.DraftInvoiceId, cancellationToken);
 
             if (invoice == null)
@@ -117,6 +118,15 @@ public class CompleteSaleCommandHandler : IRequestHandler<CompleteSaleCommand, C
             foreach (var payment in initialPayments)
             {
                 invoice.AddPayment(payment.Amount, payment.PaymentMethod, cashierUserId, now);
+            }
+
+            // 4. Update customer outstanding balance if credit sale (RemainingAmount > 0) (superseding DEC-08)
+            if (invoice.CustomerId.HasValue && invoice.RemainingAmount > 0)
+            {
+                var customer = invoice.Customer ?? await _context.Customers
+                    .FirstOrDefaultAsync(c => c.Id == invoice.CustomerId.Value, cancellationToken);
+
+                customer?.AdjustBalance(invoice.RemainingAmount);
             }
 
             await _context.SaveChangesAsync(cancellationToken);

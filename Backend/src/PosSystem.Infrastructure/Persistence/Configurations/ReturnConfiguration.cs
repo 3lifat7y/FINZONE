@@ -23,6 +23,9 @@ public class ReturnConfiguration : IEntityTypeConfiguration<Return>
             .IsUnique()
             .HasDatabaseName("IX_Returns_ReturnNumber");
 
+        builder.HasIndex(r => r.SalesInvoiceId)
+            .HasDatabaseName("IX_Returns_SalesInvoiceId");
+
         builder.Property(r => r.SalesInvoiceId)
             .IsRequired();
 

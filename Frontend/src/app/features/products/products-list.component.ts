@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { BarcodeScannerService } from '../../core/services/barcode-scanner.service';
 import { CommonModule, DecimalPipe } from '@angular/common';
@@ -84,11 +84,11 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
               <button
                 type="button"
                 (click)="clearSearchTerm()"
-                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#EF4444] transition-colors text-xs cursor-pointer"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#EF4444] transition-colors p-1 cursor-pointer"
                 title="مسح البحث"
                 aria-label="مسح البحث"
               >
-                ✕
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             }
           </div>
@@ -236,7 +236,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                     <!-- View Details -->
                     <a
                       [routerLink]="['/products', prod.id]"
-                      class="p-1.5 rounded-lg text-[#F4EFF8] hover:bg-[#30213D] hover:text-[#F2BE45] transition-colors"
+                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg text-[#F4EFF8] hover:bg-[#30213D] hover:text-[#F2BE45] transition-colors border border-transparent hover:border-[#453157]"
                       title="عرض تفاصيل المنتج"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -250,7 +250,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                       <button
                         type="button"
                         (click)="openPrintModal(prod.id)"
-                        class="p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors"
+                        class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors cursor-pointer"
                         title="طباعة ملصق الباركود"
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -262,7 +262,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                     <!-- Edit Product -->
                     <a
                       [routerLink]="['/products', prod.id, 'edit']"
-                      class="p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors"
+                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors cursor-pointer"
                       title="تعديل المنتج"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -274,7 +274,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                     <button
                       type="button"
                       (click)="confirmDelete(prod)"
-                      class="p-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors"
+                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer"
                       title="حذف المنتج"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -333,23 +333,23 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                 <div class="flex items-center gap-1.5 pt-1">
                   <a
                     [routerLink]="['/products', prod.id]"
-                    class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                    class="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
                   >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     <span>تفاصيل</span>
                   </a>
                   <a
                     [routerLink]="['/products', prod.id, 'edit']"
-                    class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1"
+                    class="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
                   >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     <span>تعديل</span>
                   </a>
                   @if (prod.barcodeNumber) {
                     <button
                       type="button"
                       (click)="openPrintModal(prod.id)"
-                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1"
+                      class="min-h-[40px] px-3 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                       title="طباعة ملصق الباركود"
                     >
                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -359,7 +359,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                   <button
                     type="button"
                     (click)="confirmDelete(prod)"
-                    class="min-h-[38px] p-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors"
+                    class="min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer"
                     title="حذف المنتج"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -392,8 +392,11 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
           هل أنت متأكد من رغبتك في حذف المنتج
           <strong class="text-[#F2BE45] font-bold">"{{ productToDelete()?.name }}"</strong>؟
         </p>
-        <div class="p-3 rounded-lg bg-[#30213D] border border-[#453157] text-xs text-[#B9AFC2]">
-          ⚠️ <strong>حماية السجلات (Soft Delete):</strong> لن تتمكن من بيع هذا المنتج لاحقاً عبر الكاشير، ولكن ستبقى جميع فواتير المبيعات وحركات التوريد التاريخية المرتبطة به مسجلة بأمان.
+        <div class="p-3 rounded-lg bg-[#30213D] border border-[#453157] text-xs text-[#B9AFC2] flex items-start gap-2">
+          <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <div>
+            <strong class="text-[#F4EFF8]">حماية السجلات (Soft Delete):</strong> لن تتمكن من بيع هذا المنتج لاحقاً عبر الكاشير، ولكن ستبقى جميع فواتير المبيعات وحركات التوريد التاريخية المرتبطة به مسجلة بأمان.
+          </div>
         </div>
       </div>
 
@@ -425,7 +428,8 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
         (closed)="closeCameraScanner()"
       />
     }
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProductsListComponent implements OnInit, OnDestroy {
   private readonly productsService = inject(ProductsService);

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActiveDraftsDrawerComponent } from './active-drafts-drawer.component';
 import { PosService } from '../../core/services/pos.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { AuthService } from '../../core/services/auth.service';
 import { of, throwError } from 'rxjs';
 import { SalesInvoiceDraftSummaryDto } from '../../core/models/pos.models';
@@ -11,6 +12,7 @@ describe('ActiveDraftsDrawerComponent', () => {
   let fixture: ComponentFixture<ActiveDraftsDrawerComponent>;
   let posServiceSpy: jasmine.SpyObj<PosService>;
   let toastServiceSpy: jasmine.SpyObj<ToastService>;
+  let confirmationServiceSpy: jasmine.SpyObj<ConfirmationService>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
 
   const mockDrafts: SalesInvoiceDraftSummaryDto[] = [
@@ -30,6 +32,8 @@ describe('ActiveDraftsDrawerComponent', () => {
     posServiceSpy.getActiveDrafts.and.returnValue(of(mockDrafts));
 
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError']);
+    confirmationServiceSpy = jasmine.createSpyObj('ConfirmationService', ['confirm']);
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
     authServiceSpy = jasmine.createSpyObj('AuthService', ['hasSection']);
     authServiceSpy.hasSection.and.callFake((section: string) => section === 'Sales');
 
@@ -38,6 +42,7 @@ describe('ActiveDraftsDrawerComponent', () => {
       providers: [
         { provide: PosService, useValue: posServiceSpy },
         { provide: ToastService, useValue: toastServiceSpy },
+        { provide: ConfirmationService, useValue: confirmationServiceSpy },
         { provide: AuthService, useValue: authServiceSpy }
       ]
     }).compileComponents();
@@ -92,13 +97,23 @@ describe('ActiveDraftsDrawerComponent', () => {
     expect(component.closed.emit).toHaveBeenCalled();
   });
 
-  it('should delete draft on confirmation', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+  it('should delete draft on confirmation', async () => {
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
     posServiceSpy.deleteDraft.and.returnValue(of(undefined as unknown as void));
 
-    component.deleteDraft(mockDrafts[0]);
+    await component.deleteDraft(mockDrafts[0]);
 
+    expect(confirmationServiceSpy.confirm).toHaveBeenCalled();
     expect(posServiceSpy.deleteDraft).toHaveBeenCalledWith(104);
     expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
+  });
+
+  it('should not delete draft when confirmation is rejected', async () => {
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(false));
+
+    await component.deleteDraft(mockDrafts[0]);
+
+    expect(confirmationServiceSpy.confirm).toHaveBeenCalled();
+    expect(posServiceSpy.deleteDraft).not.toHaveBeenCalled();
   });
 });

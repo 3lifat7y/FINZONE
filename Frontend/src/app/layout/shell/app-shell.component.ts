@@ -1,17 +1,18 @@
-import { Component, signal, HostListener, inject, effect, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, HostListener, inject, effect, OnInit, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../topbar/header.component';
-import { ToastContainerComponent } from '../../shared/components/toast/toast-container.component';
 import { ActiveDraftsDrawerComponent } from '../../features/pos/active-drafts-drawer.component';
 import { IosInstallModalComponent } from '../../shared/components/pwa/ios-install-modal.component';
 import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to-refresh/pull-to-refresh-indicator.component';
+import { PrinterSetupModalComponent } from '../../features/settings/printer-setup-modal.component';
 import { PullToRefreshService } from '../../core/services/pull-to-refresh.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
 
 /**
  * Application Shell Component
@@ -31,32 +32,35 @@ import { AuthService } from '../../core/services/auth.service';
     RouterOutlet,
     SidebarComponent,
     HeaderComponent,
-    ToastContainerComponent,
     ActiveDraftsDrawerComponent,
     IosInstallModalComponent,
-    PullToRefreshIndicatorComponent
+    PullToRefreshIndicatorComponent,
+    PrinterSetupModalComponent
   ],
   template: `
     <div class="h-full min-h-screen h-[100dvh] w-full bg-[#100B18] text-[#F4EFF8] flex overflow-hidden select-none" dir="rtl">
-      <!-- Toast Notifications Host -->
-      <app-toast-container />
+      <!-- First-Time Printer Setup & Hardware Reconfiguration Modal -->
+      <app-printer-setup-modal
+        [isOpen]="printingConfigService.isSetupModalOpen()"
+        (closed)="printingConfigService.closeSetupModal()"
+      />
 
-      <!-- Persistent Desktop Sidebar with Smooth Width Transition -->
-      <div class="hidden lg:flex flex-shrink-0 transition-[width] duration-200 ease-in-out">
+      <!-- Persistent Desktop Sidebar -->
+      <div class="hidden lg:flex flex-shrink-0">
         <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
       </div>
 
       <!-- Mobile / Tablet Slide-out Drawer Sidebar (Overlay above content, no layout shift or reserved width) -->
       @if (mobileMenuOpen()) {
         <div
-          class="fixed inset-0 z-50 lg:hidden bg-[#100B18]/80 backdrop-blur-sm animate-fade-in"
+          class="fixed inset-0 z-50 lg:hidden bg-[#100B18]/80"
           (click)="closeMobileMenu()"
           role="dialog"
           aria-modal="true"
           aria-label="قائمة التنقل الجانبية"
         >
           <div
-            class="fixed inset-y-0 right-0 w-64 max-w-[85vw] bg-[#1C1426] border-l border-[#453157] z-50 shadow-2xl flex flex-col justify-between"
+            class="fixed inset-y-0 right-0 w-64 max-w-[85vw] bg-[#1C1426] border-l border-[#453157] z-50 shadow-md flex flex-col justify-between"
             (click)="$event.stopPropagation()"
           >
             <app-sidebar
@@ -136,11 +140,12 @@ import { AuthService } from '../../core/services/auth.service';
     </div>
   `
 })
-export class AppShellComponent implements AfterViewInit, OnDestroy {
+export class AppShellComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   readonly pwa = inject(PwaService);
   private readonly ptr = inject(PullToRefreshService);
   readonly authService = inject(AuthService);
+  readonly printingConfigService = inject(PrintingConfigurationService);
   private readonly ngZone = inject(NgZone);
 
   readonly sidebarCollapsed = signal<boolean>(false);
@@ -162,6 +167,11 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
           this.closeMobileMenu();
         }
       });
+  }
+
+  ngOnInit(): void {
+    // Run workstation printer setup workflow at shell startup (idempotent)
+    this.printingConfigService.initializeSetupWorkflow();
   }
 
   ngAfterViewInit(): void {

@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UsersService } from '../../core/services/users.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { AuthService } from '../../core/services/auth.service';
 import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../core/models/users.models';
 
@@ -45,7 +46,7 @@ import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../cor
         <button
           type="button"
           (click)="onCancel()"
-          class="px-4 py-2 rounded-xl border border-[#453157] hover:bg-white/5 text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer"
+          class="min-h-[40px] px-4 py-2 rounded-xl border border-[#453157] hover:bg-white/5 text-[#B9AFC2] hover:text-[#F4EFF8] text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 cursor-pointer"
         >
           <svg class="w-4 h-4 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -72,7 +73,7 @@ import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../cor
           <button
             type="button"
             routerLink="/settings/users"
-            class="mt-2 px-4 py-2 rounded-xl bg-[#F2BE45] text-[#1C1426] text-xs font-bold"
+            class="mt-2 min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] text-[#1C1426] text-xs sm:text-sm font-bold cursor-pointer"
           >
             الرجوع إلى إدارة المستخدمين
           </button>
@@ -100,12 +101,14 @@ import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../cor
                 <div class="flex items-center gap-2 mt-1">
                   <span class="text-sm font-bold text-[#F4EFF8]">{{ user()?.fullName }}</span>
                   @if (user()?.role === 'Admin') {
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
-                      ⭐ مشرف عام (Admin)
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
+                      <svg class="w-3.5 h-3.5 text-[#F2BE45]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                      <span>مشرف عام (Admin)</span>
                     </span>
                   } @else {
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
-                      👤 مشغل / كاشير
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                      <span>مشغل / كاشير</span>
                     </span>
                   }
                 </div>
@@ -275,7 +278,7 @@ import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../cor
             <!-- Admin Notice Banner -->
             @if (user()?.role === 'Admin') {
               <div class="p-4 rounded-xl bg-[#D99B32]/15 border border-[#D99B32]/40 text-xs text-[#F2BE45] flex items-center gap-3">
-                <span class="text-xl">⭐</span>
+                <svg class="w-5 h-5 text-[#F2BE45] shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                 <div>
                   <p class="font-bold">دور المشرف العام (Admin)</p>
                   <p class="text-[#B9AFC2] mt-0.5">
@@ -313,7 +316,7 @@ import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../cor
                           <span class="text-sm font-bold text-[#F4EFF8]">{{ sec.title }}</span>
                           @if (isSectionSelected(sec.key)) {
                             <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-bold flex items-center gap-1">
-                              <span>✓</span>
+                              <svg class="w-3 h-3 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                               <span>مُفعل</span>
                             </span>
                           }
@@ -328,7 +331,10 @@ import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../cor
                 <div class="pt-2 flex items-center justify-between text-xs text-[#B9AFC2]">
                   <span>تم تحديد {{ selectedSections().length }} من أصل {{ sections().length }} قسم</span>
                   @if (selectedSections().length === 0) {
-                    <span class="text-[#EF4444] font-medium">⚠️ تنبيه: لم يتم اختيار أي قسم، لن تظهر أي عناصر في القائمة الجانبية للمستخدم.</span>
+                    <span class="text-[#EF4444] font-medium flex items-center gap-1.5">
+                      <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                      <span>تنبيه: لم يتم اختيار أي قسم، لن تظهر أي عناصر في القائمة الجانبية للمستخدم.</span>
+                    </span>
                   }
                 </div>
               }
@@ -341,7 +347,7 @@ import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../cor
               type="button"
               (click)="onCancel()"
               [disabled]="isSubmitting()"
-              class="px-5 py-2.5 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors cursor-pointer"
+              class="min-h-[40px] px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors cursor-pointer"
             >
               إلغاء والعودة
             </button>
@@ -349,7 +355,7 @@ import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../cor
             <button
               type="submit"
               [disabled]="form.invalid || isSubmitting()"
-              class="px-6 py-2.5 rounded-xl text-xs font-bold text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-[#F2BE45]/20 flex items-center gap-2 cursor-pointer active:scale-95"
+              class="min-h-[40px] px-6 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-[#F2BE45]/20 inline-flex items-center gap-2 cursor-pointer"
             >
               @if (isSubmitting()) {
                 <div class="w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></div>
@@ -373,6 +379,7 @@ export class UserEditComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly authService = inject(AuthService);
 
   readonly isLoading = signal<boolean>(true);
@@ -489,9 +496,15 @@ export class UserEditComponent implements OnInit {
     this.selectedSections.set([]);
   }
 
-  onCancel(): void {
+  async onCancel(): Promise<void> {
     if (this.form.dirty) {
-      const confirmLeave = confirm('هل أنت متأكد من إلغاء التعديلات غير المحفوظة؟');
+      const confirmLeave = await this.confirmationService.confirm({
+        title: 'تأكيد إلغاء التعديلات',
+        message: 'هل أنت متأكد من إلغاء التعديلات غير المحفوظة؟',
+        confirmText: 'نعم، ألغِ التعديلات',
+        cancelText: 'البقاء',
+        variant: 'warning'
+      });
       if (!confirmLeave) return;
     }
     this.router.navigate(['/settings/users']);

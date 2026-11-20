@@ -62,6 +62,7 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                 (btnClick)="openPrintModal()"
               >
                 <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                   <span>طباعة ملصق الباركود</span>
                 </div>
               </app-button>
@@ -73,6 +74,7 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                 (btnClick)="openReplacementModal()"
               >
                 <div class="flex items-center gap-1.5 text-xs">
+                  <svg class="w-4 h-4 text-[#A69AA8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                   <span>استبدال الباركود</span>
                 </div>
               </app-button>
@@ -84,6 +86,7 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                 (btnClick)="openManualBarcodeModal()"
               >
                 <div class="flex items-center gap-1.5 text-xs">
+                  <svg class="w-4 h-4 text-[#A69AA8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                   <span>إضافة باركود يدوي</span>
                 </div>
               </app-button>
@@ -96,6 +99,7 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                 (btnClick)="generateInitialBarcode()"
               >
                 <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                   <span>توليد باركود كود 128 تسلسلي</span>
                 </div>
               </app-button>
@@ -107,6 +111,7 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                 (btnClick)="openManualBarcodeModal()"
               >
                 <div class="flex items-center gap-1.5 text-xs">
+                  <svg class="w-4 h-4 text-[#A69AA8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                   <span>إضافة باركود يدوي</span>
                 </div>
               </app-button>
@@ -119,7 +124,7 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
               [routerLink]="['/products', product()?.id, 'edit']"
             >
               <div class="flex items-center gap-1.5 text-xs">
-                
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 <span>تعديل المنتج</span>
               </div>
             </app-button>
@@ -228,17 +233,23 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                 </div>
               } @else {
                 <div class="p-4 rounded-xl bg-[#1C1426] border border-[#F59E0B]/40 text-xs text-[#FDE68A] space-y-2">
-                  <p class="font-bold">⚠️ تنبيه قاعدة المخزون الأولي (Decision 11):</p>
+                  <div class="flex items-center gap-2 font-bold">
+                    <svg class="w-4 h-4 text-[#F59E0B] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <span>تنبيه قاعدة المخزون الأولي (Decision 11):</span>
+                  </div>
                   <p class="text-[11px] text-[#B9AFC2] leading-relaxed">
                     هذا المنتج مسجل في الدليل التجاري، ولكنه لم يدخل المخزن حتى الآن. يتم إنشاء سجل المخزون وإدخال الكميات الفعلية تلقائياً بمجرد إنشاء وتأكيد استلام فاتورة مشتريات وتوريد رسمية لهذا المنتج.
                   </p>
                   <div class="pt-1">
                     <app-button
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       routerLink="/purchases/create"
                     >
-                      + إنشاء فاتورة توريد لشراء هذا المنتج
+                      <div class="flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span>إنشاء فاتورة توريد لشراء هذا المنتج</span>
+                      </div>
                     </app-button>
                   </div>
                 </div>
@@ -314,7 +325,7 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                 } @else {
                   <div class="py-12 flex flex-col items-center justify-center text-center space-y-3">
                     <div class="w-16 h-16 rounded-2xl bg-[#30213D] border border-[#453157] flex items-center justify-center text-3xl">
-                      🏷️
+                      <svg class="w-8 h-8 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                     </div>
                     <h3 class="text-sm font-bold text-[#F4EFF8]">لم يتم تعيين باركود لهذا المنتج</h3>
                     <p class="text-xs text-[#B9AFC2] max-w-xs leading-relaxed">
@@ -327,7 +338,10 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                         [loading]="isGeneratingBarcode()"
                         (btnClick)="generateInitialBarcode()"
                       >
-                        + توليد باركود كود 128 الآن
+                        <div class="flex items-center gap-1.5">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                          <span>توليد باركود كود 128 الآن</span>
+                        </div>
                       </app-button>
                       <app-button
                         variant="secondary"

@@ -38,14 +38,17 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
       } @else if (errorMessage()) {
         <!-- Error State (404 Not Found) -->
         <div class="p-8 rounded-xl bg-[#1C1426] border border-[#EF4444]/50 text-center space-y-4">
-          <span class="text-4xl">⚠️</span>
+          <div class="w-12 h-12 mx-auto rounded-full bg-[#EF4444]/20 flex items-center justify-center text-[#EF4444]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
           <h2 class="text-base font-bold text-[#F4EFF8]">{{ errorMessage() }}</h2>
           <p class="text-xs text-[#B9AFC2]">العميل المطلوب غير موجود أو تم حذفه من سجل العملاء.</p>
           <a
             routerLink="/customers"
-            class="inline-block px-4 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-bold transition-colors cursor-pointer"
+            class="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs sm:text-sm font-bold transition-colors cursor-pointer border border-[#453157]"
           >
-            ← العودة إلى سجل العملاء
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            <span>العودة إلى سجل العملاء</span>
           </a>
         </div>
       } @else if (customer()) {
@@ -55,9 +58,9 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
             <div class="flex items-center flex-wrap gap-2">
               <a
                 routerLink="/customers"
-                class="text-xs text-[#B9AFC2] hover:text-[#F2BE45] transition-colors flex items-center gap-1"
+                class="text-xs text-[#B9AFC2] hover:text-[#F2BE45] transition-colors flex items-center gap-1.5"
               >
-                <span>←</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 <span>العودة لسجل العملاء</span>
               </a>
               <span class="text-[#453157]">|</span>
@@ -66,7 +69,6 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
               </span>
             </div>
             <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
-              
               <span>ملف العميل: {{ customer()?.name }}</span>
             </h1>
           </div>
@@ -76,10 +78,10 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
             <button
               type="button"
               (click)="openAdjustModal()"
-              class="px-3.5 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-sm"
               title="تسوية وتعديل الرصيد يدوياً"
             >
-              
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <span>تسوية / تعديل الرصيد</span>
             </button>
 
@@ -87,10 +89,10 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
             <button
               type="button"
               (click)="openEditModal()"
-              class="px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-sm"
               title="تعديل بيانات العميل"
             >
-              
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
               <span>تعديل البيانات</span>
             </button>
           </div>
@@ -114,7 +116,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
           <!-- Current Balance Highlight -->
           <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#30213D]/50 border border-[#453157]">
             <div>
-              <span class="text-xs text-[#B9AFC2] font-medium">رصيد الحساب المستقل الحالي (DEC-08):</span>
+              <span class="text-xs text-[#B9AFC2] font-medium">رصيد حساب العميل الحالي (المديونية):</span>
               <div class="flex items-baseline gap-2 mt-1">
                 <span
                   class="text-3xl font-black font-mono tracking-tight"
@@ -136,30 +138,30 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
             <button
               type="button"
               (click)="openAdjustModal()"
-              class="px-4 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold cursor-pointer transition-colors"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors shadow-sm whitespace-nowrap"
             >
               تسجيل تسوية مالية
             </button>
           </div>
 
-          <!-- System Invariant Banner (DEC-08) -->
+          <!-- System Invariant Banner -->
           <div class="p-3.5 rounded-xl bg-[#78350F]/20 border border-[#F59E0B]/40 text-xs text-[#FCD34D] flex items-start gap-2.5">
-            <span class="text-base">ℹ️</span>
+            <svg class="w-4 h-4 text-[#F59E0B] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <div>
-              <strong>قاعدة النظام المعتمدة (DEC-08):</strong>
+              <strong>قاعدة النظام المعتمدة:</strong>
               <p class="text-[11px] text-[#B9AFC2] mt-0.5 leading-relaxed">
-                هذا الرصيد مستقل تماماً ويُدار بالتسويات اليدوية الإدارية فقط، ولا يتأثر تلقائياً بفواتير المبيعات أو تحصيل أقساط الفواتير لضمان الفصل التام بين سندات الفواتير التجارية وحساب العميل العام.
+                يتم تحديث رصيد العميل آلياً بناءً على المبالغ الآجلة المتبقية من فواتير المبيعات المكتملة، والدفعات المسددة، والمردودات، بالإضافة إلى التسويات اليدوية المسجلة.
               </p>
             </div>
           </div>
         </div>
 
-        <!-- Immutable Balance Adjustment Audit History Table (DEC-08) -->
+        <!-- Immutable Balance Adjustment Audit History Table -->
         <div class="rounded-xl bg-[#1C1426] border border-[#453157] shadow-md overflow-hidden">
           <div class="px-4 py-3 bg-[#30213D]/50 border-b border-[#453157] flex items-center justify-between">
             <span class="text-xs font-bold text-[#F4EFF8] flex items-center gap-1.5">
               
-              <span>سجل تدقيق التسويات المالية اليدوية (سجل دائم غير قابل للتعديل - DEC-08)</span>
+              <span>سجل تدقيق التسويات المالية اليدوية (سجل دائم غير قابل للتعديل)</span>
             </span>
             <span class="text-xs text-[#B9AFC2]">
               عدد الحركات: <strong class="text-[#F2BE45] font-mono">{{ balanceHistory().length }}</strong>

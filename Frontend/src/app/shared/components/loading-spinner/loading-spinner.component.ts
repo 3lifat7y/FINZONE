@@ -21,7 +21,7 @@ import { CommonModule } from '@angular/common';
         <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
       </svg>
       @if (message()) {
-        <span class="text-xs text-[#B9AFC2] font-medium animate-pulse">{{ message() }}</span>
+        <span class="text-xs text-[#B9AFC2] font-medium">{{ message() }}</span>
       }
     </div>
   `

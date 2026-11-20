@@ -72,6 +72,7 @@ public class CreatePurchaseInvoiceCommandHandler : IRequestHandler<CreatePurchas
 
         var productIds = request.Items.Select(i => i.ProductId).Distinct().ToList();
         var products = await _context.Products
+            .Include(p => p.Barcode)
             .Where(p => productIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, cancellationToken);
 
@@ -117,6 +118,7 @@ public class CreatePurchaseInvoiceCommandHandler : IRequestHandler<CreatePurchas
                 i.ProductNameSnapshot,
                 i.Quantity,
                 i.ActualPurchasePricePerUnit,
-                i.LineTotal)).ToList());
+                i.LineTotal,
+                products.TryGetValue(i.ProductId, out var prod) ? prod.Barcode?.BarcodeNumber : null)).ToList());
     }
 }

@@ -42,46 +42,64 @@ public class AddPaymentToInvoiceCommandHandler : IRequestHandler<AddPaymentToInv
 
     public async Task<PaymentResultDto> Handle(AddPaymentToInvoiceCommand request, CancellationToken cancellationToken)
     {
-        var invoice = await _context.SalesInvoices
-            .Include(i => i.Payments)
-            .FirstOrDefaultAsync(i => i.Id == request.InvoiceId, cancellationToken);
-
-        if (invoice == null)
+        await using var transaction = await _context.BeginTransactionAsync(cancellationToken);
+        try
         {
-            throw new EntityNotFoundException(nameof(SalesInvoice), request.InvoiceId);
-        }
+            var invoice = await _context.SalesInvoices
+                .Include(i => i.Payments)
+                .Include(i => i.Customer)
+                .FirstOrDefaultAsync(i => i.Id == request.InvoiceId, cancellationToken);
 
-        if (invoice.Status != SalesInvoiceStatus.Completed)
+            if (invoice == null)
+            {
+                throw new EntityNotFoundException(nameof(SalesInvoice), request.InvoiceId);
+            }
+
+            if (invoice.Status != SalesInvoiceStatus.Completed)
+            {
+                throw new BusinessRuleValidationException("CANNOT_PAY_DRAFT_INVOICE", "Cannot add payment to a draft invoice; complete the sale first.");
+            }
+
+            if (invoice.PaymentStatus == SalesInvoicePaymentStatus.Paid || invoice.RemainingAmount == 0)
+            {
+                throw new BusinessRuleValidationException("INVOICE_ALREADY_PAID", "Invoice is already fully paid.");
+            }
+
+            if (request.Amount > invoice.RemainingAmount)
+            {
+                throw new BusinessRuleValidationException("OVERPAYMENT_NOT_ALLOWED", "Payment amount exceeds remaining balance.");
+            }
+
+            var cashierUserId = _currentUserService.UserId ?? 1;
+            var now = DateTime.UtcNow;
+
+            // Atomic record creation and balance mutation (Correction 1 & Decision 04)
+            var payment = invoice.AddPayment(request.Amount, request.PaymentMethod, cashierUserId, now);
+
+            // Automatically reduce customer's outstanding balance by received payment (superseding DEC-08)
+            if (invoice.CustomerId.HasValue)
+            {
+                var customer = invoice.Customer ?? await _context.Customers
+                    .FirstOrDefaultAsync(c => c.Id == invoice.CustomerId.Value, cancellationToken);
+                customer?.AdjustBalance(-request.Amount);
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return new PaymentResultDto(
+                payment.Id,
+                invoice.Id,
+                payment.Amount,
+                payment.PaymentMethod,
+                invoice.PaidAmount,
+                invoice.RemainingAmount,
+                invoice.PaymentStatus);
+        }
+        catch
         {
-            throw new BusinessRuleValidationException("CANNOT_PAY_DRAFT_INVOICE", "Cannot add payment to a draft invoice; complete the sale first.");
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
         }
-
-        if (invoice.PaymentStatus == SalesInvoicePaymentStatus.Paid || invoice.RemainingAmount == 0)
-        {
-            throw new BusinessRuleValidationException("INVOICE_ALREADY_PAID", "Invoice is already fully paid.");
-        }
-
-        if (request.Amount > invoice.RemainingAmount)
-        {
-            throw new BusinessRuleValidationException("OVERPAYMENT_NOT_ALLOWED", "Payment amount exceeds remaining balance.");
-        }
-
-        var cashierUserId = _currentUserService.UserId ?? 1;
-        var now = DateTime.UtcNow;
-
-        // Atomic record creation and balance mutation (Correction 1 & Decision 04)
-        var payment = invoice.AddPayment(request.Amount, request.PaymentMethod, cashierUserId, now);
-
-        // Invariant Decision 08: Customer.OutstandingBalance is NOT modified by invoice payments
-        await _context.SaveChangesAsync(cancellationToken);
-
-        return new PaymentResultDto(
-            payment.Id,
-            invoice.Id,
-            payment.Amount,
-            payment.PaymentMethod,
-            invoice.PaidAmount,
-            invoice.RemainingAmount,
-            invoice.PaymentStatus);
     }
 }

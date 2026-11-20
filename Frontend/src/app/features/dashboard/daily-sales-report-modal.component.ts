@@ -26,7 +26,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
         <!-- Header Info Pill -->
         <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#E5DEEC] flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <span class="text-base text-[#F2BE45]">📊</span>
+            <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
             <span class="font-bold text-[#F4EFF8]">ملخص حركة مبيعات اليوم (توقيت القاهرة)</span>
           </div>
           <span class="px-2.5 py-0.5 rounded-full bg-[#1C1426] border border-[#F2BE45]/40 text-[#F2BE45] font-mono font-bold text-xs">
@@ -126,7 +126,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       <div modal-footer class="flex items-center justify-between w-full">
         <app-button
           variant="secondary"
-          size="sm"
+          size="md"
           (btnClick)="onClose()"
         >
           إغلاق
@@ -136,9 +136,9 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           type="button"
           id="confirm-print-daily-report-btn"
           (click)="printDailyReport()"
-          class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59] transition-all shadow-sm flex items-center gap-2 cursor-pointer"
+          class="min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59] transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
         >
-          <span>🖨️</span>
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
           <span>طباعة التقرير الحراري 80مم</span>
         </button>
       </div>

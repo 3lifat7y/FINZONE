@@ -81,4 +81,40 @@ public class PurchaseInvoiceDomainTests
         var act = () => invoice.Cancel(1, "Reason", DateTime.UtcNow);
         act.Should().Throw<BusinessRuleValidationException>();
     }
+
+    [Fact]
+    public void UpdateDraft_WhenInDraft_ShouldUpdateInvoiceNumberSupplierAndDate()
+    {
+        var invoice = new PurchaseInvoice("DRAFT-OLD-01", 1, DateTime.UtcNow);
+        var newDate = DateTime.UtcNow.AddDays(-1);
+
+        invoice.UpdateDraft("INV-NEW-99", 2, newDate);
+
+        invoice.InvoiceNumber.Should().Be("INV-NEW-99");
+        invoice.SupplierId.Should().Be(2);
+        invoice.InvoiceDate.Should().Be(newDate);
+        invoice.Status.Should().Be(PurchaseInvoiceStatus.Draft);
+    }
+
+    [Fact]
+    public void UpdateDraft_WhenReceived_ShouldThrowBusinessRuleValidationException()
+    {
+        var invoice = new PurchaseInvoice("INV-TEST-01", 1, DateTime.UtcNow);
+        invoice.AddItem(1, "Perfume", 5, 100m);
+        invoice.ConfirmReceiving(DateTime.UtcNow);
+
+        var act = () => invoice.UpdateDraft("INV-CHANGED", 2, DateTime.UtcNow);
+        act.Should().Throw<BusinessRuleValidationException>()
+            .WithMessage("*Only Draft invoices allow invoice number changes*");
+    }
+
+    [Fact]
+    public void UpdateDraft_WithEmptyInvoiceNumber_ShouldThrowBusinessRuleValidationException()
+    {
+        var invoice = new PurchaseInvoice("INV-TEST-01", 1, DateTime.UtcNow);
+
+        var act = () => invoice.UpdateDraft("   ", 1, DateTime.UtcNow);
+        act.Should().Throw<BusinessRuleValidationException>()
+            .WithMessage("*Purchase invoice number is required*");
+    }
 }

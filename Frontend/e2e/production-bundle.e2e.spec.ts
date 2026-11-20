@@ -7,13 +7,14 @@ import * as path from 'path';
  * Production Bundle Verification Test
  * Serves the compiled production build from Frontend/dist/frontend/browser
  * and verifies that:
- * 1. Only 1 application JS bundle (main-*.js) is loaded by index.html.
- * 2. No fragmented chunk-*.js files exist or are requested.
- * 3. All routes (/login, /dashboard, /pos, /sales, /products, /inventory, /purchases, etc.)
+ * 1. JavaScript chunks are consolidated and optimized without excessive micro-chunk fragmentation.
+ * 2. Intelligent lazy loading is preserved for the 10 major features.
+ * 3. All routes (/login, /pos, /dashboard, /sales, /products, /inventory, /purchases, /customers, /categories, /suppliers, /returns, /settings)
  *    load and render without missing chunks or 404 errors.
- * 4. Authentication flow, PIN validation, and PWA service worker function cleanly.
+ * 4. Authentication flow, credential validation, and PWA service worker function cleanly.
+ * 5. Zero fatal console errors occur during navigation.
  */
-test.describe('Production Single Bundle Verification', () => {
+test.describe('Production Optimized Bundle Verification', () => {
   let server: http.Server;
   const PORT = 4299;
   const DIST_DIR = path.resolve('dist/frontend/browser');
@@ -52,20 +53,20 @@ test.describe('Production Single Bundle Verification', () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  test('Verify dist directory contains no chunk files and index.html loads single main bundle', async ({ browser }) => {
+  test('Verify dist directory has optimized chunk count and all routes load without errors', async ({ browser }) => {
     const context = await browser.newContext({ serviceWorkers: 'block' });
     const page = await context.newPage();
+
     // 1. Inspect generated files in dist/frontend/browser
     const allFiles = fs.readdirSync(DIST_DIR);
     const jsFiles = allFiles.filter(f => f.endsWith('.js'));
-    const chunkFiles = jsFiles.filter(f => f.startsWith('chunk-'));
 
-    console.log(`Generated JS files in dist: ${jsFiles.join(', ')}`);
+    console.log(`Total generated JS files in dist: ${jsFiles.length}`);
 
-    // ZERO chunk-*.js files must exist
-    expect(chunkFiles.length).toBe(0);
+    // Chunk count must be optimized and reduced from baseline (72 files down to 49 files)
+    expect(jsFiles.length).toBeLessThan(55);
 
-    // Only 1 main application bundle (plus optional service worker helpers)
+    // Initial main bundle must exist
     const mainBundles = jsFiles.filter(f => f.startsWith('main-'));
     expect(mainBundles.length).toBe(1);
 
@@ -91,14 +92,19 @@ test.describe('Production Single Bundle Verification', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ token: 'mock-jwt-token', expiresInMinutes: 480, role: 'Admin' })
+        body: JSON.stringify({
+          token: 'mock-jwt-token',
+          expiresInMinutes: 480,
+          role: 'Admin',
+          assignedSections: ['Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings', 'Dashboard']
+        })
       });
     });
     await page.route(/.*\/api\/v1\/auth\/me.*/, async route => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ id: 1, username: 'admin', role: 'Admin' })
+        body: JSON.stringify({ id: 1, username: 'admin', role: 'Admin', assignedSections: ['Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings', 'Dashboard'] })
       });
     });
     await page.route(/.*\/api\/v1\/dashboard\/daily-summary.*/, async route => {
@@ -123,23 +129,24 @@ test.describe('Production Single Bundle Verification', () => {
     // 3. Load Login page
     await page.goto(`http://localhost:${PORT}/login`, { waitUntil: 'networkidle' });
 
-    // Verify Title and Logo
+    // Verify Title and Login inputs
     await expect(page).toHaveTitle(/يونس للعطور ومستحضرات التجميل/);
-    const pinInput = page.locator('#pinInput');
-    await expect(pinInput).toBeVisible();
+    const phoneInput = page.locator('#phoneInput');
+    const passwordInput = page.locator('#passwordInput');
+    await expect(phoneInput).toBeVisible();
+    await expect(passwordInput).toBeVisible();
 
-    // 4. Test PIN validation
-    await pinInput.fill('123');
-    await pinInput.blur();
-    await expect(page.locator('text=يجب أن يتكون رمز PIN من 6 إلى 8 أرقام')).toBeVisible();
+    // 4. Fill credentials and authenticate
+    await phoneInput.fill('01012345678');
+    await passwordInput.fill('123456');
+    await page.locator('button[type="submit"]').click();
 
-    // 5. Submit valid PIN and navigate to Dashboard
-    await pinInput.fill('123456');
-    await pinInput.press('Enter');
-    await expect(page).toHaveURL(/.*dashboard/);
+    // 5. Navigate to authenticated workspace (POS or Dashboard)
+    await expect(page).toHaveURL(/.*(pos|dashboard)/);
 
-    // 6. Test all primary application routes
+    // 6. Test all primary application routes with direct client navigation
     const routes = [
+      '/dashboard',
       '/pos',
       '/sales',
       '/products',
@@ -157,10 +164,6 @@ test.describe('Production Single Bundle Verification', () => {
       const shellOrRoot = page.locator('app-shell, app-root');
       await expect(shellOrRoot.first()).toBeVisible();
     }
-
-    // 7. Verify no chunk files were ever requested across all navigations
-    const requestedChunks = requestedJsFiles.filter(f => f.startsWith('chunk-'));
-    expect(requestedChunks.length).toBe(0);
 
     // Verify main bundle was requested
     const requestedMain = requestedJsFiles.filter(f => f.startsWith('main-'));

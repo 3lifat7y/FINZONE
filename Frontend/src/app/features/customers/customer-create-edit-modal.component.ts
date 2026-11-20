@@ -25,34 +25,34 @@ import { CustomerDto } from '../../core/models/customer.models';
   template: `
     @if (isOpen()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 backdrop-blur-xs animate-fade-in"
+        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/70"
         dir="rtl"
         role="dialog"
         aria-modal="true"
       >
         <div
-          class="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-[#1C1426] border border-[#453157] shadow-2xl p-5 sm:p-6 space-y-5 animate-scale-up my-auto"
+          class="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-[#1C1426] border border-[#453157] shadow-md p-5 sm:p-6 space-y-5 my-auto"
           (click)="$event.stopPropagation()"
         >
           <!-- Modal Header -->
           <div class="flex items-center justify-between border-b border-[#453157] pb-3">
             <h2 class="text-base font-bold text-[#F4EFF8] flex items-center gap-2">
-              
               <span>{{ customer() ? 'تعديل بيانات العميل' : 'تسجيل عميل جديد' }}</span>
             </h2>
             <button
               type="button"
               (click)="close()"
-              class="text-[#B9AFC2] hover:text-white text-base font-bold cursor-pointer transition-colors"
+              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-lg hover:bg-[#30213D] text-[#B9AFC2] hover:text-white transition-colors cursor-pointer"
+              title="إغلاق"
             >
-              ✕
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
           </div>
 
           <!-- Error Alert Banner -->
           @if (errorMessage()) {
             <div class="p-3 rounded-lg bg-[#7F1D1D]/50 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center gap-2">
-              <span>⚠️</span>
+              <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <span>{{ errorMessage() }}</span>
             </div>
           }
@@ -125,14 +125,14 @@ import { CustomerDto } from '../../core/models/customer.models';
               <button
                 type="button"
                 (click)="close()"
-                class="px-4 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-semibold transition-colors cursor-pointer"
+                class="min-h-[40px] px-4 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs sm:text-sm font-semibold transition-colors cursor-pointer border border-[#453157]"
               >
                 إلغاء
               </button>
               <button
                 type="submit"
                 [disabled]="isFormInvalid() || isSubmitting()"
-                class="px-5 py-2 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                class="min-h-[40px] px-5 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer shadow-sm"
               >
                 @if (isSubmitting()) {
                   <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>

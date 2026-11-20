@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.OpenApi;
 using PosSystem.Api.Middleware;
 using PosSystem.Application;
 using PosSystem.Infrastructure;
 using PosSystem.Infrastructure.Persistence;
 using Serilog;
+using System.IO.Compression;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -63,6 +65,22 @@ if (builder.Environment.IsProduction())
 // Add Clean Architecture project layers
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration, builder.Environment);
+
+// Configure Gzip & Brotli Response Compression for high-throughput lightweight payloads
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
 
 // Add Presentation layer
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
@@ -154,6 +172,9 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
 
 // Global Exception Handling RFC 7807 ProblemDetails
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+
+// Response Compression for lightweight API payloads
+app.UseResponseCompression();
 
 // Serilog Request Logging
 app.UseSerilogRequestLogging();

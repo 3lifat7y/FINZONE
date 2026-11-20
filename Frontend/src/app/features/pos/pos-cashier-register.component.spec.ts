@@ -8,6 +8,7 @@ import { PosService } from '../../core/services/pos.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
+import { InventoryService } from '../../core/services/inventory.service';
 import { AuthService } from '../../core/services/auth.service';
 import {
   BarcodeLookupDto,
@@ -48,6 +49,10 @@ describe('PosCashierRegisterComponent', () => {
     showError: jasmine.Spy;
     showWarning: jasmine.Spy;
     showInfo: jasmine.Spy;
+  };
+
+  let mockInventoryService: {
+    getStockByProductId: jasmine.Spy;
   };
 
   let mockSessionRestoration: {
@@ -217,6 +222,15 @@ describe('PosCashierRegisterComponent', () => {
       clearActiveDraft: jasmine.createSpy('clearActiveDraft')
     };
 
+    mockInventoryService = {
+      getStockByProductId: jasmine.createSpy('getStockByProductId').and.returnValue(of({
+        productId: 101,
+        productName: 'Royal Oud Parfum 100ml',
+        availableQuantity: 25,
+        lastUpdatedUtc: '2026-03-01T10:00:00Z'
+      }))
+    };
+
     await TestBed.configureTestingModule({
       imports: [PosCashierRegisterComponent],
       providers: [
@@ -225,6 +239,7 @@ describe('PosCashierRegisterComponent', () => {
         provideRouter([]),
         { provide: PosService, useValue: mockPosService },
         { provide: ProductsService, useValue: mockProductsService },
+        { provide: InventoryService, useValue: mockInventoryService },
         { provide: ToastService, useValue: mockToastService },
         { provide: SessionRestorationService, useValue: mockSessionRestoration },
         { provide: AuthService, useValue: { hasSection: () => true, isAdmin: () => true } }
@@ -1165,6 +1180,380 @@ describe('PosCashierRegisterComponent', () => {
 
       expect(component.cart().length).toBe(initialCartLength);
       expect(component.scannedLookupItem()).toBeNull();
+    });
+  });
+
+  describe('Real-Time Available Stock and Expected Remaining Stock', () => {
+    const prodStock25: ProductDto = {
+      id: 201,
+      name: 'بودرة خمس خمسات',
+      categoryId: 1,
+      categoryName: 'بودرة',
+      supplierId: 1,
+      supplierName: 'شركة التوريد',
+      defaultPurchasePrice: 20,
+      sellingPrice: 35,
+      barcodeNumber: '622001',
+      createdAtUtc: '2026-03-01',
+      lastModifiedAtUtc: null
+    };
+
+    const prodStock5: ProductDto = {
+      id: 202,
+      name: 'عطر الورد',
+      categoryId: 1,
+      categoryName: 'عطور',
+      supplierId: 1,
+      supplierName: 'شركة التوريد',
+      defaultPurchasePrice: 50,
+      sellingPrice: 90,
+      barcodeNumber: '622002',
+      createdAtUtc: '2026-03-01',
+      lastModifiedAtUtc: null
+    };
+
+    const prodStock0: ProductDto = {
+      id: 203,
+      name: 'مسك الطهارة',
+      categoryId: 1,
+      categoryName: 'عطور',
+      supplierId: 1,
+      supplierName: 'شركة التوريد',
+      defaultPurchasePrice: 40,
+      sellingPrice: 70,
+      barcodeNumber: '622003',
+      createdAtUtc: '2026-03-01',
+      lastModifiedAtUtc: null
+    };
+
+    beforeEach(() => {
+      component.startNewInvoice();
+      mockInventoryService.getStockByProductId.and.callFake((id: number) => {
+        if (id === 201) {
+          return of({
+            productId: 201,
+            productName: 'بودرة خمس خمسات',
+            availableQuantity: 25,
+            lastUpdatedUtc: '2026-03-01T10:00:00Z'
+          });
+        }
+        if (id === 202) {
+          return of({
+            productId: 202,
+            productName: 'عطر الورد',
+            availableQuantity: 5,
+            lastUpdatedUtc: '2026-03-01T10:00:00Z'
+          });
+        }
+        if (id === 203) {
+          return of({
+            productId: 203,
+            productName: 'مسك الطهارة',
+            availableQuantity: 0,
+            lastUpdatedUtc: '2026-03-01T10:00:00Z'
+          });
+        }
+        if (id === 101) {
+          return of({
+            productId: 101,
+            productName: 'Royal Oud Parfum 100ml',
+            availableQuantity: 25,
+            lastUpdatedUtc: '2026-03-01T10:00:00Z'
+          });
+        }
+        return throwError(() => ({ status: 404 }));
+      });
+    });
+
+    it('1. Product with stock 25 and sale quantity 3 displays 22 remaining', () => {
+      component.addProductToCart(prodStock25);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '3' } } as unknown as Event);
+      fixture.detectChanges();
+
+      const item = component.cart()[0];
+      expect(item.availableStock).toBe(25);
+      expect(item.quantity).toBe(3);
+      expect(component.getExpectedStock(item)).toBe(22);
+
+      const tableEl: HTMLElement = fixture.nativeElement.querySelector('#pos-cart-table');
+      expect(tableEl.textContent).toContain('المخزون الحالي:');
+      expect(tableEl.textContent).toContain('25');
+      expect(tableEl.textContent).toContain('كمية البيع:');
+      expect(tableEl.textContent).toContain('3');
+      expect(tableEl.textContent).toContain('المتبقي بعد البيع:');
+      expect(tableEl.textContent).toContain('22');
+    });
+
+    it('2. Increasing quantity updates expected remaining immediately', () => {
+      component.addProductToCart(prodStock25);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '3' } } as unknown as Event);
+      fixture.detectChanges();
+
+      expect(component.getExpectedStock(component.cart()[0])).toBe(22);
+
+      // Increment quantity (+ button)
+      component.incrementItemQuantity(0);
+      fixture.detectChanges();
+
+      expect(component.cart()[0].quantity).toBe(4);
+      expect(component.getExpectedStock(component.cart()[0])).toBe(21);
+
+      // Increase to 10
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '10' } } as unknown as Event);
+      fixture.detectChanges();
+
+      expect(component.cart()[0].quantity).toBe(10);
+      expect(component.getExpectedStock(component.cart()[0])).toBe(15);
+    });
+
+    it('3. Decreasing quantity updates expected remaining immediately', () => {
+      component.addProductToCart(prodStock25);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '10' } } as unknown as Event);
+      fixture.detectChanges();
+
+      expect(component.getExpectedStock(component.cart()[0])).toBe(15);
+
+      // Decrement quantity (- button)
+      component.decrementItemQuantity(0);
+      fixture.detectChanges();
+
+      expect(component.cart()[0].quantity).toBe(9);
+      expect(component.getExpectedStock(component.cart()[0])).toBe(16);
+    });
+
+    it('4. Product with stock 5 and quantity 8 displays -3', () => {
+      component.addProductToCart(prodStock5);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '8' } } as unknown as Event);
+      fixture.detectChanges();
+
+      const item = component.cart()[0];
+      expect(item.availableStock).toBe(5);
+      expect(item.quantity).toBe(8);
+      expect(component.getExpectedStock(item)).toBe(-3);
+      expect(component.getShortageQuantity(item)).toBe(3);
+    });
+
+    it('5. Negative expected stock displays a clear warning', () => {
+      component.addProductToCart(prodStock5);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '8' } } as unknown as Event);
+      fixture.detectChanges();
+
+      const tableEl: HTMLElement = fixture.nativeElement.querySelector('#pos-cart-table');
+      expect(tableEl.textContent).toContain('تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ 3 قطع.');
+    });
+
+    it('6. Sale remains allowed when expected stock is negative (critical business rule)', () => {
+      component.addProductToCart(prodStock5);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '8' } } as unknown as Event);
+      fixture.detectChanges();
+
+      expect(component.getExpectedStock(component.cart()[0])).toBe(-3);
+
+      // Verify checkout is NOT disabled
+      expect(component.isCheckoutDisabled()).toBeFalse();
+
+      const completeBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#complete-sale-btn');
+      expect(completeBtn).toBeTruthy();
+      expect(completeBtn.disabled).toBeFalse();
+    });
+
+    it('7. Product with zero stock can still be sold under existing business rule', () => {
+      component.addProductToCart(prodStock0);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '2' } } as unknown as Event);
+      fixture.detectChanges();
+
+      const item = component.cart()[0];
+      expect(item.availableStock).toBe(0);
+      expect(item.quantity).toBe(2);
+      expect(component.getExpectedStock(item)).toBe(-2);
+      expect(component.getShortageQuantity(item)).toBe(2);
+
+      const tableEl: HTMLElement = fixture.nativeElement.querySelector('#pos-cart-table');
+      expect(tableEl.textContent).toContain('تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ 2 قطع.');
+
+      // Checkout is completely permitted
+      expect(component.isCheckoutDisabled()).toBeFalse();
+    });
+
+    it('8. Scanning the same product again preserves correct total invoice quantity without double subtraction', () => {
+      // First scan
+      component.addProductToCart(prodStock5);
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(1);
+      expect(component.cart()[0].availableStock).toBe(5);
+      expect(component.getExpectedStock(component.cart()[0])).toBe(4);
+
+      // Second scan of same product
+      component.addProductToCart(prodStock5);
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(1); // aggregated, not duplicated
+      expect(component.cart()[0].quantity).toBe(2);
+      expect(component.cart()[0].availableStock).toBe(5); // unchanged original stock
+      expect(component.getExpectedStock(component.cart()[0])).toBe(3); // 5 - 2 = 3
+    });
+
+    it('9. Changing quantity does not modify database stock before completing the sale', () => {
+      component.addProductToCart(prodStock25);
+      component.incrementItemQuantity(0);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '12' } } as unknown as Event);
+      fixture.detectChanges();
+
+      // Ensure no completion or stock mutation was sent
+      expect(mockPosService.completeSale).not.toHaveBeenCalled();
+      expect(component.isSaleCompleted()).toBeFalse();
+    });
+
+    it('10. Completing a sale deducts the full sold quantity through the existing transaction', () => {
+      component.addProductToCart(prodStock5);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '4' } } as unknown as Event);
+      fixture.detectChanges();
+
+      mockPosService.createDraft.and.returnValue(of({
+        id: 55,
+        invoiceNumber: 'DFT-0055',
+        totalAmount: 360,
+        items: [{ productId: 202, quantitySold: 4, sellingPricePerUnit: 90, lineTotal: 360 }]
+      }));
+      mockPosService.completeSale.and.returnValue(of(sampleSaleResult));
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(55, jasmine.any(Object));
+    });
+
+    it('11. Removing a product removes its expected stock calculation', () => {
+      component.addProductToCart(prodStock25);
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(1);
+      const tableBefore: HTMLElement = fixture.nativeElement.querySelector('#pos-cart-table');
+      expect(tableBefore.textContent).toContain('المتبقي بعد البيع:');
+
+      // Remove product
+      component.removeCartItem(0);
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(0);
+      const tableAfter = fixture.nativeElement.querySelector('#pos-cart-table');
+      expect(tableAfter).toBeNull();
+    });
+
+    it('12. Desktop layout remains functional with all columns and controls', () => {
+      component.addProductToCart(prodStock25);
+      fixture.detectChanges();
+
+      const headers = fixture.nativeElement.querySelectorAll('#pos-cart-table thead th');
+      expect(headers.length).toBe(6);
+      expect(headers[1].textContent).toContain('الصنف والباركود');
+      expect(headers[2].textContent).toContain('السعر');
+      expect(headers[3].textContent).toContain('الكمية');
+      expect(headers[4].textContent).toContain('الإجمالي');
+      expect(headers[5].textContent).toContain('حذف');
+
+      const qtyControls = fixture.nativeElement.querySelectorAll('#pos-cart-table button');
+      expect(qtyControls.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('13. Mobile layout remains readable and responsive', () => {
+      component.addProductToCart(prodStock25);
+      fixture.detectChanges();
+
+      const scrollContainer = fixture.nativeElement.querySelector('.overflow-x-auto');
+      expect(scrollContainer).toBeTruthy();
+
+      const stockBadges = fixture.nativeElement.querySelectorAll('#pos-cart-table .font-mono');
+      expect(stockBadges.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('14. Resuming draft restores line items and triggers stock retrieval', () => {
+      component.resumeDraft(7);
+      fixture.detectChanges();
+
+      expect(mockPosService.getDraftById).toHaveBeenCalledWith(7);
+      expect(mockInventoryService.getStockByProductId).toHaveBeenCalledWith(101);
+      expect(component.cart().length).toBe(1);
+    });
+
+    it('15. Dedicated mobile product cards render all required details and touch controls', () => {
+      component.addProductToCart(prodStock25);
+      fixture.detectChanges();
+
+      const mobileCardsContainer = fixture.nativeElement.querySelector('#pos-cart-mobile-cards');
+      expect(mobileCardsContainer).toBeTruthy();
+
+      const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
+      expect(mobileCard).toBeTruthy();
+      expect(mobileCard.textContent).toContain('بودرة خمس خمسات');
+      expect(mobileCard.textContent).toContain('622001');
+      expect(mobileCard.textContent).toContain('المخزون الحالي:');
+      expect(mobileCard.textContent).toContain('25');
+      expect(mobileCard.textContent).toContain('المتبقي بعد البيع:');
+      expect(mobileCard.textContent).toContain('سعر الوحدة:');
+      expect(mobileCard.textContent).toContain('35.00');
+      expect(mobileCard.textContent).toContain('الإجمالي:');
+
+      // Verify touch controls
+      const decBtn = mobileCard.querySelector('.mobile-qty-dec');
+      const incBtn = mobileCard.querySelector('.mobile-qty-inc');
+      const removeBtn = mobileCard.querySelector('.mobile-remove-btn');
+      const qtyInput = mobileCard.querySelector('.mobile-qty-input');
+
+      expect(decBtn).toBeTruthy();
+      expect(incBtn).toBeTruthy();
+      expect(removeBtn).toBeTruthy();
+      expect(qtyInput).toBeTruthy();
+    });
+
+    it('16. Mobile card quantity increment and decrement buttons update totals immediately', () => {
+      component.addProductToCart(prodStock25);
+      fixture.detectChanges();
+
+      const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
+      const incBtn: HTMLButtonElement = mobileCard.querySelector('.mobile-qty-inc');
+      const decBtn: HTMLButtonElement = mobileCard.querySelector('.mobile-qty-dec');
+
+      // Tap + button
+      incBtn.click();
+      fixture.detectChanges();
+
+      expect(component.cart()[0].quantity).toBe(2);
+      expect(component.cart()[0].lineTotal).toBe(70);
+      expect(component.grandTotal()).toBe(70);
+
+      // Tap - button
+      decBtn.click();
+      fixture.detectChanges();
+
+      expect(component.cart()[0].quantity).toBe(1);
+      expect(component.cart()[0].lineTotal).toBe(35);
+      expect(component.grandTotal()).toBe(35);
+    });
+
+    it('17. Mobile card remove button removes the item from the cart', () => {
+      component.addProductToCart(prodStock25);
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(1);
+      const removeBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.pos-mobile-card .mobile-remove-btn');
+      expect(removeBtn).toBeTruthy();
+
+      removeBtn.click();
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(0);
+      expect(fixture.nativeElement.querySelector('.pos-mobile-card')).toBeNull();
+    });
+
+    it('18. Mobile card renders negative stock shortage warning when expected stock < 0', () => {
+      component.addProductToCart(prodStock5);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '8' } } as unknown as Event);
+      fixture.detectChanges();
+
+      const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
+      expect(mobileCard.textContent).toContain('تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ 3 قطع.');
     });
   });
 });

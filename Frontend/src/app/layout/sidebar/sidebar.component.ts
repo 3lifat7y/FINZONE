@@ -38,7 +38,7 @@ export interface NavSection {
   template: `
     <aside
       [ngClass]="[
-        'h-screen flex flex-col justify-between bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] select-none transition-[width] duration-200 ease-in-out z-30',
+        'h-screen flex flex-col justify-between bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] select-none z-30',
         isMobileDrawer() ? 'w-full h-full border-l-0' : (collapsed() ? 'w-20' : 'w-56 xl:w-64')
       ]"
     >
@@ -69,7 +69,7 @@ export interface NavSection {
           <button
             type="button"
             (click)="toggleCollapse.emit()"
-            class="min-w-[44px] min-h-[44px] p-2.5 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center flex-shrink-0 cursor-pointer"
+            class="min-w-[44px] min-h-[44px] p-2.5 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center flex-shrink-0 cursor-pointer"
             [title]="isMobileDrawer() ? 'إغلاق القائمة' : 'طي القائمة الجانبية'"
             [attr.aria-label]="isMobileDrawer() ? 'إغلاق القائمة' : 'طي القائمة الجانبية'"
           >
@@ -78,7 +78,7 @@ export interface NavSection {
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
             } @else {
-              <svg class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
               </svg>
             }
@@ -89,11 +89,11 @@ export interface NavSection {
             <button
               type="button"
               (click)="toggleCollapse.emit()"
-              class="w-11 h-11 min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center cursor-pointer shadow-sm"
+              class="w-11 h-11 min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center cursor-pointer shadow-sm"
               title="توسيع القائمة الجانبية"
               aria-label="توسيع القائمة الجانبية"
             >
-              <svg class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
@@ -127,13 +127,13 @@ export interface NavSection {
                 [attr.title]="item.label"
                 [attr.aria-label]="item.label"
                 [ngClass]="[
-                  'group flex items-center rounded-xl font-medium text-[#B9AFC2] hover:bg-[#30213D] hover:text-[#F4EFF8] transition-all duration-150 min-h-[44px]',
+                  'group flex items-center rounded-xl font-medium text-[#B9AFC2] hover:bg-[#30213D] hover:text-[#F4EFF8] min-h-[44px]',
                   !isMobileDrawer() && collapsed() ? 'justify-center p-2.5 text-xs' : 'gap-3 px-3 py-2.5 text-xs sm:text-sm'
                 ]"
               >
                 <!-- Nav Icon with Preserved Colors & Clean Hover Highlight -->
                 <span
-                  class="w-5 h-5 flex items-center justify-center flex-shrink-0 text-[#B9AFC2] group-hover:text-[#F2BE45] transition-colors"
+                  class="w-5 h-5 flex items-center justify-center flex-shrink-0 text-[#B9AFC2] group-hover:text-[#F2BE45]"
                   [innerHTML]="item.safeIconSvg || getSafeSvg(item.iconSvg)"
                 ></span>
 
@@ -163,7 +163,7 @@ export interface NavSection {
               (click)="pwa.promptInstall()"
               [title]="!isMobileDrawer() && collapsed() ? 'تثبيت التطبيق على جهازك' : ''"
               [ngClass]="[
-                'w-full group flex items-center rounded-xl font-medium bg-[#F2BE45]/15 hover:bg-[#F2BE45]/25 border border-[#F2BE45]/30 text-[#F2BE45] transition-all duration-150 min-h-[44px]',
+                'w-full group flex items-center rounded-xl font-medium bg-[#F2BE45]/15 hover:bg-[#F2BE45]/25 border border-[#F2BE45]/30 text-[#F2BE45] min-h-[44px]',
                 !isMobileDrawer() && collapsed() ? 'justify-center p-2.5 text-xs' : 'gap-3 px-3.5 py-2.5 text-xs sm:text-sm'
               ]"
             >

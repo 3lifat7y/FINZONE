@@ -5,6 +5,7 @@ import { signal } from '@angular/core';
 import { CustomersListComponent } from './customers-list.component';
 import { CustomersService } from '../../core/services/customers.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { CustomerDto } from '../../core/models/customer.models';
 
 describe('CustomersListComponent', () => {
@@ -23,6 +24,9 @@ describe('CustomersListComponent', () => {
   let mockToastService: {
     showSuccess: jasmine.Spy;
     showError: jasmine.Spy;
+  };
+  let mockConfirmationService: {
+    confirm: jasmine.Spy;
   };
 
   const sampleCustomers: CustomerDto[] = [
@@ -67,12 +71,17 @@ describe('CustomersListComponent', () => {
       showError: jasmine.createSpy('showError')
     };
 
+    mockConfirmationService = {
+      confirm: jasmine.createSpy('confirm').and.returnValue(Promise.resolve(true))
+    };
+
     await TestBed.configureTestingModule({
       imports: [CustomersListComponent],
       providers: [
         provideRouter([]),
         { provide: CustomersService, useValue: mockCustomersService },
-        { provide: ToastService, useValue: mockToastService }
+        { provide: ToastService, useValue: mockToastService },
+        { provide: ConfirmationService, useValue: mockConfirmationService }
       ]
     }).compileComponents();
 
@@ -118,11 +127,20 @@ describe('CustomersListComponent', () => {
     expect(component.adjustModalOpen()).toBeFalse();
   });
 
-  it('should delete customer when confirmed', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
-    component.deleteCustomer(sampleCustomers[0]);
+  it('should delete customer when confirmed via ConfirmationService', async () => {
+    mockConfirmationService.confirm.and.returnValue(Promise.resolve(true));
+    await component.deleteCustomer(sampleCustomers[0]);
 
+    expect(mockConfirmationService.confirm).toHaveBeenCalled();
     expect(mockCustomersService.deleteCustomer).toHaveBeenCalledWith(1);
     expect(mockToastService.showSuccess).toHaveBeenCalled();
+  });
+
+  it('should not delete customer when confirmation is rejected', async () => {
+    mockConfirmationService.confirm.and.returnValue(Promise.resolve(false));
+    await component.deleteCustomer(sampleCustomers[0]);
+
+    expect(mockConfirmationService.confirm).toHaveBeenCalled();
+    expect(mockCustomersService.deleteCustomer).not.toHaveBeenCalled();
   });
 });

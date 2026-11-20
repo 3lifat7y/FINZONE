@@ -257,4 +257,51 @@ describe('PurchasesService', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush(null);
   });
+
+  it('should fetch pending drafts and update pendingPurchaseDrafts without mutating purchases signal (Requirement 6)', () => {
+    const existingMainInvoices: PurchaseInvoiceSummaryDto[] = [
+      {
+        id: 99,
+        invoiceNumber: 'INV-MAIN-01',
+        supplierId: 1,
+        supplierName: 'Main Supplier',
+        invoiceDate: '2026-11-17T00:00:00Z',
+        totalAmount: 1000,
+        status: 'Received',
+        totalItemsCount: 2,
+        createdAtUtc: '2026-11-17T10:00:00Z'
+      }
+    ];
+
+    const mockDrafts: PurchaseInvoiceSummaryDto[] = [
+      {
+        id: 101,
+        invoiceNumber: 'DFT-PENDING-01',
+        supplierId: 2,
+        supplierName: 'Draft Supplier',
+        invoiceDate: '2026-11-17T00:00:00Z',
+        totalAmount: 2500,
+        status: 'Draft',
+        totalItemsCount: 4,
+        createdAtUtc: '2026-11-17T12:00:00Z'
+      }
+    ];
+
+    // Seed main list
+    service.purchases.set(existingMainInvoices);
+    expect(service.purchases().length).toBe(1);
+
+    // Call getPendingDrafts
+    service.getPendingDrafts().subscribe((drafts) => {
+      expect(drafts).toEqual(mockDrafts);
+      expect(service.pendingPurchaseDrafts()).toEqual(mockDrafts);
+      // Main purchases list must remain completely untouched!
+      expect(service.purchases()).toEqual(existingMainInvoices);
+      expect(service.purchases().length).toBe(1);
+    });
+
+    const req = httpMock.expectOne((r) => r.url === endpoint && r.params.get('status') === 'Draft');
+    expect(req.request.method).toBe('GET');
+    req.flush(mockDrafts);
+  });
 });

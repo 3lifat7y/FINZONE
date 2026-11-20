@@ -9,7 +9,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Physical stock level monitoring and multi-criteria inventory querying.
 /// </summary>
-[Authorize(Policy = "Section.Inventory")]
+[Authorize]
 public class InventoryController : ApiControllerBase
 {
     /// <summary>
@@ -17,6 +17,7 @@ public class InventoryController : ApiControllerBase
     /// Excludes unreceived products (Decision 11).
     /// </summary>
     [HttpGet]
+    [Authorize(Policy = "Section.Inventory")]
     [ProducesResponseType(typeof(IReadOnlyList<InventoryItemDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<InventoryItemDto>>> GetInventory(
         [FromQuery] string? barcode,
@@ -33,6 +34,7 @@ public class InventoryController : ApiControllerBase
     /// Returns 404 Not Found if the product has not yet been received in a purchase invoice (Decision 11).
     /// </summary>
     [HttpGet("by-product/{productId:int}")]
+    [Authorize(Policy = "Query.ProductStock")]
     [ProducesResponseType(typeof(ProductStockDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProductStockDto>> GetStockByProductId(int productId)

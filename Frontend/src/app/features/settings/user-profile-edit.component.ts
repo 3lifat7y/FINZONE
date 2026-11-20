@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { UserProfileDto, UpdatePersonalProfileRequest } from '../../core/models/auth.models';
 
 @Component({
@@ -42,7 +43,7 @@ import { UserProfileDto, UpdatePersonalProfileRequest } from '../../core/models/
         <button
           type="button"
           (click)="onCancel()"
-          class="px-4 py-2 rounded-xl border border-[#453157] hover:bg-white/5 text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer"
+          class="min-h-[40px] px-4 py-2 rounded-xl border border-[#453157] hover:bg-white/5 text-[#B9AFC2] hover:text-[#F4EFF8] text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
         >
           <svg class="w-4 h-4 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -80,12 +81,12 @@ import { UserProfileDto, UpdatePersonalProfileRequest } from '../../core/models/
                 <div class="flex items-center gap-2 mt-1">
                   <span class="text-sm font-bold text-[#F4EFF8]">{{ user()?.fullName || authService.fullName() }}</span>
                   @if (authService.isAdmin()) {
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
-                      ⭐ مشرف عام (Admin)
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
+                      مشرف عام (Admin)
                     </span>
                   } @else {
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
-                      👤 مشغل / كاشير
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
+                      مشغل / كاشير
                     </span>
                   }
                 </div>
@@ -188,7 +189,7 @@ import { UserProfileDto, UpdatePersonalProfileRequest } from '../../core/models/
               type="button"
               (click)="onCancel()"
               [disabled]="isSubmitting()"
-              class="px-5 py-2.5 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors cursor-pointer"
+              class="min-h-[40px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors cursor-pointer"
             >
               إلغاء والعودة
             </button>
@@ -196,7 +197,7 @@ import { UserProfileDto, UpdatePersonalProfileRequest } from '../../core/models/
             <button
               type="submit"
               [disabled]="form.invalid || isSubmitting()"
-              class="px-6 py-2.5 rounded-xl text-xs font-bold text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-[#F2BE45]/20 flex items-center gap-2 cursor-pointer active:scale-95"
+              class="min-h-[40px] px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-[#F2BE45]/20 flex items-center gap-1.5 cursor-pointer active:scale-95"
             >
               @if (isSubmitting()) {
                 <div class="w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></div>
@@ -219,6 +220,7 @@ export class UserProfileEditComponent implements OnInit {
   private readonly router = inject(Router);
   readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
 
   readonly isLoading = signal<boolean>(true);
   readonly isSubmitting = signal<boolean>(false);
@@ -265,9 +267,15 @@ export class UserProfileEditComponent implements OnInit {
     });
   }
 
-  onCancel(): void {
+  async onCancel(): Promise<void> {
     if (this.form.dirty) {
-      const confirmLeave = confirm('هل أنت متأكد من إلغاء التعديلات غير المحفوظة؟');
+      const confirmLeave = await this.confirmationService.confirm({
+        title: 'تأكيد إلغاء التعديلات',
+        message: 'هل أنت متأكد من إلغاء التعديلات غير المحفوظة؟',
+        confirmText: 'نعم، ألغِ التعديلات',
+        cancelText: 'البقاء',
+        variant: 'warning'
+      });
       if (!confirmLeave) return;
     }
     this.router.navigate(['/settings']);

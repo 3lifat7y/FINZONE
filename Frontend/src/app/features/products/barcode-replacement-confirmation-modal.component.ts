@@ -43,7 +43,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
         <!-- Strict Invariant Warning Box (DEC-10) -->
         <div class="p-4 rounded-xl bg-[#78350F]/30 border border-[#F59E0B] text-xs text-[#FCD34D] space-y-2">
           <div class="flex items-center gap-2 font-bold text-sm">
-            <span>⚠️</span>
+            <svg class="w-4 h-4 text-[#F59E0B] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             <span>تحذير أمني وقاعدة نظام صارمة (DEC-10):</span>
           </div>
           <ul class="list-disc list-inside space-y-1 text-[11px] text-[#FDE68A] pr-1">
@@ -104,7 +104,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           (btnClick)="confirmReplacement()"
         >
           <div class="flex items-center gap-2">
-            <span>🔄</span>
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             <span>تأكيد الاستبدال وحجز باركود جديد</span>
           </div>
         </app-button>

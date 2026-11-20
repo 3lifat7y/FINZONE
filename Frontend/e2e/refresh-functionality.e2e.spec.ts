@@ -191,7 +191,7 @@ test.describe('Refresh Functionality – Full System Audit & Verification', () =
     // Verify pull indicator is active and ready
     const indicator = page.locator('app-pull-to-refresh-indicator');
     await expect(indicator).toBeVisible();
-    await expect(indicator).toContainText('اترك للتحديث الآن ✓');
+    await expect(indicator).toContainText('اترك للتحديث الآن');
 
     // Dispatch touchend to trigger the reload
     await Promise.all([
@@ -247,7 +247,7 @@ test.describe('Refresh Functionality – Full System Audit & Verification', () =
 
     const indicator = page.locator('app-pull-to-refresh-indicator');
     await expect(indicator).toBeVisible();
-    await expect(indicator).toContainText('اترك للتحديث الآن ✓');
+    await expect(indicator).toContainText('اترك للتحديث الآن');
 
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'domcontentloaded' }).catch(() => {}),
@@ -336,7 +336,7 @@ test.describe('Refresh Functionality – Full System Audit & Verification', () =
 
     const indicator = page.locator('app-pull-to-refresh-indicator');
     await expect(indicator).toBeVisible();
-    await expect(indicator).toContainText('اترك للتحديث الآن ✓');
+    await expect(indicator).toContainText('اترك للتحديث الآن');
   });
 
 });

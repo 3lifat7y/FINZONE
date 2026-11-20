@@ -13,7 +13,8 @@ public record UpdateReceivedPurchaseInvoiceCommand(
     int Id,
     int SupplierId,
     DateTime InvoiceDate,
-    List<PurchaseItemInputDto> Items) : IRequest<PurchaseInvoiceDto>;
+    List<PurchaseItemInputDto> Items,
+    string? InvoiceNumber = null) : IRequest<PurchaseInvoiceDto>;
 
 public class UpdateReceivedPurchaseInvoiceCommandValidator : AbstractValidator<UpdateReceivedPurchaseInvoiceCommand>
 {
@@ -22,6 +23,13 @@ public class UpdateReceivedPurchaseInvoiceCommandValidator : AbstractValidator<U
         RuleFor(x => x.Id).GreaterThan(0).WithMessage("Valid purchase invoice ID is required.");
         RuleFor(x => x.SupplierId).GreaterThan(0).WithMessage("Valid supplier ID is required.");
         RuleFor(x => x.Items).NotEmpty().WithMessage("At least one purchase item is required.");
+
+        When(x => !string.IsNullOrWhiteSpace(x.InvoiceNumber), () =>
+        {
+            RuleFor(x => x.InvoiceNumber!)
+                .MinimumLength(2).WithMessage("Invoice number must be at least 2 characters.")
+                .MaximumLength(100).WithMessage("Invoice number cannot exceed 100 characters.");
+        });
 
         RuleForEach(x => x.Items).ChildRules(item =>
         {
@@ -35,10 +43,14 @@ public class UpdateReceivedPurchaseInvoiceCommandValidator : AbstractValidator<U
 public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<UpdateReceivedPurchaseInvoiceCommand, PurchaseInvoiceDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUserService;
 
-    public UpdateReceivedPurchaseInvoiceCommandHandler(IApplicationDbContext context)
+    public UpdateReceivedPurchaseInvoiceCommandHandler(
+        IApplicationDbContext context,
+        ICurrentUserService currentUserService)
     {
         _context = context;
+        _currentUserService = currentUserService;
     }
 
     public async Task<PurchaseInvoiceDto> Handle(UpdateReceivedPurchaseInvoiceCommand request, CancellationToken cancellationToken)
@@ -60,6 +72,14 @@ public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Updat
                 "Cancelled purchase invoices cannot be edited.");
         }
 
+        // Modifying Received invoices is strictly restricted to Admin role (Decision 09)
+        if (invoice.Status == PurchaseInvoiceStatus.Received && _currentUserService.Role != Roles.Admin)
+        {
+            throw new BusinessRuleValidationException(
+                "ADMIN_ROLE_REQUIRED",
+                "Only administrators are authorized to modify received purchase invoices.");
+        }
+
         var supplier = await _context.Suppliers
             .FirstOrDefaultAsync(s => s.Id == request.SupplierId, cancellationToken);
         if (supplier == null)
@@ -73,6 +93,7 @@ public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Updat
             .ToList();
 
         var products = await _context.Products
+            .Include(p => p.Barcode)
             .Where(p => allProductIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, cancellationToken);
 
@@ -145,7 +166,33 @@ public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Updat
         }
 
         // Update invoice header and replace line items
-        invoice.UpdateHeader(request.SupplierId, request.InvoiceDate);
+        if (invoice.Status == PurchaseInvoiceStatus.Draft && !string.IsNullOrWhiteSpace(request.InvoiceNumber))
+        {
+            var trimmedInvoiceNumber = request.InvoiceNumber.Trim();
+            if (!string.Equals(trimmedInvoiceNumber, invoice.InvoiceNumber, StringComparison.OrdinalIgnoreCase))
+            {
+                var exists = await _context.PurchaseInvoices
+                    .AnyAsync(p => p.Id != request.Id && p.InvoiceNumber.ToLower() == trimmedInvoiceNumber.ToLower(), cancellationToken);
+
+                if (exists)
+                {
+                    throw new BusinessRuleValidationException(
+                        "INVOICE_NUMBER_ALREADY_EXISTS",
+                        $"Purchase invoice number '{trimmedInvoiceNumber}' already exists in the system.");
+                }
+
+                invoice.UpdateDraft(trimmedInvoiceNumber, request.SupplierId, request.InvoiceDate);
+            }
+            else
+            {
+                invoice.UpdateHeader(request.SupplierId, request.InvoiceDate);
+            }
+        }
+        else
+        {
+            invoice.UpdateHeader(request.SupplierId, request.InvoiceDate);
+        }
+
         invoice.ClearItems();
 
         foreach (var item in request.Items)
@@ -175,6 +222,7 @@ public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Updat
                 i.ProductNameSnapshot,
                 i.Quantity,
                 i.ActualPurchasePricePerUnit,
-                i.LineTotal)).ToList());
+                i.LineTotal,
+                products.TryGetValue(i.ProductId, out var prod) ? prod.Barcode?.BarcodeNumber : null)).ToList());
     }
 }

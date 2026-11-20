@@ -19,7 +19,9 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       <!-- Breadcrumb / Section Header -->
       <div class="border-b border-[#453157] pb-4">
         <h1 class="text-xl md:text-2xl font-bold text-[#F4EFF8] flex items-center gap-2.5">
-          <span class="text-[#F2BE45]">🔒</span>
+          <svg class="w-6 h-6 text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
           <span>إعدادات الأمان • رمز PIN المشترك للنظام</span>
         </h1>
         <p class="text-xs md:text-sm text-[#B9AFC2] mt-1">
@@ -30,7 +32,9 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       <!-- System Architecture & Security Notice Banner -->
       <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] shadow-md space-y-2">
         <div class="flex items-center gap-2 text-[#F2BE45] font-bold text-sm">
-          <span>ℹ️</span>
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
           <span>معلومات نظام الدخول الموحد (Shared System PIN)</span>
         </div>
         <p class="text-xs text-[#B9AFC2] leading-relaxed">
@@ -42,14 +46,18 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       <!-- Change PIN Form Card -->
       <div class="rounded-2xl bg-[#30213D] border border-[#453157] p-6 md:p-8 shadow-xl max-w-2xl">
         <h2 class="text-base font-bold text-[#F4EFF8] mb-5 flex items-center gap-2">
-          <span class="text-[#F2BE45]">🔢</span>
+          <svg class="w-5 h-5 text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
           <span>تغيير رمز PIN المشترك</span>
         </h2>
 
         <!-- Global Alert on Error -->
         @if (errorMessage()) {
           <div class="mb-5 p-3.5 rounded-xl bg-[#7F1D1D]/50 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center gap-2 animate-fade-in">
-            <span>⚠️</span>
+            <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
             <span>{{ errorMessage() }}</span>
           </div>
         }

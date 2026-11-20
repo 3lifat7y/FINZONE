@@ -86,6 +86,10 @@ public class PurchaseInvoiceConfiguration : IEntityTypeConfiguration<PurchaseInv
         builder.HasIndex(p => new { p.SupplierId, p.InvoiceDate })
             .HasDatabaseName("IX_PurchaseInvoices_SupplierId_InvoiceDate");
 
+        // Index on Status for instant draft filtering and status querying
+        builder.HasIndex(p => p.Status)
+            .HasDatabaseName("IX_PurchaseInvoices_Status");
+
         // Relationships
         builder.HasOne(p => p.Supplier)
             .WithMany()

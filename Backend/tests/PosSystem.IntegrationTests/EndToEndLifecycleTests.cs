@@ -186,10 +186,10 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         var stockC = await stockAfterCheckout.Content.ReadFromJsonAsync<InventoryItemDto>();
         stockC!.AvailableQuantity.Should().Be(15);
 
-        // Decision 08 invariant: Customer balance remains strictly 1000m
+        // Customer balance reflects credit receivable: 1000 initial + 1250 remaining = 2250 (superseding DEC-08)
         var custCheck1 = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/customers/{customer.Id}", adminToken));
         var cust1 = await custCheck1.Content.ReadFromJsonAsync<CustomerDto>();
-        cust1!.OutstandingBalance.Should().Be(1000m);
+        cust1!.OutstandingBalance.Should().Be(2250m);
 
         // =========================================================================
         // STEP 8: Simple Sales Receipt Verification (Decision 07)

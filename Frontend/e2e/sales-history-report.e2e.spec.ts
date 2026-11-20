@@ -332,7 +332,7 @@ test.describe('Sales History – Printable Sales and Profit Report', () => {
     await expect(modal).toContainText('35,400.00');
 
     // 4. Test in-modal refresh button
-    const refreshBtn = modal.locator('button:has-text("🔄 تحديث")');
+    const refreshBtn = modal.locator('button:has-text("تحديث")');
     await expect(refreshBtn).toBeVisible();
     await refreshBtn.click();
     await expect(modal).toContainText('98,000.00');

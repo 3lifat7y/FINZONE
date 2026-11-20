@@ -16,7 +16,7 @@ import { CommonModule } from '@angular/common';
   template: `
     @if (isOpen()) {
       <div
-        class="fixed inset-0 z-50 overflow-hidden bg-[#100B18]/80 backdrop-blur-sm animate-fade-in drawer-backdrop"
+        class="fixed inset-0 z-50 overflow-hidden bg-[#100B18]/80 drawer-backdrop"
         (click)="closeDrawer()"
         role="dialog"
         aria-modal="true"
@@ -24,7 +24,7 @@ import { CommonModule } from '@angular/common';
         <div class="fixed inset-y-0 right-0 flex max-w-full pl-0 sm:pl-10">
           <div
             [ngClass]="widthClass"
-            class="w-screen bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] shadow-2xl flex flex-col justify-between drawer-panel"
+            class="w-screen bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] shadow-md flex flex-col justify-between drawer-panel"
             (click)="$event.stopPropagation()"
           >
             <!-- Header -->
@@ -33,7 +33,7 @@ import { CommonModule } from '@angular/common';
               <button
                 type="button"
                 (click)="closeDrawer()"
-                class="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#B9AFC2] hover:text-[#F2BE45] p-2 rounded-xl hover:bg-[#30213D] transition-colors cursor-pointer drawer-close-btn"
+                class="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#B9AFC2] hover:text-[#F2BE45] p-2 rounded-xl hover:bg-[#30213D] cursor-pointer drawer-close-btn"
                 title="إغلاق (Esc)"
                 aria-label="إغلاق"
               >

@@ -8,7 +8,8 @@ import {
   effect,
   HostListener,
   ElementRef,
-  viewChild
+  viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import { PosService } from '../../core/services/pos.service';
 import { ProductsService } from '../../core/services/products.service';
+import { InventoryService } from '../../core/services/inventory.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { PwaService } from '../../core/services/pwa.service';
 import {
@@ -63,9 +66,9 @@ export interface LookupProductDisplay {
     CopyInvoiceButtonComponent
   ],
   template: `
-    <div class="min-h-full flex flex-col gap-3 select-none" dir="rtl">
+    <div class="min-h-full flex flex-col gap-3 select-none max-w-full overflow-x-hidden" dir="rtl">
       <!-- POS Top Status & Control Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex-shrink-0">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex-shrink-0">
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           <div class="flex items-center gap-2">
             
@@ -74,7 +77,7 @@ export interface LookupProductDisplay {
 
           <!-- Mode Status Badge & Start New Invoice Button -->
           @if (posMode() === 'PriceLookup') {
-            <span class="min-h-[40px] px-3 py-2 rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-xs font-bold text-[#F2BE45] flex items-center gap-1.5 shadow-sm">
+            <span class="min-h-[38px] px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-xs font-bold text-[#F2BE45] flex items-center gap-1.5 shadow-sm">
               
               <span class="hidden sm:inline">وضع فحص الأسعار (الافتراضي)</span>
               <span class="sm:hidden">فحص الأسعار</span>
@@ -83,32 +86,33 @@ export interface LookupProductDisplay {
             <button
               type="button"
               (click)="startNewInvoice()"
-              class="min-h-[40px] px-3.5 sm:px-4 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs font-black shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               title="بدء فاتورة بيع جديدة (F2)"
             >
-              <span>بدء فاتورة جديدة [F2]</span>
+              <span>بدء فاتورة جديدة</span>
             </button>
 
             @if (cart().length > 0) {
               <button
                 type="button"
                 (click)="posMode.set('Invoice')"
-                class="min-h-[40px] px-3 py-2 rounded-lg bg-[#30213D] border border-[#453157] text-xs text-[#FCD34D] hover:bg-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer"
+                class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] text-xs sm:text-sm font-semibold text-[#FCD34D] hover:bg-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 title="متابعة الفاتورة الحالية"
               >
                 <span>متابعة الفاتورة ({{ cart().length }})</span>
               </button>
             }
           } @else {
-            <span class="min-h-[40px] px-3 py-2 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/50 text-xs font-bold text-[#4ADE80] flex items-center gap-1.5 shadow-sm">
+            <span class="min-h-[40px] px-3 py-2 rounded-xl bg-[#22C55E]/15 border border-[#22C55E]/50 text-xs font-bold text-[#4ADE80] flex items-center gap-1.5 shadow-sm whitespace-nowrap">
               
-              <span>وضع الفاتورة النشطة</span>
+              <span class="hidden sm:inline">وضع الفاتورة النشطة</span>
+              <span class="sm:hidden">فاتورة نشطة</span>
             </span>
 
             <!-- Active Draft Indicator (DEC-04) -->
             @if (currentDraftId()) {
-              <span class="min-h-[40px] px-2.5 py-1.5 rounded-md bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold border border-[#F59E0B]/50 animate-fade-in flex items-center gap-1.5">
-                <span>مسودة: {{ currentDraftInvoiceNumber() || currentDraftId() }}</span>
+              <span class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold border border-[#F59E0B]/50 animate-fade-in flex items-center gap-1">
+                <span class="truncate max-w-[120px] sm:max-w-none">مسودة: {{ currentDraftInvoiceNumber() || currentDraftId() }}</span>
                 @if (currentDraftInvoiceNumber()) {
                   <app-copy-invoice-button [invoiceNumber]="currentDraftInvoiceNumber()!" />
                 }
@@ -118,53 +122,58 @@ export interface LookupProductDisplay {
             <button
               type="button"
               (click)="switchToPriceLookup()"
-              class="min-h-[40px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold border border-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs sm:text-sm font-semibold border border-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               title="التبديل إلى فحص الأسعار (F2)"
             >
-              <span>وضع فحص الأسعار [F2]</span>
+              <span class="hidden sm:inline">وضع فحص الأسعار</span>
+              <span class="sm:hidden">فحص الأسعار</span>
             </button>
           }
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
           <!-- Customer Selection Pill -->
-          <div class="relative">
+          <div class="relative flex-1 sm:flex-none min-w-[140px] max-w-full">
             @if (selectedCustomer()) {
-              <div class="min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-xs text-[#F4EFF8]">
-                
-                <span class="font-bold text-[#F2BE45] truncate max-w-[120px]">{{ selectedCustomer()?.name }}</span>
-                <span class="text-[10px] text-[#B9AFC2]">({{ selectedCustomer()?.phoneNumber }})</span>
+              <div class="min-h-[40px] flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/60 text-xs text-[#F4EFF8]">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-bold text-[#F2BE45] truncate max-w-[100px] sm:max-w-[120px]">{{ selectedCustomer()?.name }}</span>
+                  <span class="text-[10px] text-[#B9AFC2] truncate">({{ selectedCustomer()?.phoneNumber }})</span>
+                </div>
                 <button
                   type="button"
                   (click)="clearCustomer()"
-                  class="min-w-[28px] min-h-[28px] flex items-center justify-center text-[#EF4444] hover:text-white mr-1 text-xs font-bold"
+                  class="min-w-[28px] min-h-[28px] flex items-center justify-center text-[#EF4444] hover:text-white mr-1 text-xs font-bold cursor-pointer rounded-lg hover:bg-[#7F1D1D]/30"
                   title="إلغاء ربط العميل"
+                  aria-label="إلغاء ربط العميل"
                 >
-                  ✕
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
                 </button>
               </div>
             } @else {
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 w-full">
                 <input
                   type="text"
                   [ngModel]="customerSearchQuery()"
                   (ngModelChange)="onCustomerSearchChange($event)"
                   placeholder="ربط عميل..."
-                  class="min-h-[40px] rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3 py-2 text-xs w-36 sm:w-48 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                  class="min-h-[40px] rounded-xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3.5 py-2 text-xs sm:text-sm w-full sm:w-48 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
                 />
                 @if (customerSearchResults().length > 0) {
-                  <div class="absolute top-11 right-0 w-64 bg-[#1C1426] border border-[#453157] rounded-xl shadow-2xl p-1 z-50 space-y-1">
+                  <div class="absolute top-11 right-0 w-64 max-w-[calc(100vw-2rem)] bg-[#1C1426] border border-[#453157] rounded-xl shadow-2xl p-1 z-50 space-y-1">
                     @for (c of customerSearchResults(); track c.id) {
                       <button
                         type="button"
                         (click)="selectCustomer(c)"
                         class="w-full text-right p-2 rounded-lg hover:bg-[#30213D] text-xs text-[#F4EFF8] flex items-center justify-between"
                       >
-                        <div>
-                          <p class="font-bold">{{ c.name }}</p>
-                          <p class="text-[10px] text-[#B9AFC2]">{{ c.phoneNumber }}</p>
+                        <div class="min-w-0">
+                          <p class="font-bold truncate">{{ c.name }}</p>
+                          <p class="text-[10px] text-[#B9AFC2] truncate">{{ c.phoneNumber }}</p>
                         </div>
-                        <span class="text-[10px] text-[#D99B32] font-mono">رصيد: {{ c.outstandingBalance | number:'1.2-2' }}</span>
+                        <span class="text-[10px] text-[#D99B32] font-mono flex-shrink-0 mr-2">رصيد: {{ c.outstandingBalance | number:'1.2-2' }}</span>
                       </button>
                     }
                   </div>
@@ -173,20 +182,19 @@ export interface LookupProductDisplay {
             }
           </div>
 
-          <!-- Active Drafts Drawer Button [F7] -->
+          <!-- Active Drafts Drawer Button -->
           <button
             type="button"
             (click)="openDraftsDrawer()"
-            class="min-h-[40px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-medium border border-[#453157] flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
+            class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs sm:text-sm font-semibold border border-[#453157] flex items-center gap-2 transition-colors cursor-pointer shadow-sm flex-shrink-0 whitespace-nowrap"
             title="فتح قائمة المسودات المفتوحة (F7)"
           >
             <span>المسودات المعلقة</span>
             @if (activeDraftsCount() > 0) {
-              <span class="px-1.5 py-0.2 rounded-full bg-[#F2BE45] text-[#1C1426] text-[10px] font-black">
+              <span class="px-1.5 py-0.5 rounded-full bg-[#F2BE45] text-[#1C1426] text-[10px] font-black">
                 {{ activeDraftsCount() }}
               </span>
             }
-            <span class="text-[10px] text-[#B9AFC2] font-mono">[F7]</span>
           </button>
         </div>
       </div>
@@ -215,8 +223,10 @@ export interface LookupProductDisplay {
             @if (!scannedLookupItem()) {
               <!-- Idle State: Waiting for Scan -->
               <div class="w-full max-w-xl p-8 rounded-2xl bg-[#1C1426] border border-[#453157] text-center space-y-5 shadow-sm animate-fade-in">
-                <div class="w-20 h-20 mx-auto rounded-2xl bg-[#30213D] border border-[#F2BE45]/40 flex items-center justify-center text-4xl shadow-sm">
-                  🏷️
+                <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl bg-[#30213D] border border-[#F2BE45]/40 flex items-center justify-center text-[#F2BE45] shadow-sm">
+                  <svg class="w-8 h-8 sm:w-10 sm:h-10 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                  </svg>
                 </div>
                 <div class="space-y-2">
                   <h2 class="text-xl font-black text-[#F4EFF8]">ماسح الأسعار جاهز للاستعلام</h2>
@@ -230,7 +240,7 @@ export interface LookupProductDisplay {
                     (click)="startNewInvoice()"
                     class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs font-black shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span>بدء فاتورة جديدة [F2]</span>
+                    <span>بدء فاتورة جديدة</span>
                   </button>
                 </div>
               </div>
@@ -239,7 +249,9 @@ export interface LookupProductDisplay {
               <div class="w-full max-w-xl p-6 sm:p-8 rounded-2xl bg-[#1C1426] border-2 border-[#F2BE45]/60 shadow-[0_0_30px_rgba(242,190,69,0.2)] space-y-5 animate-fade-in">
                 <div class="flex items-center justify-between pb-3 border-b border-[#453157]">
                   <span class="px-2.5 py-1 rounded-md bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#4ADE80] text-xs font-bold flex items-center gap-1.5">
-                    <span>✓</span>
+                    <svg class="w-3.5 h-3.5 text-[#4ADE80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
                     <span>تم استعلام السعر بنجاح</span>
                   </span>
                   <span class="text-xs text-[#B9AFC2] font-mono">وضع الاستعلام (لا يُخصم المخزون)</span>
@@ -293,7 +305,7 @@ export interface LookupProductDisplay {
                     (click)="startNewInvoice(scannedLookupItem()!)"
                     class="w-full sm:flex-1 py-3 px-4 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span>بدء فاتورة بهذا الصنف [F2]</span>
+                    <span>بدء فاتورة بهذا الصنف</span>
                   </button>
                   <button
                     type="button"
@@ -312,13 +324,13 @@ export interface LookupProductDisplay {
         <!-- 2. INVOICE MODE VIEW (Split 65% / 35%)         -->
         <!-- ============================================== -->
         <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0">
-          <!-- LEFT PANEL (Col 1-8): Barcode Input & Cart Line Items Table -->
+          <!-- LEFT PANEL (Col 1-8): Barcode Input & Cart Line Items Table/Cards -->
           <div class="lg:col-span-8 flex flex-col gap-3 min-h-0">
             <!-- Unified Barcode Scanner & Product Search (Invoice Mode: Automatic Product Addition) -->
-            <div class="p-3 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-2 flex-shrink-0">
+            <div class="p-2.5 sm:p-3 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-2 flex-shrink-0">
               <app-product-search
                 #invoiceSearch
-                placeholder="امسح باركود العطر أو ابحث باسمه (إضافة فورية تلقائية للسلة)..."
+                placeholder="امسح باركود العطر أو ابحث باسمه (إضافة فورية للسلة)..."
                 [autoClearOnSelect]="true"
                 [priceType]="'selling'"
                 [enableGlobalScanner]="posMode() === 'Invoice'"
@@ -327,12 +339,12 @@ export interface LookupProductDisplay {
               />
             </div>
 
-            <!-- Cart Line Items Table Card -->
+            <!-- Cart Line Items Container Card -->
             <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex flex-col min-h-0 overflow-hidden">
-              <div class="px-4 py-2.5 border-b border-[#453157] bg-[#30213D]/40 flex items-center justify-between flex-shrink-0">
+              <div class="px-3 sm:px-4 py-2.5 border-b border-[#453157] bg-[#30213D]/40 flex flex-wrap items-center justify-between gap-1.5 flex-shrink-0">
                 <span class="text-xs font-bold text-[#F4EFF8] flex items-center gap-1.5">
-                  
-                  <span>أصناف الفاتورة النشطة (تجميع آلي للأصناف المكررة - DEC-05)</span>
+                  <span class="hidden sm:inline">أصناف الفاتورة النشطة (تجميع آلي للأصناف المكررة - DEC-05)</span>
+                  <span class="sm:hidden">أصناف الفاتورة النشطة</span>
                 </span>
                 <span class="text-xs text-[#B9AFC2]">
                   البنود: <strong class="text-[#F2BE45] font-mono">{{ cart().length }}</strong> |
@@ -340,110 +352,256 @@ export interface LookupProductDisplay {
                 </span>
               </div>
 
-              <!-- Table Body Viewport -->
-              <div class="flex-1 overflow-y-auto p-2">
+              <!-- Table Body / Mobile Cards Viewport -->
+              <div class="flex-1 overflow-y-auto p-2 sm:p-2.5">
                 @if (cart().length === 0) {
-                  <div class="h-full flex flex-col items-center justify-center text-center p-8 space-y-2 text-[#B9AFC2]">
-                    
+                  <div class="h-full min-h-[160px] flex flex-col items-center justify-center text-center p-6 sm:p-8 space-y-2 text-[#B9AFC2]">
                     <p class="text-sm font-bold text-[#F4EFF8]">سلة الفاتورة فارغة حالياً</p>
                     <p class="text-xs max-w-sm">
                       مرر باركود العطور بالماسح الضوئي لتضاف تلقائياً إلى الفاتورة بدون أي نقرات إضافية.
                     </p>
                   </div>
                 } @else {
-                  <div class="overflow-x-auto touch-scroll hide-scrollbar">
+                  <!-- Desktop Table View (>= md) -->
+                  <div class="hidden md:block overflow-x-auto touch-scroll hide-scrollbar">
                     <table id="pos-cart-table" class="w-full text-right text-xs min-w-[500px]">
-                    <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold sticky top-0 z-10">
-                      <tr>
-                        <th class="px-3 py-2 w-10">#</th>
-                        <th class="px-3 py-2">الصنف والباركود</th>
-                        <th class="px-3 py-2 w-28 text-center">السعر</th>
-                        <th class="px-3 py-2 w-36 text-center">الكمية</th>
-                        <th class="px-3 py-2 w-28 text-center">الإجمالي</th>
-                        <th class="px-3 py-2 w-12 text-center">حذف</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
-                      @for (item of cart(); track item.productId; let idx = $index) {
-                        <tr class="hover:bg-[#30213D]/30 transition-colors">
-                          <td class="px-3 py-2.5 text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
-                          <td class="px-3 py-2.5">
-                            <p class="font-bold text-[#F4EFF8]">{{ item.productName }}</p>
-                            @if (item.barcodeNumber) {
-                              <p class="text-[10px] text-[#D99B32] font-mono">{{ item.barcodeNumber }}</p>
-                            }
-                          </td>
-                          <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F4EFF8]">
-                            {{ item.sellingPrice | number:'1.2-2' }}
-                          </td>
-                          <!-- Quantity Increment / Decrement Controls -->
-                          <td class="px-3 py-2.5 text-center">
-                            <div class="inline-flex items-center gap-1 bg-[#30213D] border border-[#453157] rounded-lg p-0.5">
+                      <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold sticky top-0 z-10">
+                        <tr>
+                          <th class="px-3 py-2 w-10">#</th>
+                          <th class="px-3 py-2">الصنف والباركود</th>
+                          <th class="px-3 py-2 w-28 text-center">السعر</th>
+                          <th class="px-3 py-2 w-36 text-center">الكمية</th>
+                          <th class="px-3 py-2 w-28 text-center">الإجمالي</th>
+                          <th class="px-3 py-2 w-12 text-center">حذف</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
+                        @for (item of cart(); track item.productId; let idx = $index) {
+                          <tr class="hover:bg-[#30213D]/30 transition-colors">
+                            <td class="px-3 py-2.5 text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
+                            <td class="px-3 py-2.5">
+                              <p class="font-bold text-[#F4EFF8]">{{ item.productName }}</p>
+                              @if (item.barcodeNumber) {
+                                <p class="text-[10px] text-[#D99B32] font-mono">{{ item.barcodeNumber }}</p>
+                              }
+
+                              <!-- Real-Time Stock Status & Expected Remaining Calculation -->
+                              <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] select-none">
+                                <span class="text-[#B9AFC2]">
+                                  المخزون الحالي: <strong class="font-mono text-[#F4EFF8]">{{ item.availableStock ?? 0 }}</strong>
+                                </span>
+                                <span class="text-[#453157] font-bold">|</span>
+                                <span class="text-[#B9AFC2]">
+                                  كمية البيع: <strong class="font-mono text-[#F2BE45]">{{ item.quantity }}</strong>
+                                </span>
+                                <span class="text-[#453157] font-bold">|</span>
+                                <span [ngClass]="getExpectedStock(item) < 0 ? 'text-[#EF4444]' : 'text-[#4ADE80]'">
+                                  المتبقي بعد البيع:
+                                  <strong
+                                    class="font-mono px-1.5 py-0.5 rounded text-xs"
+                                    [ngClass]="getExpectedStock(item) < 0 ? 'bg-[#7F1D1D]/60 text-[#FCA5A5] border border-[#EF4444]/60' : 'bg-[#14532D]/40 text-[#86EFAC] border border-[#22C55E]/40'"
+                                  >
+                                    {{ getExpectedStock(item) }}
+                                  </strong>
+                                </span>
+                              </div>
+
+                              <!-- Negative Stock Warning (Critical Business Rule) -->
+                              @if (getExpectedStock(item) < 0) {
+                                <div class="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#7F1D1D]/40 border border-[#EF4444]/50 text-[#FCA5A5] text-[10px] font-semibold">
+                                  <svg class="w-3.5 h-3.5 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                  </svg>
+                                  <span>تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ {{ getShortageQuantity(item) }} قطع.</span>
+                                </div>
+                              }
+                            </td>
+                            <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F4EFF8]">
+                              {{ item.sellingPrice | number:'1.2-2' }}
+                            </td>
+                            <!-- Quantity Increment / Decrement Controls -->
+                            <td class="px-3 py-2.5 text-center">
+                              <div class="inline-flex items-center gap-1 bg-[#30213D] border border-[#453157] rounded-lg p-0.5">
+                                <button
+                                  type="button"
+                                  (click)="decrementItemQuantity(idx)"
+                                  class="min-w-[32px] min-h-[32px] rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
+                                  title="تقليل الكمية"
+                                >
+                                  -
+                                </button>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  [value]="item.quantity"
+                                  (input)="onQuantityInputChange(idx, $event)"
+                                  (change)="onQuantityInputChange(idx, $event)"
+                                  class="w-12 text-center bg-transparent text-[#F2BE45] font-bold font-mono text-xs focus:outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  (click)="incrementItemQuantity(idx)"
+                                  class="min-w-[32px] min-h-[32px] rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
+                                  title="زيادة الكمية"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </td>
+                            <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F2BE45]">
+                              {{ item.lineTotal | number:'1.2-2' }}
+                            </td>
+                            <td class="px-3 py-2.5 text-center">
                               <button
                                 type="button"
-                                (click)="decrementItemQuantity(idx)"
-                                class="min-w-[32px] min-h-[32px] rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
-                                title="تقليل الكمية"
+                                (click)="removeCartItem(idx)"
+                                class="min-w-[32px] min-h-[32px] p-1.5 rounded-lg text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer flex items-center justify-center"
+                                title="حذف الصنف من السلة"
+                                aria-label="حذف الصنف من السلة"
                               >
-                                -
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
                               </button>
-                              <input
-                                type="number"
-                                min="1"
-                                [value]="item.quantity"
-                                (change)="onQuantityInputChange(idx, $event)"
-                                class="w-12 text-center bg-transparent text-[#F2BE45] font-bold font-mono text-xs focus:outline-none"
-                              />
-                              <button
-                                type="button"
-                                (click)="incrementItemQuantity(idx)"
-                                class="min-w-[32px] min-h-[32px] rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
-                                title="زيادة الكمية"
-                              >
-                                +
-                              </button>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- Mobile Dedicated Product Cards (< md) -->
+                  <div class="block md:hidden space-y-2.5" id="pos-cart-mobile-cards">
+                    @for (item of cart(); track item.productId; let idx = $index) {
+                      <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-3 space-y-2.5 shadow-sm pos-mobile-card">
+                        <!-- Card Header: Product Name + Barcode + Remove Button -->
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5">
+                              <span class="text-[10px] font-mono font-bold text-[#B9AFC2] px-1.5 py-0.5 rounded bg-[#30213D] flex-shrink-0">
+                                #{{ idx + 1 }}
+                              </span>
+                              <h4 class="font-bold text-sm text-[#F4EFF8] leading-tight truncate">
+                                {{ item.productName }}
+                              </h4>
                             </div>
-                          </td>
-                          <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F2BE45]">
-                            {{ item.lineTotal | number:'1.2-2' }}
-                          </td>
-                          <td class="px-3 py-2.5 text-center">
+                            @if (item.barcodeNumber) {
+                              <p class="text-[10px] text-[#D99B32] font-mono mt-0.5">{{ item.barcodeNumber }}</p>
+                            }
+                          </div>
+                          <button
+                            type="button"
+                            (click)="removeCartItem(idx)"
+                            class="min-w-[40px] min-h-[40px] rounded-lg text-[#EF4444] hover:bg-[#7F1D1D]/30 active:bg-[#7F1D1D]/50 flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer mobile-remove-btn"
+                            title="حذف الصنف من السلة"
+                            aria-label="حذف الصنف"
+                          >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <!-- Real-Time Stock & Expected Stock Badges -->
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] p-2 rounded-lg bg-[#171020]/60 border border-[#453157]/60">
+                          <span class="text-[#B9AFC2]">
+                            المخزون الحالي: <strong class="font-mono text-[#F4EFF8]">{{ item.availableStock ?? 0 }}</strong>
+                          </span>
+                          <span class="text-[#453157] font-bold">|</span>
+                          <span class="text-[#B9AFC2]">
+                            كمية البيع: <strong class="font-mono text-[#F2BE45]">{{ item.quantity }}</strong>
+                          </span>
+                          <span class="text-[#453157] font-bold">|</span>
+                          <span [ngClass]="getExpectedStock(item) < 0 ? 'text-[#EF4444]' : 'text-[#4ADE80]'">
+                            المتبقي بعد البيع:
+                            <strong
+                              class="font-mono px-1.5 py-0.5 rounded text-xs"
+                              [ngClass]="getExpectedStock(item) < 0 ? 'bg-[#7F1D1D]/60 text-[#FCA5A5] border border-[#EF4444]/60' : 'bg-[#14532D]/40 text-[#86EFAC] border border-[#22C55E]/40'"
+                            >
+                              {{ getExpectedStock(item) }}
+                            </strong>
+                          </span>
+                        </div>
+
+                        <!-- Negative Stock Warning on Mobile -->
+                        @if (getExpectedStock(item) < 0) {
+                          <div class="flex items-center gap-1.5 p-2 rounded-lg bg-[#7F1D1D]/40 border border-[#EF4444]/50 text-[#FCA5A5] text-[11px] font-semibold">
+                            <svg class="w-3.5 h-3.5 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                            <span>تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ {{ getShortageQuantity(item) }} قطع.</span>
+                          </div>
+                        }
+
+                        <!-- Prices & Touch-Friendly Quantity Row -->
+                        <div class="pt-2 border-t border-[#453157]/40 flex items-center justify-between gap-2">
+                          <!-- Price Info (Unit Price & Line Total) -->
+                          <div class="space-y-0.5">
+                            <div class="text-[10px] text-[#B9AFC2]">
+                              سعر الوحدة: <span class="font-mono font-bold text-[#F4EFF8]">{{ item.sellingPrice | number:'1.2-2' }}</span> ج.م
+                            </div>
+                            <div class="text-xs">
+                              الإجمالي: <strong class="font-mono font-black text-sm text-[#F2BE45]">{{ item.lineTotal | number:'1.2-2' }}</strong>
+                              <span class="text-[10px] text-[#D99B32] mr-0.5">ج.م</span>
+                            </div>
+                          </div>
+
+                          <!-- Touch-Friendly Quantity Controls (min-h-[40px] min-w-[40px]) -->
+                          <div class="inline-flex items-center bg-[#30213D] border border-[#453157] rounded-xl p-0.5 shadow-sm">
                             <button
                               type="button"
-                              (click)="removeCartItem(idx)"
-                              class="min-w-[36px] min-h-[36px] p-1.5 rounded text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer flex items-center justify-center"
-                              title="حذف الصنف من السلة"
+                              (click)="decrementItemQuantity(idx)"
+                              class="min-w-[40px] min-h-[40px] rounded-lg bg-[#1C1426] hover:bg-[#453157] active:bg-[#453157] text-[#F4EFF8] text-lg font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm select-none mobile-qty-dec"
+                              title="تقليل الكمية"
+                              aria-label="تقليل الكمية"
                             >
-                              ✕
+                              -
                             </button>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              }
+                            <input
+                              type="number"
+                              min="1"
+                              [value]="item.quantity"
+                              (input)="onQuantityInputChange(idx, $event)"
+                              (change)="onQuantityInputChange(idx, $event)"
+                              class="w-12 text-center bg-transparent text-[#F2BE45] font-black font-mono text-sm focus:outline-none mobile-qty-input"
+                              aria-label="كمية البيع"
+                            />
+                            <button
+                              type="button"
+                              (click)="incrementItemQuantity(idx)"
+                              class="min-w-[40px] min-h-[40px] rounded-lg bg-[#1C1426] hover:bg-[#453157] active:bg-[#453157] text-[#F4EFF8] text-lg font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm select-none mobile-qty-inc"
+                              title="زيادة الكمية"
+                              aria-label="زيادة الكمية"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
               </div>
 
               <!-- Bottom Cart Actions Bar -->
               <div class="p-2.5 border-t border-[#453157] bg-[#30213D]/40 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
                 <button
                   type="button"
-                  (click)="clearCart()"
+                  (click)="confirmClearCart()"
                   [disabled]="cart().length === 0"
-                  class="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer shadow-sm"
+                  class="flex-1 sm:flex-none min-h-[40px] px-3.5 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer shadow-sm text-center"
                 >
                   إفراغ السلة
                 </button>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-none justify-end">
                   <!-- Print Receipt Button (DEC-07) -->
                   <button
                     type="button"
                     id="print-pos-receipt-btn"
                     (click)="printCurrentReceipt()"
                     [disabled]="cart().length === 0"
-                    class="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white border border-[#14B8A6]/40 text-xs font-bold transition-all shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+                    class="flex-1 sm:flex-none min-h-[40px] px-3.5 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white border border-[#14B8A6]/40 text-xs font-bold transition-all shadow-sm disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
                     title="طباعة إيصال الفاتورة الحالية (دون إتمام أو إلغاء البيع)"
                   >
                     <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -456,15 +614,17 @@ export interface LookupProductDisplay {
                     type="button"
                     (click)="saveDraft()"
                     [disabled]="cart().length === 0 || isSavingDraft() || isSaleCompleted()"
-                    class="min-h-[40px] px-4 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition-colors shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+                    class="flex-1 sm:flex-none min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition-colors shadow-sm disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
                     title="حفظ المسودة في السيرفر دون خصم المخزون (F6)"
                   >
                     @if (isSavingDraft()) {
-                      <span class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                      <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                     } @else {
-                      
+                      <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                      </svg>
                     }
-                    <span>حفظ كمسودة [F6]</span>
+                    <span>حفظ كمسودة</span>
                   </button>
                 </div>
               </div>
@@ -473,13 +633,13 @@ export interface LookupProductDisplay {
 
           <!-- RIGHT PANEL (Col 9-12): Totals, Payment Tender Splitting & Complete Sale -->
           <div class="lg:col-span-4 flex flex-col gap-3 min-h-0">
-            <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-xl p-4 sm:p-5 flex flex-col justify-between lg:overflow-y-auto">
+            <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-xl p-3.5 sm:p-5 flex flex-col justify-between lg:overflow-y-auto">
               <!-- Financial Summary Header -->
               <div class="space-y-4">
                 <div class="border-b border-[#453157] pb-3">
                   <p class="text-xs text-[#B9AFC2] font-medium">المبلغ الإجمالي النهائي (Zero Tax - REQ-POS-04)</p>
                   <div class="flex items-baseline justify-between mt-1">
-                    <span class="text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
+                    <span class="text-3xl sm:text-4xl font-black text-[#F2BE45] font-mono tracking-tight">
                       {{ grandTotal() | number:'1.2-2' }}
                     </span>
                     <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
@@ -493,7 +653,6 @@ export interface LookupProductDisplay {
                   <div>
                     <label class="text-xs font-bold text-[#F4EFF8] mb-1.5 flex items-center justify-between">
                       <span class="flex items-center gap-1.5">
-                        
                         <span>طريقة السداد:</span>
                       </span>
                       <span class="text-[10px] font-semibold text-[#D99B32]">
@@ -507,9 +666,8 @@ export interface LookupProductDisplay {
                         type="button"
                         (click)="selectPaymentMode('Cash')"
                         [ngClass]="paymentMode() === 'Cash' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                        class="min-h-[44px] py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                        class="min-h-[44px] py-2 px-1 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none text-center"
                       >
-                        
                         <span class="truncate">نقداً</span>
                       </button>
 
@@ -518,10 +676,9 @@ export interface LookupProductDisplay {
                         type="button"
                         (click)="selectPaymentMode('ElectronicWallet')"
                         [ngClass]="paymentMode() === 'ElectronicWallet' ? 'bg-[#3B82F6] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                        class="min-h-[44px] py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                        class="min-h-[44px] py-2 px-1 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none text-center"
                       >
-                        
-                        <span class="truncate">فودافون كاش</span>
+                        <span class="truncate text-[11px] sm:text-xs">فودافون كاش</span>
                       </button>
 
                       <!-- Split Payment (دفع مختلط) -->
@@ -529,10 +686,9 @@ export interface LookupProductDisplay {
                         type="button"
                         (click)="selectPaymentMode('Split')"
                         [ngClass]="paymentMode() === 'Split' ? 'bg-[#A855F7] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                        class="min-h-[44px] py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                        class="min-h-[44px] py-2 px-1 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none text-center"
                       >
-                        
-                        <span class="truncate">دفع مختلط</span>
+                        <span class="truncate text-[11px] sm:text-xs">دفع مختلط</span>
                       </button>
                     </div>
                   </div>
@@ -541,7 +697,6 @@ export interface LookupProductDisplay {
                   @if (paymentMode() === 'Cash') {
                     <div class="p-3 rounded-xl bg-[#22C55E]/10 border border-[#22C55E]/30 flex items-center justify-between text-xs animate-fade-in">
                       <div class="flex items-center gap-2 text-[#4ADE80]">
-                        
                         <div>
                           <p class="font-bold text-[#F4EFF8]">سداد نقدي كامل (تلقائي)</p>
                           <p class="text-[10px] text-[#B9AFC2]">يُسجل كامل المبلغ نقداً عند الحفظ دون إدخال يدوي</p>
@@ -557,7 +712,6 @@ export interface LookupProductDisplay {
                   @if (paymentMode() === 'ElectronicWallet') {
                     <div class="p-3 rounded-xl bg-[#3B82F6]/10 border border-[#3B82F6]/30 flex items-center justify-between text-xs animate-fade-in">
                       <div class="flex items-center gap-2 text-[#60A5FA]">
-                        
                         <div>
                           <p class="font-bold text-[#F4EFF8]">سداد فودافون كاش / محفظة (تلقائي)</p>
                           <p class="text-[10px] text-[#B9AFC2]">يُسجل كامل المبلغ بالمحفظة دون إدخال يدوي</p>
@@ -587,7 +741,7 @@ export interface LookupProductDisplay {
                             (ngModelChange)="onSplitCashChange($event)"
                             (input)="onSplitCashChange($any($event.target).value)"
                             placeholder="0.00"
-                            class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                            class="w-full min-h-[42px] rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-9 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
                           />
                           <span class="absolute right-2.5 text-xs text-[#D99B32] font-semibold pointer-events-none">ج.م</span>
                         </div>
@@ -608,7 +762,7 @@ export interface LookupProductDisplay {
                             (ngModelChange)="onSplitWalletChange($event)"
                             (input)="onSplitWalletChange($any($event.target).value)"
                             placeholder="0.00"
-                            class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#60A5FA]"
+                            class="w-full min-h-[42px] rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-9 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#60A5FA]"
                           />
                           <span class="absolute right-2.5 text-xs text-[#60A5FA] font-semibold pointer-events-none">ج.م</span>
                         </div>
@@ -617,7 +771,7 @@ export interface LookupProductDisplay {
                   }
 
                   <!-- Real-time Dynamic Payment Summary -->
-                  <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157] space-y-1.5 text-xs">
+                  <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157] space-y-2 text-xs">
                     <div class="flex items-center justify-between">
                       <span class="text-[#B9AFC2]">إجمالي الفاتورة:</span>
                       <span class="font-bold font-mono text-[#F4EFF8]">{{ grandTotal() | number:'1.2-2' }} ج.م</span>
@@ -626,7 +780,7 @@ export interface LookupProductDisplay {
                       <span class="text-[#B9AFC2]">إجمالي المدفوع:</span>
                       <span class="font-bold font-mono text-[#F4EFF8]">{{ paidAmount() | number:'1.2-2' }} ج.م</span>
                     </div>
-                    <div class="flex items-center justify-between pt-1 border-t border-[#453157]/50">
+                    <div class="flex items-center justify-between pt-1.5 border-t border-[#453157]/50">
                       <span class="text-[#B9AFC2]">المتبقي (آجل):</span>
                       <span
                         [ngClass]="remainingAmount() > 0 ? 'text-[#F59E0B] font-bold' : 'text-[#4ADE80] font-bold'"
@@ -640,7 +794,9 @@ export interface LookupProductDisplay {
                   <!-- Overpayment Error Alert -->
                   @if (isOverpaid()) {
                     <div class="p-2.5 rounded-lg bg-[#7F1D1D]/50 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center gap-2 animate-fade-in">
-                      <span>⚠️</span>
+                      <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
                       <span>المبلغ المدفوع يتجاوز إجمالي الفاتورة! يرجى تصحيح المبالغ.</span>
                     </div>
                   }
@@ -648,7 +804,9 @@ export interface LookupProductDisplay {
                   <!-- Split Validation Hint -->
                   @if (paymentMode() === 'Split' && paidAmount() === 0 && grandTotal() > 0) {
                     <div class="p-2 rounded-lg bg-[#78350F]/40 border border-[#D99B32] text-xs text-[#FCD34D] flex items-center gap-2">
-                      <span>⚠️</span>
+                      <svg class="w-4 h-4 text-[#D99B32] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
                       <span>يرجى إدخال مبلغ مدفوع موجب لوسيلة واحدة على الأقل.</span>
                     </div>
                   }
@@ -656,23 +814,33 @@ export interface LookupProductDisplay {
               </div>
 
               <!-- Complete Sale Checkout Button [F10] -->
-              <div class="pt-4 border-t border-[#453157] space-y-2">
+              <div class="pt-4 border-t border-[#453157] space-y-2.5">
                 <button
                   type="button"
                   id="complete-sale-btn"
                   (click)="completeCheckout()"
                   [disabled]="isCheckoutDisabled()"
-                  class="w-full py-4 rounded-xl text-sm font-bold text-white bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                  class="w-full min-h-[50px] py-3.5 px-4 rounded-xl text-sm sm:text-base font-black text-white bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer text-center"
                 >
                   @if (!pwaService.isOnline()) {
-                    <span>⚠️ غير متصل بالإنترنت - إتمام البيع معطل</span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                      <span>غير متصل بالإنترنت - إتمام البيع معطل</span>
+                    </span>
                   } @else if (isCompletingSale()) {
                     <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                     <span>جاري إتمام البيع وخصم المخزون...</span>
                   } @else if (isSaleCompleted()) {
-                    <span>✓ تم إتمام البيع - إعادة طباعة الإيصال [F10]</span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                      </svg>
+                      <span>تم إتمام البيع - إعادة طباعة الإيصال</span>
+                    </span>
                   } @else {
-                    <span>إتمام البيع وطباعة الإيصال [F10]</span>
+                    <span>إتمام البيع وطباعة الإيصال</span>
                   }
                 </button>
 
@@ -691,9 +859,12 @@ export interface LookupProductDisplay {
                     type="button"
                     id="new-sale-transaction-btn"
                     (click)="startNewSaleTransaction()"
-                    class="w-full py-2.5 rounded-xl text-xs font-bold text-[#F4EFF8] bg-[#30213D] hover:bg-[#453157] border border-[#F2BE45]/40 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                    class="w-full min-h-[44px] py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#F4EFF8] bg-[#30213D] hover:bg-[#453157] border border-[#F2BE45]/40 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md"
                   >
-                    <span>➕ بدء معاملة بيع جديدة [F2]</span>
+                    <svg class="w-4 h-4 flex-shrink-0 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>بدء معاملة بيع جديدة</span>
                   </button>
                 }
 
@@ -724,16 +895,21 @@ export interface LookupProductDisplay {
         (newSale)="startNewSaleTransaction()"
       />
     </div>
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   private readonly posService = inject(PosService);
   private readonly productsService = inject(ProductsService);
+  private readonly inventoryService = inject(InventoryService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly sessionRestoration = inject(SessionRestorationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly pwaService = inject(PwaService);
+
+  private readonly productStockCache = new Map<number, number>();
 
   private routeSubscription?: Subscription;
   readonly isLoadingDraft = signal<boolean>(false);
@@ -834,6 +1010,57 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
     return false;
   });
+
+  /**
+   * Calculate expected remaining stock after completing the current invoice.
+   * Expected Remaining Stock = Current Available Stock - Current Invoice Quantity
+   */
+  getExpectedStock(item: CartLineItem): number {
+    const currentStock = typeof item.availableStock === 'number' ? item.availableStock : 0;
+    const qty = typeof item.quantity === 'number' && !isNaN(item.quantity) && item.quantity > 0 ? item.quantity : 0;
+    return currentStock - qty;
+  }
+
+  /**
+   * Calculate shortage quantity when expected remaining stock drops below zero.
+   */
+  getShortageQuantity(item: CartLineItem): number {
+    const expected = this.getExpectedStock(item);
+    return expected < 0 ? Math.abs(expected) : 0;
+  }
+
+  /**
+   * Fetches and updates physical stock for a specific product ID.
+   * Reuses existing inventory API endpoint (/api/v1/inventory/by-product/{id}).
+   * Unreceived catalog products (DEC-11 404) are treated as 0 physical stock.
+   */
+  fetchStockForProduct(productId: number): void {
+    if (this.productStockCache.has(productId)) {
+      const cachedStock = this.productStockCache.get(productId)!;
+      this.updateCartItemStock(productId, cachedStock);
+      return;
+    }
+
+    this.inventoryService.getStockByProductId(productId).subscribe({
+      next: (stock) => {
+        const qty = stock.availableQuantity;
+        this.productStockCache.set(productId, qty);
+        this.updateCartItemStock(productId, qty);
+      },
+      error: () => {
+        this.productStockCache.set(productId, 0);
+        this.updateCartItemStock(productId, 0);
+      }
+    });
+  }
+
+  private updateCartItemStock(productId: number, stock: number): void {
+    this.cart.update((items) =>
+      items.map((item) =>
+        item.productId === productId ? { ...item, availableStock: stock } : item
+      )
+    );
+  }
 
   constructor() {
     effect(() => {
@@ -1156,17 +1383,23 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       });
       this.toastService.showInfo(`تمت زيادة كمية "${name}" في السلة (${this.cart()[existingIndex].quantity})`);
     } else {
-      // Append new line with unit selling price
+      // Append new line with unit selling price and initial stock
+      const initialStock = this.productStockCache.get(id);
       const newLine: CartLineItem = {
         productId: id,
         productName: name,
         barcodeNumber: barcode,
         sellingPrice: price,
         quantity: 1,
-        lineTotal: price
+        lineTotal: price,
+        availableStock: initialStock
       };
       this.cart.update((items) => [newLine, ...items]);
       this.toastService.showSuccess(`تمت إضافة "${name}" إلى السلة`);
+
+      if (initialStock === undefined) {
+        this.fetchStockForProduct(id);
+      }
     }
 
     this.playChirpSound();
@@ -1203,21 +1436,35 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.clearCompletedSaleStateIfAny();
     const input = event.target as HTMLInputElement;
     const qty = parseInt(input.value, 10);
-    if (isNaN(qty) || qty <= 0) {
-      this.removeCartItem(index);
-    } else {
+    if (!isNaN(qty) && qty > 0) {
       this.cart.update((items) => {
         const copy = [...items];
         const item = copy[index];
         copy[index] = { ...item, quantity: qty, lineTotal: qty * item.sellingPrice };
         return copy;
       });
+    } else if (event.type === 'change') {
+      this.removeCartItem(index);
     }
   }
 
   removeCartItem(index: number): void {
     this.clearCompletedSaleStateIfAny();
     this.cart.update((items) => items.filter((_, i) => i !== index));
+  }
+
+  async confirmClearCart(): Promise<void> {
+    if (this.cart().length > 0) {
+      const confirmed = await this.confirmationService.confirm({
+        title: 'تأكيد إفراغ السلة',
+        message: 'هل أنت متأكد من رغبتك في تفريغ سلة المبيعات الحالية بالكامل؟',
+        confirmText: 'نعم، أفرغ السلة',
+        cancelText: 'تراجع',
+        variant: 'warning'
+      });
+      if (!confirmed) return;
+    }
+    this.clearCart();
   }
 
   clearCart(): void {
@@ -1365,10 +1612,16 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
           barcodeNumber: i.barcodeNumber || null,
           sellingPrice: i.sellingPricePerUnit,
           quantity: i.quantitySold,
-          lineTotal: i.lineTotal
+          lineTotal: i.lineTotal,
+          availableStock: this.productStockCache.get(i.productId)
         }));
 
         this.cart.set(lines);
+        for (const item of lines) {
+          if (item.availableStock === undefined) {
+            this.fetchStockForProduct(item.productId);
+          }
+        }
         this.setFullCash();
         this.posMode.set('Invoice');
         this.closeDraftsDrawer();
@@ -1591,6 +1844,11 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     if (temp && Array.isArray(temp.cart) && temp.cart.length > 0) {
       this.posMode.set('Invoice');
       this.cart.set(temp.cart);
+      for (const item of temp.cart) {
+        if (typeof item.availableStock !== 'number') {
+          this.fetchStockForProduct(item.productId);
+        }
+      }
       if (temp.customer) {
         this.selectedCustomer.set(temp.customer);
       }

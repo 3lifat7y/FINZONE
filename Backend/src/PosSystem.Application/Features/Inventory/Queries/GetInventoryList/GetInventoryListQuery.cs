@@ -24,14 +24,9 @@ public class GetInventoryListQueryHandler : IRequestHandler<GetInventoryListQuer
     {
         // Decision 11: Products without confirmed purchase receiving have no inventory records
         // and are excluded from stock listings until received.
+        // Direct projection via .Select() avoids redundant eager loading joins.
         var query = _context.InventoryItems
             .AsNoTracking()
-            .Include(i => i.Product)
-                .ThenInclude(p => p!.Category)
-            .Include(i => i.Product)
-                .ThenInclude(p => p!.Supplier)
-            .Include(i => i.Product)
-                .ThenInclude(p => p!.Barcode)
             .Where(i => i.Product != null && !i.Product.IsDeleted)
             .AsQueryable();
 

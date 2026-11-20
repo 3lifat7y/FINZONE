@@ -132,6 +132,30 @@ describe('SalesInvoiceDetailsComponent', () => {
       expect(text).toContain('+500.00');
     });
 
+    it('should render both desktop table view and mobile cards view for responsive layout', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      const desktopTable = el.querySelector('[data-testid="invoice-items-table"]');
+      const mobileCards = el.querySelector('[data-testid="invoice-items-mobile-cards"]');
+
+      expect(desktopTable).toBeTruthy();
+      expect(desktopTable?.classList.contains('hidden')).toBeTrue();
+      expect(desktopTable?.classList.contains('md:block')).toBeTrue();
+
+      expect(mobileCards).toBeTruthy();
+      expect(mobileCards?.classList.contains('block')).toBeTrue();
+      expect(mobileCards?.classList.contains('md:hidden')).toBeTrue();
+
+      // Check content inside mobile card
+      expect(mobileCards?.textContent).toContain('Royal Oud Parfum 100ml');
+      expect(mobileCards?.textContent).toContain('750.00');
+      expect(mobileCards?.textContent).toContain('500.00');
+      expect(mobileCards?.textContent).toContain('1,500.00');
+      expect(mobileCards?.textContent).toContain('سعر البيع للوحدة');
+      expect(mobileCards?.textContent).toContain('تكلفة الشراء للوحدة');
+      expect(mobileCards?.textContent).toContain('الكمية المباعة');
+      expect(mobileCards?.textContent).toContain('إجمالي البند');
+    });
+
     it('should display creator name when present and fallback to unknown when absent', () => {
       const el: HTMLElement = fixture.nativeElement;
       const recordedByEl = el.querySelector('#invoiceRecordedBy');

@@ -20,14 +20,14 @@ import { AuthService } from '../../core/services/auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   template: `
-    <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#1C1426]/95 backdrop-blur-md border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-30 text-[#F4EFF8] select-none" dir="rtl">
+    <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#1C1426] border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-30 text-[#F4EFF8] select-none" dir="rtl">
       <!-- Right (in RTL): Mobile Menu Toggle & Store Identity -->
       <div class="flex items-center gap-2 sm:gap-3 md:gap-4 z-10 min-w-0">
         <!-- Mobile/Tablet Toggle Button (44px min touch target) -->
         <button
           type="button"
           (click)="menuToggle.emit()"
-          class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all cursor-pointer flex-shrink-0"
+          class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] cursor-pointer flex-shrink-0"
           title="القائمة الجانبية"
           aria-label="القائمة الجانبية"
         >

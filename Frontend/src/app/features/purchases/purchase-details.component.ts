@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PurchasesService } from '../../core/services/purchases.service';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { PurchaseInvoiceDto } from '../../core/models/purchase.models';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
@@ -65,7 +66,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
         <div class="flex items-center flex-wrap gap-2">
           <app-button
             variant="secondary"
-            size="sm"
+            size="md"
             routerLink="/purchases"
           >
             العودة للقائمة
@@ -78,13 +79,13 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               type="button"
               (click)="confirmReceiving()"
               [disabled]="isProcessingAction()"
-              class="px-3.5 py-2 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-sm"
               title="تأكيد الاستلام الفعلي وإيداع الكميات في المخزن (DEC-11)"
             >
               @if (isProcessingAction()) {
                 <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               } @else {
-                
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
               }
               <span>تأكيد الاستلام للمخزن</span>
             </button>
@@ -92,7 +93,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
             <!-- Edit Draft -->
             <app-button
               variant="edit"
-              size="sm"
+              size="md"
               [routerLink]="['/purchases', invoice()?.id, 'edit']"
             >
               تعديل المسودة
@@ -103,7 +104,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               type="button"
               (click)="deleteDraft()"
               [disabled]="isProcessingAction()"
-              class="btn-cancel-invoice px-3.5 py-2 text-xs font-bold shadow-sm"
+              class="btn-cancel-invoice min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer"
               title="إلغاء الفاتورة المسودة"
             >
               <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -115,7 +116,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
             <!-- Edit Received Invoice (DEC-09 Admin Role) -->
             <app-button
               variant="edit"
-              size="sm"
+              size="md"
               [routerLink]="['/purchases', invoice()?.id, 'edit']"
             >
               تعديل الفاتورة
@@ -125,7 +126,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
             <button
               type="button"
               (click)="openCancelModal()"
-              class="btn-cancel-invoice px-3.5 py-2 text-xs font-bold shadow-sm"
+              class="btn-cancel-invoice min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer"
               title="إلغاء الفاتورة (DEC-06 & DEC-09)"
             >
               <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -138,7 +139,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
             <button
               type="button"
               (click)="openCancelModal()"
-              class="btn-reverse-stock px-3.5 py-2 text-xs font-bold shadow-sm"
+              class="btn-reverse-stock min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer"
               title="عكس المخزون واسترجاع الكميات (DEC-06 & DEC-09)"
             >
               <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -215,8 +216,8 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
             <!-- Recorded By -->
             <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
               <span class="text-[#B9AFC2] text-[11px]">مسجل المسودة:</span>
-              <p class="font-bold text-[#F4EFF8] text-sm truncate flex items-center gap-1">
-                <span>📝</span>
+              <p class="font-bold text-[#F4EFF8] text-sm truncate flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-[#B9AFC2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 <span>{{ invoice()?.recordedByUserName || 'غير معروف' }}</span>
               </p>
             </div>
@@ -224,8 +225,8 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
             <!-- Received By -->
             <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
               <span class="text-[#B9AFC2] text-[11px]">مستلم المخزن:</span>
-              <p class="font-bold text-[#4ADE80] text-sm truncate flex items-center gap-1">
-                <span>📦</span>
+              <p class="font-bold text-[#4ADE80] text-sm truncate flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-[#4ADE80]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                 <span>{{ invoice()?.receivedByUserName || (invoice()?.receivedAtUtc ? 'غير معروف' : 'في انتظار الاستلام') }}</span>
               </p>
             </div>
@@ -307,6 +308,7 @@ export class PurchaseDetailsComponent implements OnInit {
   private readonly purchasesService = inject(PurchasesService);
   private readonly cairoDateService = inject(CairoDateService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -353,11 +355,19 @@ export class PurchaseDetailsComponent implements OnInit {
     }
   }
 
-  confirmReceiving(): void {
+  async confirmReceiving(): Promise<void> {
     const inv = this.invoice();
     if (!inv) return;
 
-    if (!confirm(`هل أنت متأكد من تأكيد استلام الفاتورة ${inv.invoiceNumber} وإيداع الكميات في المخزن؟`)) {
+    const confirmed = await this.confirmationService.confirm({
+      title: 'تأكيد استلام الفاتورة',
+      message: `هل أنت متأكد من تأكيد استلام الفاتورة ${inv.invoiceNumber} وإيداع الكميات في المخزن؟`,
+      confirmText: 'نعم، استلم وأودع',
+      cancelText: 'إلغاء',
+      variant: 'primary'
+    });
+
+    if (!confirmed) {
       return;
     }
 
@@ -376,11 +386,19 @@ export class PurchaseDetailsComponent implements OnInit {
     });
   }
 
-  deleteDraft(): void {
+  async deleteDraft(): Promise<void> {
     const inv = this.invoice();
     if (!inv) return;
 
-    if (!confirm(`هل أنت متأكد من حذف مسودة الفاتورة ${inv.invoiceNumber} نهائياً؟`)) {
+    const confirmed = await this.confirmationService.confirm({
+      title: 'تأكيد حذف مسودة الفاتورة',
+      message: `هل أنت متأكد من حذف مسودة الفاتورة ${inv.invoiceNumber} نهائياً؟`,
+      confirmText: 'نعم، احذف',
+      cancelText: 'إلغاء',
+      variant: 'danger'
+    });
+
+    if (!confirmed) {
       return;
     }
 

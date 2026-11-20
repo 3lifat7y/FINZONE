@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, signal, OnInit, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -75,11 +75,11 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
         aria-label="نموذج تسجيل الدخول"
         class="order-2 lg:order-1 w-full max-w-sm sm:max-w-md lg:max-w-none lg:w-1/2 flex items-center justify-center px-4 pt-1 pb-1 sm:pt-2 sm:pb-3 lg:px-8 lg:py-16 lg:min-h-screen relative z-10"
       >
-        <div class="w-full max-w-[340px] sm:max-w-md bg-[#1C1426]/95 border border-[#453157] shadow-[0_12px_36px_rgba(0,0,0,0.6)] lg:shadow-[0_20px_50px_rgba(0,0,0,0.65)] rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 lg:p-10 backdrop-blur-md relative transition-all">
+        <div class="w-full max-w-[340px] sm:max-w-md bg-[#1C1426] border border-[#453157] shadow-lg rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 lg:p-10 relative">
           <!-- Conditional Lock Status Banner (DEC-13) -->
           @if (isLocked() || lockParam) {
-            <div class="mb-2.5 sm:mb-4 lg:mb-5 p-2 sm:p-3.5 rounded-xl bg-[#78350F]/40 border border-[#D99B32] text-xs flex items-start gap-2 sm:gap-3 animate-fade-in">
-              <span class="text-sm sm:text-base text-[#F2BE45]">🔒</span>
+            <div class="mb-2.5 sm:mb-4 lg:mb-5 p-2 sm:p-3.5 rounded-xl bg-[#78350F]/40 border border-[#D99B32] text-xs flex items-start gap-2 sm:gap-3">
+              <svg class="w-4 h-4 text-[#F2BE45] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
               <div>
                 <p class="font-bold text-[#FCD34D]">
                   {{ isAutoLock() ? 'تم قفل نقطة البيع تلقائياً لعدم النشاط' : 'تم قفل نقطة البيع يدوياً' }}
@@ -210,7 +210,7 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
             <!-- Error Feedback Directly Below Inputs -->
             @if (errorMessage()) {
               <p class="text-xs text-[#EF4444] mt-1 font-medium animate-fade-in flex items-center justify-center gap-1.5 text-center font-sans">
-                <span class="text-sm">⚠️</span>
+                <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 <span>{{ errorMessage() }}</span>
               </p>
             }
@@ -218,7 +218,7 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
             <!-- Rate Limit Cooldown Notice (HTTP 429) -->
             @if (cooldownSeconds() > 0) {
               <p class="text-xs text-[#F59E0B] mt-1 font-medium flex items-center justify-center gap-1.5 text-center font-sans">
-                <span>⏳</span>
+                <svg class="w-4 h-4 text-[#F59E0B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span>تم تجاوز عدد المحاولات. يرجى الانتظار {{ cooldownSeconds() }} ثانية...</span>
               </p>
             }
@@ -227,7 +227,7 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
             <button
               type="submit"
               [disabled]="loginForm.invalid || isLoading() || cooldownSeconds() > 0"
-              class="w-full mt-3 sm:mt-5 py-2.5 sm:py-3.5 px-4 sm:px-6 rounded-xl font-bold text-xs sm:text-sm lg:text-base text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] transition-all duration-150 shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-sans"
+              class="w-full mt-3 sm:mt-5 min-h-[44px] py-2.5 sm:py-3 px-4 sm:px-6 rounded-xl font-bold text-xs sm:text-sm lg:text-base text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] transition-all duration-150 shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-sans"
             >
               @if (isLoading()) {
                 <svg class="animate-spin w-4 h-4 sm:w-5 sm:h-5 text-[#1C1426]" fill="none" viewBox="0 0 24 24">
@@ -523,7 +523,8 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
         transition: none !important;
       }
     }
-  `]
+  `],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly fb = inject(FormBuilder);

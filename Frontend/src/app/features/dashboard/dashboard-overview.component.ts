@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, NgZone } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -67,14 +67,14 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             type="button"
             (click)="refreshData()"
             [disabled]="dashboardService.isRefreshing() || dashboardService.isLoading()"
-            class="px-3 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-xs text-[#E5DEEC] flex items-center gap-2 transition-all disabled:opacity-50"
+            class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-xs text-[#E5DEEC] flex items-center gap-2 transition-all disabled:opacity-50"
             title="تحديث البيانات يدويًا"
           >
             <span
               class="text-sm inline-block"
               [class.animate-spin]="dashboardService.isRefreshing() || dashboardService.isLoading()"
             >
-              <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </span>
             <span class="hidden sm:inline">
               @if (dashboardService.isRefreshing()) {
@@ -95,10 +95,11 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <button
               type="button"
               (click)="navigateTo('/pos')"
-              class="px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+              title="بدء فاتورة بيع جديدة (F2)"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
             >
-              
-              <span>عملية بيع سريعة (F2)</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              <span>عملية بيع سريعة</span>
             </button>
           }
 
@@ -107,9 +108,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <button
               type="button"
               (click)="navigateTo('/purchases/create')"
-              class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5 whitespace-nowrap"
             >
-              
+              <svg class="w-4 h-4 text-[#D99B32]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
               <span>فاتورة مشتريات</span>
             </button>
           }
@@ -119,9 +120,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <button
               type="button"
               (click)="navigateTo('/inventory')"
-              class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5 whitespace-nowrap"
             >
-              
+              <svg class="w-4 h-4 text-[#A69AA8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
               <span>فحص المخزون</span>
             </button>
           }
@@ -132,13 +133,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       @if (dashboardService.error()) {
         <div class="p-4 rounded-xl bg-[#450A0A]/80 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center justify-between gap-3 animate-fade-in">
           <div class="flex items-center gap-2">
-            <span class="text-base">⚠️</span>
+            <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             <span>{{ dashboardService.error() }}</span>
           </div>
           <button
             type="button"
             (click)="refreshData()"
-            class="px-3 py-1 rounded-lg bg-[#EF4444] text-white font-bold hover:bg-[#DC2626] transition-colors"
+            class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#EF4444] text-white font-bold hover:bg-[#DC2626] transition-colors"
           >
             إعادة المحاولة
           </button>
@@ -243,7 +244,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             >
               <div class="text-[11px] font-bold text-[#B9AFC2] flex items-center justify-between">
                 <span>المسودات المعلقة</span>
-                <span class="text-xs group-hover:translate-x-[-2px] transition-transform">📂</span>
+                <svg class="w-4 h-4 text-[#FB923C] group-hover:translate-x-[-2px] transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/></svg>
               </div>
               <div class="my-2">
                 <span class="text-xl lg:text-2xl font-black text-[#FDBA74] font-mono tracking-tight">
@@ -309,7 +310,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 <app-empty-state
                   title="لا توجد فواتير مبيعات مسجلة اليوم"
                   description="لم يتم إتمام أي عمليات بيع بتوقيت القاهرة حتى الآن، أو لا توجد نتائج مطابقة لبحثك."
-                  actionLabel="بدء أول عملية بيع الآن (F2)"
+                  actionLabel="بدء أول عملية بيع الآن"
                   (action)="navigateTo('/pos')"
                 />
               </div>
@@ -393,20 +394,20 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                             <button
                               type="button"
                               (click)="navigateTo('/sales/' + inv.id)"
-                              class="p-1.5 rounded-lg bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-[#F4EFF8] text-xs transition-colors"
+                              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-[#F4EFF8] text-xs transition-colors"
                               title="عرض تفاصيل الفاتورة والمواد"
                             >
-                              <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                             </button>
 
                             <!-- Simple 9-Field Thermal Receipt Print (DEC-07) -->
                             <button
                               type="button"
                               (click)="printInvoiceReceipt(inv.id)"
-                              class="p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs transition-colors cursor-pointer"
+                              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs transition-colors cursor-pointer"
                               title="طباعة الإيصال البسيط (DEC-07)"
                             >
-                              <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                             </button>
 
                             <!-- Debt Collection Shortcut (If Remaining > 0) -->
@@ -414,7 +415,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                               <button
                                 type="button"
                                 (click)="navigateTo('/sales/credit/' + inv.id + '/pay')"
-                                class="p-1.5 rounded-lg bg-[#78350F]/60 border border-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#100B18] text-[#FCD34D] text-xs font-bold transition-all"
+                                class="min-h-[32px] px-2.5 py-1 inline-flex items-center justify-center rounded-lg bg-[#78350F]/60 border border-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#100B18] text-[#FCD34D] text-xs font-bold transition-all"
                                 title="تحصيل المبلغ المتبقي"
                               >
                                 سداد
@@ -495,7 +496,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                       <button
                         type="button"
                         (click)="navigateTo('/sales/' + inv.id)"
-                        class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
+                        class="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         <span>تفاصيل</span>
@@ -504,7 +505,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                       <button
                         type="button"
                         (click)="printInvoiceReceipt(inv.id)"
-                        class="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                        class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
                         title="طباعة الإيصال"
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -515,7 +516,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         <button
                           type="button"
                           (click)="navigateTo('/sales/credit/' + inv.id + '/pay')"
-                          class="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all flex items-center justify-center gap-1 shadow-sm"
+                          class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all flex items-center justify-center gap-1 shadow-sm"
                         >
                           <span>سداد</span>
                         </button>
@@ -537,7 +538,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3" [class.md:col-span-2]="!authService.hasSection('Sales')">
           <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
             <div class="flex items-center gap-2">
-              <span class="text-base">⚠️</span>
+              <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <h3 class="text-sm font-bold text-[#F4EFF8]">تنبيهات المخزون الحرج</h3>
             </div>
             <span
@@ -686,7 +687,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       [invoices]="filteredTodayInvoices()"
       (closed)="closeDailyReportModal()"
     />
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardOverviewComponent implements OnInit, OnDestroy {
   readonly dashboardService = inject(DashboardService);
