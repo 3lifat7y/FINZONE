@@ -2,8 +2,6 @@ import { Component, inject, input, output, signal, computed, ViewEncapsulation }
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { PrintManagerService } from '../../core/services/print-manager.service';
-import { SilentPrintingService } from '../../core/services/silent-printing.service';
-import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
@@ -171,35 +169,18 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </app-button>
           }
 
-          <button
-            type="button"
-            id="manual-browser-print-btn"
-            (click)="manualBrowserPrint()"
-            title="طباعة يدوية عبر المتصفح في حال تعذر الطباعة الصامتة"
-            class="px-3 py-2 rounded-xl text-[11px] font-semibold text-[#B9AFC2] hover:text-white bg-[#30213D] hover:bg-[#453157] transition-all border border-[#453157] cursor-pointer"
-          >
-            طباعة يدوية (عبر المتصفح)
-          </button>
         </div>
 
         <button
           type="button"
           id="confirm-print-thermal-receipt-btn"
           (click)="printReceipt()"
-          [disabled]="isPrinting()"
-          class="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+          class="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59] transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
         >
-          @if (isPrinting()) {
-            <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            <span>جاري إرسال الفاتورة للطابعة...</span>
-          } @else {
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            <span>
-              طباعة فورية (80مم)
-            </span>
-          }
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span>طباعة الفاتورة (80مم)</span>
         </button>
       </div>
     </app-modal>
@@ -457,8 +438,6 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 })
 export class SimpleReceiptModalComponent {
   private readonly printManager = inject(PrintManagerService);
-  private readonly silentPrintingService = inject(SilentPrintingService, { optional: true });
-  readonly configService = inject(PrintingConfigurationService, { optional: true });
   private readonly toast = inject(ToastService, { optional: true });
 
   readonly isOpen = input<boolean>(false);
@@ -469,7 +448,6 @@ export class SimpleReceiptModalComponent {
   readonly newSale = output<void>();
 
   readonly isPrinting = signal<boolean>(false);
-  readonly isReceiptConfigured = computed(() => this.configService?.isReceiptPrinterConfigured() ?? false);
 
   onClose(): void {
     this.closed.emit();
@@ -479,51 +457,14 @@ export class SimpleReceiptModalComponent {
     this.newSale.emit();
   }
 
-  async printReceipt(): Promise<void> {
-    if (this.isPrinting()) return;
-
+  printReceipt(): void {
     const data = this.receipt();
     if (!data) return;
 
-    // Proactively check receipt printer configuration independently
-    if (!this.isReceiptConfigured()) {
-      if (typeof this.configService?.ensureReceiptPrinterConfigured === 'function') {
-        await this.configService.ensureReceiptPrinterConfigured();
-      } else {
-        await this.configService?.ensurePrintersConfigured();
-      }
-    }
-
-    // If still unconfigured, prompt setup modal and notify cashier
-    if (!this.isReceiptConfigured()) {
-      this.toast?.showWarning('لم يتم إعداد طابعة الفواتير بعد. يرجى إعداد الطابعات أولاً.');
-      this.configService?.openSetupModal();
-      return;
-    }
-
-    if (!this.silentPrintingService) {
-      this.toast?.showError('خدمة الطباعة الصامتة غير متوفرة في هذا المتصفح.');
-      return;
-    }
-
-    this.isPrinting.set(true);
-    try {
-      const result = await this.silentPrintingService.printThermalReceipt(data);
-      if (result.success) {
-        this.toast?.showSuccess(result.messageAr);
-      } else {
-        // Disconnected from browser print! Direct cashier to the explicit manual button
-        this.toast?.showWarning(`${result.messageAr} - يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.`);
-      }
-    } catch (err: any) {
-      // Disconnected from browser print! Direct cashier to the explicit manual button
-      this.toast?.showError('حدث خطأ أثناء الطباعة الصامتة. يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.');
-    } finally {
-      this.isPrinting.set(false);
-    }
+    this.printManager.printThermalReceipt('thermal-receipt-isolated-container');
   }
 
   manualBrowserPrint(): void {
-    this.printManager.printThermalReceipt('thermal-receipt-isolated-container');
+    this.printReceipt();
   }
 }

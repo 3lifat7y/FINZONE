@@ -34,7 +34,6 @@
             ],
             "scripts": [],
             "allowedCommonJsDependencies": [
-              "qz-tray",
               "html2canvas"
             ]
           },
