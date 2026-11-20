@@ -56,7 +56,7 @@ The audit of `PosSystem.Application/Features/` and `PosSystem.Domain/Entities/` 
    - Rule 2: Full Sales Draft lifecycle (Create, Save, Reopen, Continue, Edit, Delete, Cancel).
    - Rule 3: Inventory record created only upon first confirmed purchase receiving.
    - Rule 4: Purchase invoice number is globally unique; cancellation reversed; cancellation blocked if reversal causes negative stock; Admin-only cancellation.
-   - Rule 5: Customer `OutstandingBalance` is completely independent and manually managed.
+   - Rule 5: Customer `OutstandingBalance` automatically accrues credit invoice balances and reduces upon payment per revised ADR-011, while preserving independent manual adjustments.
    - Rule 6: Historical purchase cost permanently frozen in `SalesInvoiceItem.UnitPurchaseCost`.
    - Rule 7: Partial and full returns; refund priority pays down customer debt before cash refund.
    - Rule 8: Internal Code 128 barcodes start at 100001 per store, permanent reservation; separate manufacturer barcodes.
@@ -283,8 +283,10 @@ To guarantee that the exact same Angular POS frontend is 100% reusable within th
    - Complete sale of Product at PurchaseCost = $10.
    - Update Product PurchaseCost to $15.
    - Query original sales invoice item -> Assert `UnitPurchaseCost` remains $10.
-5. **Decoupled Customer Balance Test:**
-   - Complete credit sale for Customer -> Assert Customer `OutstandingBalance` remains unchanged until manual balance adjustment command.
+5. **Customer Credit Balance Integration Test (ADR-011):**
+   - Complete credit sale for Customer -> Assert Customer `OutstandingBalance` increases by invoice `RemainingAmount`.
+   - Tender invoice payment -> Assert Customer `OutstandingBalance` decreases by payment amount.
+   - Execute manual adjustment -> Assert balance updates independently.
 
 ---
 

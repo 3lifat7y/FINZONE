@@ -98,11 +98,20 @@
 
 ---
 
-### ADR-011: Decoupled Customer Outstanding Balance
-- **Status:** **`[Approved]`**
-- **Context:** Retail customers frequently settle credit lines through external agreements or batch payments.
-- **Decision:** Customer `OutstandingBalance` is completely decoupled and manually managed. Sales invoices and payments do not automatically modify customer balance.
-- **Consequences:** Preserves existing single-tenant financial ledger behavior.
+### ADR-011: Customer Credit Sale Outstanding Balance Integration & Ledger Management
+- **Status:** **`[Approved by Owner — 2026-11-20]`** *(Supersedes previous Decoupled Balance policy)*
+- **Context:** Retail customers frequently purchase goods on credit (invoices with remaining unpaid balances) or settle store debt lines over time. The previous policy enforced complete decoupling, requiring store staff to manually execute secondary ledger adjustments for every credit invoice and payment. In active retail checkouts, this manual requirement led to ledger discrepancies, cashier omissions during rush periods, and desynchronization between invoice payment states and customer account balances.
+- **Decision:**
+  1. **Automated Credit Sale Balance Accrual & Draft Invariance:** Draft sales invoices do NOT modify `Customer.OutstandingBalance`. Only when a sales invoice transitions to `Completed` with an unpaid or partially paid balance (`RemainingAmount > 0`), the system automatically debits (increases) the associated `Customer.OutstandingBalance` by the exact `RemainingAmount`.
+  2. **Automated Invoice Payment Reduction:** When a payment is subsequently recorded against an unpaid or partially paid sales invoice (`AddPaymentToInvoiceCommand`), the system automatically credits (reduces) the customer's `OutstandingBalance` by the tendered payment amount.
+  3. **Independent Manual Adjustments Preserved:** In addition to automated invoice-driven balance tracking, authorized store administrators retain the capability to execute independent manual balance adjustments (`CustomerBalanceAdjustment`) for opening balances, external settlements, bad debt write-offs, or commercial reconciliations.
+  4. **Superseded Policy Record:** The previous policy (which enforced complete decoupling and manual-only balance management, disallowing automatic updates from sales invoices and payments) is formally recorded as **Superseded** on **2026-11-20** following owner approval.
+  5. **Offline Scope Bound (per Approved DEC-16; DEC-18 Remains Pending):** Customer balance adjustments (both invoice-driven and manual ledger adjustments) are strictly online-only operations per approved DEC-16. Offline desktop terminals (Phases 13–16) are prohibited from modifying customer balances or extending offline credit lines while disconnected. The exact customer profile attributes stored locally offline remain strictly governed by **DEC-18**, which remains **`[Pending Owner Approval]`** and is neither approved nor redefined by this ADR.
+- **Consequences:**
+  - Eliminates cashier double-entry errors while preserving independent manual ledger adjustments.
+  - Ensures customer account balances accurately reflect outstanding invoice debt in real time.
+  - Fully harmonizes with `ADR-013` (Return Refund Settlement Priority: return refunds automatically pay down customer debt before issuing cash).
+  - Aligns with database migration `20261117215939_AutomaticCustomerOutstandingBalance` and verified automated integration tests in `PosEndpointTests`.
 
 ---
 
@@ -353,7 +362,7 @@ The following 12 decisions govern the operational boundaries, security limits, a
   - **Option B (Minimal Customer Snapshot — Name, Phone, ID Only):** Download names, phone numbers, and IDs of active tenant customers to allow customer search and receipt tagging, but omit credit balances, debt history, and national IDs.
   - **Option C (Full Customer Ledger Offline):** Download complete customer profiles including `OutstandingBalance` and historical purchases.
 - **Tradeoff Analysis:**
-  - *Risks of Option C:* Violates ADR-011 ("Decoupled Customer Outstanding Balance"). If multiple offline terminals sell to the same customer on credit, debt limits will be breached concurrently with no real-time locking.
+  - *Risks of Option C:* Violates ADR-011 and DEC-16. If multiple offline terminals sell to the same customer on credit or adjust balances offline, debt limits will be breached concurrently with no real-time locking. Customer credit and debt ledger adjustments remain strictly online-only per ADR-011.
   - *Advantages of Option B:* Cashier can tag regular customers on receipts without creating credit exposure.
 - **Architect Recommendation:** **Option B (Minimal Customer Directory for Tagging; Credit/Debt Adjustments Blocked Offline)**.
 - **Approval Status:** **`[Pending Owner Approval]`**

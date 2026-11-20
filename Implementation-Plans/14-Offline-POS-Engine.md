@@ -333,8 +333,8 @@ Every offline operation processed by `PosSystem.DesktopHost` must strictly enfor
 4. **Collision-Resistant Local Invoice Numbering:**
    - Offline invoices are formatted as: `OFF-{DeviceIdShort}-{DailyCounter:D5}` (e.g., `OFF-A7F2-00042`).
    - Upon synchronization, the server assigns an authoritative, sequential `InvoiceNumber` while preserving `LocalInvoiceId` for cashier cross-reference.
-5. **Decoupled Customer Balance (ADR-011):**
-   - Customer sales are recorded with `CustomerId`, but customer balance adjustments or credit credit limit debt tracking are strictly prohibited offline.
+5. **Customer Debt & Credit Balance Management (ADR-011):**
+   - Customer sales offline may tag an active `CustomerId`, but customer balance adjustments and credit balance updates are strictly prohibited offline and are processed only upon cloud reconciliation per DEC-16 and ADR-011.
 6. **Mandatory Personal PIN Session Unlock (ADR-005):**
    - When terminal auto-locks after inactivity, the cashier unlocks using their 4-6 digit personal PIN.
    - The PIN is validated against the salted, DPAPI-cached hash. 5 failed attempts trigger a 15-minute lockout.
