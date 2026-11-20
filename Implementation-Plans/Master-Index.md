@@ -3,7 +3,7 @@
 **Document:** `Master-Index.md`  
 **Location:** `Implementation-Plans/Master-Index.md`  
 **Status:** Approved Master Index & Roadmap Architecture  
-**Scope:** Phase 00 through Phase 12  
+**Scope:** Phase 00 through Phase 16  
 **Project:** Finzone Multi-Tenant POS SaaS Platform  
 
 ---
@@ -12,10 +12,27 @@
 
 The **Multi-Tenant POS SaaS Platform (Finzone)** transforms an established, highly optimized single-store point of sale application into an enterprise-grade, multi-store commercial cloud SaaS platform. The system supports diverse retail and service industries through an innovative **Hybrid POS Architecture**, preserving 100% of the proven retail cashier workflows and operational business invariants while isolating tenant data, enforcing subscription quotas, and enabling secure AI-powered document processing.
 
+Finzone supports two official client experiences sharing a single unified POS frontend:
+1. **Web Application:** The existing Angular 19 application running in standard web browsers, connecting directly to the central Finzone Cloud API (.NET 10 + SQL Server) for stores with stable internet.
+2. **Windows Desktop Application:** A downloadable Windows desktop application (WPF + Microsoft Edge WebView2 + embedded local .NET 10 runtime + SQLite) delivering full offline checkout resilience, local product image caching, local ESC/POS thermal printing, and background idempotent synchronization (`OperationId`) when connectivity returns.
+
 ```mermaid
 graph TD
-    ClientApp["Angular 19 Frontend (Preserved Cashier UX + Dynamic Theming)"]
-    
+    subgraph Client_Experiences["Dual Client Delivery Layers (Shared Angular POS Core)"]
+        WebBrowser["Web Client (Angular 19 in Browser - Online Only)"]
+        
+        subgraph Desktop_Terminal["Windows Desktop Terminal (WPF + WebView2)"]
+            DesktopUI["Angular 19 POS UI (Embedded WebView2)"]
+            LocalRuntime["Local .NET 10 Runtime (127.0.0.1 In-Process)"]
+            LocalSqlite[("Local SQLite Database (WAL Durable Offline Storage)")]
+            SyncWorker["Background Synchronization Worker"]
+            
+            DesktopUI --> LocalRuntime
+            LocalRuntime --> LocalSqlite
+            LocalRuntime --> SyncWorker
+        end
+    end
+
     subgraph SaaS_Host[".NET 10 ASP.NET Core Modular Monolith"]
         TenancyMod["Tenancy Module (5-Layer Isolation Defense)"]
         IdentityMod["Identity & Access (Phone/Pass + Mandatory PIN)"]
@@ -23,12 +40,14 @@ graph TD
         PosCore["Shared POS Core (Sales, Inv, Purchases, Barcodes)"]
         IndExt["Hybrid Industry Extensions (Profiles & Workflows)"]
         AiMod[".NET AI Module Orchestrator"]
+        SyncApi["Cloud Synchronization Engine (Idempotent Batch APIs)"]
     end
     
     Database[("Microsoft SQL Server (Shared DB + Shared Schema + TenantId)")]
     AiWorker["External AI Service (Third-Party Provider - Stateless OCR & Forecasting)"]
 
-    ClientApp --> SaaS_Host
+    WebBrowser --> SaaS_Host
+    SyncWorker -- "Resilient HTTPS Sync (OperationId UUID)" --> SyncApi
     SaaS_Host --> Database
     AiMod -- "HTTPS + API Key / Secret (Zero DB Access)" --> AiWorker
 ```
@@ -40,12 +59,16 @@ graph TD
 4. **Universal Subscriptions:** All initial plans (`Starter`, `Pro`, `Enterprise`) seeded as Draft/Inactive (`IsActive = false`) pending commercial owner sign-off.
 5. **External AI Service Consumption Model:** Finzone consumes an external AI service for OCR and predictive forecasting, and does not develop, host, or execute AI models internally. .NET owns authentication, tenant isolation, entitlements, quotas, file sanitization, persistence, and user interfaces. The external service has zero direct SQL Server access and connects via versioned, provider-agnostic API contracts.
 6. **100% POS Business Logic Preservation:** Mandatory invariants (negative stock sales, draft non-deduction, purchase cancellation stock guards, historical cost freezing, customer balance decoupling, 100001 barcode sequences) certified via complete regression suites.
+7. **Hybrid Web + Windows Desktop Architecture (ADR-020):** Single POS codebase. Desktop hosts the existing Angular POS UI via WebView2, backed by an embedded local .NET 10 runtime and SQLite, providing full offline sales without duplicating POS business logic.
+8. **Local SQLite Persistence & Durability (ADR-021):** SQLite with WAL mode on desktop terminals ensures zero sales lost during unexpected power loss or crashes.
+9. **Durable SyncQueue & Idempotent Cloud Sync (ADR-022):** Offline sales queued with stable `OperationId` GUIDs; Cloud processes idempotently via `TenantProcessedOperations` table to eliminate duplicate records during network retries.
+10. **Device Registration & DPAPI Protection (ADR-023):** Physical desktop terminals registered with unique `DeviceId` and secured via Windows DPAPI.
 
 ---
 
-## 2. Complete Document Catalog (Phase 00 – Phase 12)
+## 2. Complete Document Catalog (Phase 00 – Phase 16)
 
-Every document in this directory is a complete, self-contained implementation plan adhering strictly to the 15-section standard required by the project specifications:
+Every document in this directory is a complete, self-contained implementation plan adhering strictly to the standard required by the project specifications:
 
 | # | Plan File | Focus Area | Database State | Phase Status |
 |:---:|:---|:---|:---:|:---:|
@@ -61,10 +84,14 @@ Every document in this directory is a complete, self-contained implementation pl
 | **09** | [09-AI-Infrastructure-Integration.md](file:///d:/Projects/Finzone/Implementation-Plans/09-AI-Infrastructure-Integration.md) | AI Integration Infrastructure (.NET AI module, resilient external client, file security, quotas, handover contract) | AI Logging Tables | Planned |
 | **10** | [10-AI-Features.md](file:///d:/Projects/Finzone/Implementation-Plans/10-AI-Features.md) | AI Features Integration & Consumption (Consuming external OCR, human review interface, external forecasting, stockout prediction) | AI Staging Tables | Planned |
 | **11** | [11-Platform-Administration.md](file:///d:/Projects/Finzone/Implementation-Plans/11-Platform-Administration.md) | SuperAdmin portal, tenant lifecycle, telemetry, plan manager | Platform Audit Tables | Planned |
-| **12** | [12-Production-Readiness-Certification.md](file:///d:/Projects/Finzone/Implementation-Plans/12-Production-Readiness-Certification.md) | Six certification pillars, 100-cashier benchmark, backup drill | Production Hardening | Planned |
+| **12** | [12-Production-Readiness-Certification.md](file:///d:/Projects/Finzone/Implementation-Plans/12-Production-Readiness-Certification.md) | Seven certification pillars, 100-cashier benchmark, backup drill | Production Hardening | Planned |
+| **13** | [13-Desktop-Foundation.md](file:///d:/Projects/Finzone/Implementation-Plans/13-Desktop-Foundation.md) | WPF Desktop Host, WebView2, Angular POS reuse, local .NET runtime, DeviceId handshake, Windows DPAPI | Local File Vault | Planned |
+| **14** | [14-Offline-POS-Engine.md](file:///d:/Projects/Finzone/Implementation-Plans/14-Offline-POS-Engine.md) | SQLite 14-table schema, full catalog sync, local image cache, offline sales transactions, local inventory projections, ESC/POS printing | Client SQLite Schema | Planned |
+| **15** | [15-Cloud-Synchronization-Engine.md](file:///d:/Projects/Finzone/Implementation-Plans/15-Cloud-Synchronization-Engine.md) | Durable SyncQueue, Cloud batch sync APIs, OperationId idempotency, multi-device reconciliation, delta catalog | Cloud Idempotency Table | Planned |
+| **16** | [16-Desktop-Distribution-Certification.md](file:///d:/Projects/Finzone/Implementation-Plans/16-Desktop-Distribution-Certification.md) | Production installer, background auto-update, device admin portal, 5-pillar desktop certification battery | Distribution Artifacts | Planned |
 
 ### Additional Master References:
-- [Decision-Log.md](file:///d:/Projects/Finzone/Implementation-Plans/Decision-Log.md) — Comprehensive Architecture Decision Log (ADR-001 through ADR-019+) and Open Decisions Approval Register.
+- [Decision-Log.md](file:///d:/Projects/Finzone/Implementation-Plans/Decision-Log.md) — Comprehensive Architecture Decision Log (ADR-001 through ADR-023) and Open Decisions Approval Register (DEC-01 through DEC-23).
 - [README.md](file:///d:/Projects/Finzone/README.md) — Master Project Instructions & Implementation Roadmap.
 
 ---
@@ -84,13 +111,19 @@ graph TD
     P08 --> P09["Phase 09: AI Integration Infrastructure"]
     P09 --> P10["Phase 10: AI Features Integration & Consumption"]
     P10 --> P11["Phase 11: SaaS Platform Administration"]
-    P11 --> P12["Phase 12: Production Readiness & Certification"]
+    P11 --> P12["Phase 12: Cloud Production Readiness & Certification"]
+    
+    P12 --> P13["Phase 13: Windows Desktop Foundation (WPF + WebView2)"]
+    P13 --> P14["Phase 14: Offline POS Engine (SQLite + Local Sales)"]
+    P14 --> P15["Phase 15: Cloud Synchronization Engine (Idempotency)"]
+    P15 --> P16["Phase 16: Desktop Distribution & Final Certification Gate"]
 ```
 
 ### Strict Governance Rules:
 - **Sequential Execution:** No phase may begin implementation before the preceding phase is completed, tested, evidenced, and explicitly approved.
 - **Evidence-Based Completion:** No test may be reported as passing without actual execution logs and verifiable results.
 - **Database Boundary:** Phases 00, 01, and 02 are strictly prohibited from generating EF Core migrations or executing database schema alterations. Phase 03 is the first authorized migration phase.
+- **Client Separation of Concerns:** SQLite is strictly a client-side offline storage engine for Windows Desktop terminals (Phases 14–16); Microsoft SQL Server remains the sole authoritative central database for Finzone Cloud.
 
 ---
 

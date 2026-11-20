@@ -41,7 +41,7 @@ The platform's verification landscape comprises six automated test layers:
 
 ---
 
-## 3. Scope & The Six Certification Pillars
+## 3. Scope & The Expanded Certification Pillars
 
 ```mermaid
 graph TD
@@ -50,14 +50,16 @@ graph TD
     P3["Pillar 3: Performance & 100 Concurrent Cashiers Benchmark"]
     P4["Pillar 4: Backup, Disaster Recovery & Restore Drills"]
     P5["Pillar 5: Production Infrastructure & Secrets Hardening"]
-    P6["Pillar 6: Final Production Certification Sign-Off"]
+    P6["Pillar 6: Desktop Offline, Sync Durability & Device Security Certification"]
+    P7["Pillar 7: Final Commercial Production Certification Sign-Off"]
 
     P1 --> Gate["Release Certification Gate"]
     P2 --> Gate
     P3 --> Gate
     P4 --> Gate
     P5 --> Gate
-    Gate --> P6
+    P6 --> Gate
+    Gate --> P7
 ```
 
 ### 3.1 Pillar 1: Automated Regression Testing
@@ -92,8 +94,20 @@ graph TD
 - Web Application Firewall (WAF) and SSL/TLS 1.3 configuration.
 - Health check endpoints (`/health`, `/health/ready`, `/health/live`) connected to container orchestration probes.
 
-### 3.6 Pillar 6: Final Release Certification
-- Synthesis of evidence into official Production Readiness Report.
+### 3.6 Pillar 6: Desktop Offline, Sync Durability & Device Security Certification
+- **Cloud Sync API Idempotency Verification:**
+  - Simulate network disconnection immediately after cloud transaction commit (server committed, client disconnected before HTTP 200 response).
+  - Assert that client retry with the same `OperationId` returns the original invoice without creating duplicate records or deducting stock twice.
+- **Multi-Device Concurrency & Reconnect Drill:**
+  - 5 offline Desktop terminals execute concurrent sales for the same product stock over a 4-hour offline simulation.
+  - Reconnect simultaneously; verify all operations synchronize in arrival sequence, cumulating negative inventory according to ADR-009 with zero deadlocks.
+- **Device Security & Revocation:**
+  - Register Desktop terminal (`DeviceId`); revoke via Platform Admin; verify subsequent sync or authentication attempt receives immediate `401/403 Device Revoked` and locks local terminal.
+- **Local Transaction Crash Durability:**
+  - Force-terminate Windows process during local SQLite transaction commit; verify SQLite WAL recovery cleanly recovers uncorrupted state and resumes pending sync upon restart.
+
+### 3.7 Pillar 7: Final Release Certification
+- Synthesis of all test evidence into official Production Readiness Report.
 
 ---
 
@@ -120,6 +134,8 @@ graph TD
 | **S-05** | Entitlement Bypass | Direct API call to `/api/ai/invoices/scan` on Starter | HTTP 403 Feature Not Entitled | Mandatory |
 | **S-06** | File Inclusion / Malware | Uploading executable disguised as `.pdf` | Magic byte check rejects payload | Mandatory |
 | **S-07** | Privilege Escalation | TenantOwner calling `/api/platform/tenants` | HTTP 403 Forbidden | Mandatory |
+| **S-08** | Unauthorized Device Sync | Sending sync request with unapproved or revoked DeviceId | HTTP 401/403 Device Not Authorized | Mandatory |
+| **S-09** | Sync Replay Attack | Replaying previously processed sync batch with different payload | HTTP 409 Conflict / Idempotency mismatch | Mandatory |
 
 ---
 
@@ -179,7 +195,8 @@ A **GO** decision for commercial launch requires meeting all of the following co
 3. **Performance Verified:** 100 concurrent cashiers sustained with zero deadlocks and p95 latency < 200ms.
 4. **Mandatory POS Rules Certified:** 100% preservation of all 10 approved POS business rules verified.
 5. **Backup Restoration Certified:** Point-in-time recovery demonstrated with 100% data consistency.
-6. **Executive Sign-off:** Production Readiness Certificate signed by Solutions Architect, Lead Security Engineer, and Platform Owner.
+6. **Cloud Sync Idempotency Verified:** Zero duplicate invoices or duplicate inventory deductions during simulated network failures.
+7. **Executive Sign-off:** Production Readiness Certificate signed by Solutions Architect, Lead Security Engineer, and Platform Owner.
 
 ---
 

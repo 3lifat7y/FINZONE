@@ -216,6 +216,20 @@ foreach (var cartItem in request.Items)
 - **Dynamic Extension Injection:**
   - When active store has `product.variants` capability enabled, clicking a product with variants opens the `VariantSelectorModalComponent` rather than immediately adding to cart.
 
+### 7.2 Desktop Host & Offline Compatibility Architecture
+To guarantee that the exact same Angular POS frontend is 100% reusable within the Windows Desktop application (WPF + WebView2 in Phase 13) without creating a separate POS codebase:
+1. **Transport Abstraction in `PosService`:**
+   - The Angular `PosService` (`Frontend/src/app/core/services/pos.service.ts`) communicates via standard HTTP REST endpoints (`/api/pos/drafts`, `/api/pos/complete-sale`, `/api/barcodes/lookup`).
+   - In Cloud Web mode, requests resolve to the central cloud API (`https://api.finzone.com`).
+   - In Desktop mode, WebView2 routes these identical requests to the local .NET 10 runtime (`http://127.0.0.1:<LocalPort>`) or virtual host bridge, keeping frontend TypeScript logic 100% identical.
+2. **Offline-Safe POS State Machine:**
+   - The cashier register state machine (cart items, active draft, fast barcode entry, split tender calculations) remains purely client-side in Angular signals and component state.
+   - Offline status and sync indicators (designed in Phase 13/14) bind directly to application shell state without altering cashier checkout workflows.
+3. **Receipt and Peripheral Abstraction:**
+   - `ThermalPrinterService` and `PrintManagerService` maintain standard ESC/POS 80mm layout generation (strictly the 9 approved fields). In Desktop mode, print payloads can be handled either via WebView2 printing or intercepted by the local .NET runtime for direct raw Windows spooler printing.
+4. **Preservation of 10 Mandatory POS Rules in Both Online and Offline Contexts:**
+   - Every rule (negative stock sales, draft non-deduction, historical cost freezing, code 128 sequences, customer balance decoupling) must be enforced identically by the local offline engine as on the central cloud backend. Zero divergence is tolerated.
+
 ---
 
 ## 8. Industry Impact & Prioritized Groups

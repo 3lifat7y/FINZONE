@@ -2,7 +2,7 @@
 
 ## Master Project Instructions & Implementation Roadmap
 
-**Scope:** Phase 01 -- Phase 12\
+**Scope:** Phase 01 -- Phase 16\
 **Document Type:** Architecture, Planning, and Implementation
 Instructions\
 **Execution Status:** Planning and documentation only; implementation
@@ -19,6 +19,10 @@ Multi-Tenant POS SaaS Platform.
 It preserves the project requirements, architectural decisions, industry
 catalog, POS business rules, phase scope, governance rules, and current
 project status from the supplied master instructions.
+
+Finzone supports two official client experiences sharing a single unified POS frontend:
+1. **Web Application:** The existing Angular 19 application running in modern web browsers, connecting directly to the central Finzone Cloud API (.NET 10 + SQL Server) for stores with stable internet.
+2. **Windows Desktop Application:** A downloadable Windows desktop application (WPF + Microsoft Edge WebView2 + embedded local .NET 10 runtime + SQLite) delivering full offline checkout resilience, local product image caching, local ESC/POS thermal printing, and background idempotent synchronization (`OperationId`) when connectivity returns.
 
 > **Important:** This document authorizes planning and documentation
 > only. It does not authorize source-code changes, database migrations,
@@ -40,13 +44,17 @@ project status from the supplied master instructions.
 -   Phase 10 --- AI Features Integration and Consumption
 -   Phase 11 --- Platform Administration
 -   Phase 12 --- Production Readiness and Certification
+-   Phase 13 --- Windows Desktop Foundation
+-   Phase 14 --- Offline POS Engine
+-   Phase 15 --- Cloud Synchronization Engine
+-   Phase 16 --- Desktop Distribution and Certification
 
 ------------------------------------------------------------------------
 
 ## Master Instructions
 
 MASTER PROJECT INSTRUCTIONS MULTI-TENANT POS SAAS PLATFORM UPDATED
-ARCHITECTURE & IMPLEMENTATION ROADMAP PHASE 01 -- PHASE 12
+ARCHITECTURE & IMPLEMENTATION ROADMAP PHASE 01 -- PHASE 16
 
 ## SECTION 1 --- ROLE AND PRIMARY RESPONSIBILITY
 
@@ -115,15 +123,21 @@ branding, or fixed data of the original customer.
 
 ## SECTION 3 --- TECHNOLOGY STACK
 
-Backend: - .NET 10. - ASP.NET Core Web API. - Entity Framework Core. -
+Cloud Backend: - .NET 10. - ASP.NET Core Web API. - Entity Framework Core. -
 Modular Monolith Architecture.
 
-Frontend: - Angular 19. - TypeScript. - Standalone Components. -
+Web Frontend: - Angular 19. - TypeScript. - Standalone Components. -
 Existing frontend architecture and components must be audited and
 preserved wherever possible.
 
-Database: - Microsoft SQL Server. - Shared Database. - Shared Schema. -
+Desktop Host: - Windows Presentation Foundation (WPF) + Microsoft Edge WebView2.
+Desktop UI: - Existing Angular 19 POS UI (embedded via WebView2, zero code duplication).
+Local Runtime: - .NET 10 (Embedded in-process Kestrel runtime on loopback IP 127.0.0.1).
+Local Database: - SQLite (Client-side offline relational storage with WAL mode).
+Cloud Database: - Microsoft SQL Server. - Shared Database. - Shared Schema. -
 TenantId-based isolation.
+Synchronization: - Desktop Background Sync Worker + Cloud Idempotency Engine (`TenantProcessedOperations` via `OperationId` GUIDs).
+Installer: - Windows Installer / EXE Setup (Velopack / Inno Setup with silent WebView2 bootstrapper).
 
 AI Service: - External AI Service (Independently developed, hosted,
 and maintained by an external provider). - Finzone Integration: .NET 10
@@ -133,7 +147,7 @@ develop, host, or execute AI/ML models internally.
 
 Testing: - Unit Tests. - Integration Tests. - SQL Server-specific
 Tests. - Architecture Tests. - Security Tests. - Angular Tests. -
-Playwright E2E Tests.
+Playwright E2E Tests. - Desktop Offline Durability & Sync Tests.
 
 Do not upgrade or replace the approved technology stack without
 documenting a technical justification and obtaining approval.
@@ -281,6 +295,33 @@ logic.
 No phase may begin implementation before: - The previous phase is
 completed. - Required tests are executed. - Evidence is provided. - The
 completion report is reviewed. - Explicit approval is granted.
+
+13. HYBRID WEB + WINDOWS DESKTOP ARCHITECTURE
+
+Finzone officially supports two client experiences sharing a single POS frontend:
+- Web Application: Runs in modern web browsers, connected to the central Finzone Cloud API (.NET 10 + SQL Server).
+- Windows Desktop Application: Downloadable/installable Windows application (WPF host + Microsoft Edge WebView2) packaging the exact same Angular POS frontend code and visual experience, backed by a local .NET 10 runtime/service and local SQLite database.
+- Single POS Codebase Invariant: Zero duplication of POS business rules or UI pages.
+
+14. LOCAL SQLITE PERSISTENCE & CLIENT TRANSACTION DURABILITY
+
+- SQLite is strictly a client-side offline storage engine for Windows Desktop terminals and does NOT replace SQL Server as the central cloud database.
+- Enabled with Write-Ahead Logging (`PRAGMA journal_mode=WAL;`), foreign keys (`PRAGMA foreign_keys=ON;`), and full synchronous durability to guarantee that locally completed sales survive unexpected power loss, Windows reboots, or crashes.
+- Stores only data required for authorized offline workflows (`LocalProducts`, `LocalSales`, `SyncQueue`, etc.).
+
+15. DURABLE SYNCQUEUE & IDEMPOTENT CLOUD SYNCHRONIZATION
+
+- Every offline business operation is assigned a globally unique `OperationId` (UUID v4) at creation time and enqueued into a durable local `SyncQueue` table.
+- A Background Synchronization Worker dispatches queued operations in strict chronological order upon internet restoration.
+- The Finzone Cloud API enforces strict idempotency via a `TenantProcessedOperations` table backed by a unique constraint on `(TenantId, OperationId)`.
+- If a network interruption occurs after the Cloud commits a transaction but before the Desktop receives the HTTP response, retries return the previously committed result without creating duplicate sales invoices or duplicate inventory deductions.
+
+16. DEVICE REGISTRATION & WINDOWS DPAPI SECURITY
+
+- Desktop terminals must complete an initial online registration handshake via Phone + Password authentication, receiving a persistent `DeviceId` (GUID) and a cryptographically signed Device Access Token.
+- Cloud maintains a `TenantDevices` registry tracking authorized terminals and revocation status.
+- All local sensitive tokens and cached credentials on Windows are protected using the Windows Data Protection API (DPAPI).
+- Cashier quick-unlock via the mandatory individual PIN operates offline against salted, DPAPI-protected local verification artifacts without bypassing lockout rules (5 attempts trigger 15-minute lockout).
 
 ## SECTION 5 --- HYBRID POS ARCHITECTURE
 
@@ -2901,6 +2942,79 @@ FINAL ACCEPTANCE CRITERIA:
 -   All released Industry Workflows are certified.
 -   Subscription and Entitlement enforcement is verified.
 -   Final Production Release is explicitly approved.
+
+## PHASE 13 --- WINDOWS DESKTOP FOUNDATION
+
+OBJECTIVE:
+
+Establish the native Windows Desktop host architecture for Finzone, enabling physical retail terminals to execute the existing Angular 19 POS cashier application within an isolated, high-performance desktop shell.
+
+SCOPE:
+
+-   WPF Desktop Host (`PosSystem.DesktopHost.exe`) targeting .NET 10.
+-   Microsoft Edge WebView2 integration hosting the existing Angular 19 POS UI.
+-   Embedded in-process ASP.NET Core Kestrel runtime listening on loopback IP `127.0.0.1`.
+-   Single-instance application mutex and cashier kiosk window controls.
+-   Device Registration Protocol: `POST /api/devices/register` allocating a unique `DeviceId` (GUID) bound to tenant and hardware.
+-   Windows DPAPI Cryptographic Vault (`System.Security.Cryptography.ProtectedData`) securing local device tokens and cached credentials in `%LocalAppData%\Finzone\security\`.
+-   Native OS Network Status Monitor detecting network transitions instantly.
+
+## PHASE 14 --- OFFLINE POS ENGINE
+
+OBJECTIVE:
+
+Implement the local offline processing engine for Finzone Desktop, empowering retail cashiers to conduct uninterrupted, high-speed sales operations during internet outages using an embedded SQLite database.
+
+SCOPE:
+
+-   SQLite relational database deployment (`finzone_offline.db`) configured with Write-Ahead Logging (`WAL`) mode.
+-   14-table local schema: `LocalProducts`, `LocalProductVariants`, `LocalCategories`, `LocalProductImages`, `LocalInventorySnapshots`, `LocalCustomers`, `LocalSales`, `LocalSaleItems`, `LocalPayments`, `SyncQueue`, `SyncConflicts`, `DeviceInfo`, `LocalSettings`, `SyncMetadata`.
+-   Full product catalog initial download and incremental delta synchronization.
+-   Local product image caching in `%LocalAppData%\Finzone\cache\images\`.
+-   Sub-50ms offline product search by name, category, and barcode.
+-   Offline sales transactions adhering strictly to approved business rules:
+    -   Negative stock allowed (ADR-009).
+    -   Draft sales do not deduct inventory (Rule 1).
+    -   Historical purchase cost frozen at moment of sale (ADR-012).
+    -   Collision-resistant local invoice numbering (`OFF-{DeviceId}-{Sequence}`).
+-   Local inventory projections updating stock counts locally.
+-   Local 80mm ESC/POS continuous thermal printing rendering strictly the 9 approved receipt fields without browser print dialogs.
+
+## PHASE 15 --- CLOUD SYNCHRONIZATION ENGINE
+
+OBJECTIVE:
+
+Implement the bi-directional, resilient cloud synchronization engine connecting Finzone Desktop terminals with the central Finzone Cloud SaaS platform with exact-once transaction guarantees.
+
+SCOPE:
+
+-   Durable client-side `SyncQueue` persisting operations in SQLite until acknowledged by Cloud.
+-   Background Synchronization Worker with exponential backoff and jitter.
+-   Cloud Idempotency Architecture: `TenantProcessedOperations` table on SQL Server with UNIQUE constraint on `(TenantId, OperationId)`.
+-   Cloud Batch Synchronization API: `POST /api/sync/operations/batch`.
+-   Incremental Catalog Delta API: `GET /api/sync/catalog/delta`.
+-   Multi-Device Synchronization & Inventory Reconciliation: Multiple terminals operating offline accumulate stock deductions sequentially per ADR-009.
+-   Comprehensive Conflict Management Engine handling price divergence, deactivated products, expired subscriptions, and network timeouts without ever silently dropping a completed sale.
+
+## PHASE 16 --- DESKTOP DISTRIBUTION AND CERTIFICATION
+
+OBJECTIVE:
+
+Package, automate, and certify the production Windows Desktop distribution for commercial release across retail stores.
+
+SCOPE:
+
+-   Production Windows Setup Installer (`Finzone-POS-Setup-x64.exe`) with silent WebView2 bootstrapper.
+-   Non-disruptive background auto-update pipeline (Velopack / Squirrel) applying updates on restart.
+-   Cloud Device Administration & Monitoring Portal in Store Settings and Platform Admin.
+-   Remote device revocation and audit telemetry.
+-   Five-Pillar Desktop Certification Battery:
+    -   Pillar 1: Offline Functional Verification (Catalog, Cart, Payments, Receipts).
+    -   Pillar 2: Reliability & Crash Recovery (Windows reboot, process kill, network drops).
+    -   Pillar 3: Synchronization & Multi-Device Concurrency (Exact-once idempotency, concurrent sales).
+    -   Pillar 4: Security & Device Penetration (Device revocation, DPAPI extraction, PIN lockout).
+    -   Pillar 5: High-Volume Performance (50,000 products, 1,000 queued sales, disk benchmarks).
+-   Issuance of Desktop Production Readiness Certificate.
 
 ## SECTION 11 --- IMPLEMENTATION PLAN REQUIREMENTS
 
