@@ -1,0 +1,414 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
+import { UsersService } from '../../core/services/users.service';
+import { ToastService } from '../../core/services/toast.service';
+import { SectionMetadataDto } from '../../core/models/users.models';
+
+@Component({
+  selector: 'app-user-create',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  template: `
+    <div class="max-w-4xl mx-auto space-y-6 pb-12" dir="rtl">
+      <!-- Breadcrumb Navigation Bar -->
+      <nav class="flex items-center gap-2 text-xs text-[#B9AFC2] select-none" aria-label="مسار التنقل">
+        <a routerLink="/dashboard" class="hover:text-[#F2BE45] transition-colors">الرئيسية</a>
+        <span>/</span>
+        <a routerLink="/settings" class="hover:text-[#F2BE45] transition-colors">إعدادات النظام</a>
+        <span>/</span>
+        <a routerLink="/settings/users" class="hover:text-[#F2BE45] transition-colors">إدارة المستخدمين</a>
+        <span>/</span>
+        <span class="text-[#F2BE45] font-semibold">إضافة مستخدم جديد</span>
+      </nav>
+
+      <!-- Page Header Card -->
+      <div class="flex flex-wrap items-center justify-between gap-4 p-6 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-[#F2BE45]/15 border border-[#F2BE45]/30 flex items-center justify-center text-[#F2BE45]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold text-[#F4EFF8] font-sans">
+              إضافة مستخدم جديد للنظام
+            </h1>
+            <p class="text-xs text-[#B9AFC2] mt-1">
+              إنشاء حساب مشغل جديد وتحديد بيانات الدخول وتعيين صلاحيات الأقسام المسموح بها
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="onCancel()"
+          class="px-4 py-2 rounded-xl border border-[#453157] hover:bg-white/5 text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-all flex items-center gap-2"
+        >
+          <svg class="w-4 h-4 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span>العودة لقائمة المستخدمين</span>
+        </button>
+      </div>
+
+      <!-- Main Form Container -->
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6">
+        <!-- Error Alert -->
+        @if (errorMessage()) {
+          <div class="p-4 rounded-xl bg-[#EF4444]/15 border border-[#EF4444] text-xs text-[#EF4444] flex items-center gap-2.5">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span class="font-medium">{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <!-- Section 1: Basic Information -->
+        <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-[#453157]/60">
+            <span class="w-2 h-2 rounded-full bg-[#F2BE45]"></span>
+            <h2 class="text-sm font-bold text-[#F4EFF8]">البيانات الشخصية وبيانات تسجيل الدخول</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Full Name -->
+            <div>
+              <label class="block text-xs font-semibold text-[#F2BE45] mb-1.5 text-right">
+                اسم المستخدم بالكامل <span class="text-[#EF4444]">*</span>
+              </label>
+              <input
+                type="text"
+                formControlName="fullName"
+                placeholder="مثال: أحمد محمود (كاشير الفرع)"
+                class="w-full px-4 py-2.5 bg-[#120B1A] border border-[#453157] rounded-xl text-[#F4EFF8] text-sm focus:outline-none focus:border-[#F2BE45] transition-colors placeholder-[#6E5D7E]"
+              />
+              @if (form.get('fullName')?.touched && form.get('fullName')?.invalid) {
+                <p class="text-[11px] text-[#EF4444] mt-1 font-medium">الاسم مطلوب (حرفين على الأقل وبحد أقصى 100 حرف).</p>
+              }
+            </div>
+
+            <!-- Phone Number -->
+            <div>
+              <label class="block text-xs font-semibold text-[#F2BE45] mb-1.5 text-right">
+                رقم الهاتف المحمول (اسم تسجيل الدخول) <span class="text-[#EF4444]">*</span>
+              </label>
+              <input
+                type="tel"
+                formControlName="phoneNumber"
+                dir="ltr"
+                placeholder="01001234567"
+                class="w-full px-4 py-2.5 bg-[#120B1A] border border-[#453157] rounded-xl text-[#F4EFF8] font-mono text-left text-sm focus:outline-none focus:border-[#F2BE45] transition-colors placeholder-[#6E5D7E]"
+              />
+              @if (form.get('phoneNumber')?.touched && form.get('phoneNumber')?.invalid) {
+                <p class="text-[11px] text-[#EF4444] mt-1 font-medium">يرجى إدخال رقم محمول مصري صحيح (11 رقماً يبدأ بـ 01).</p>
+              } @else {
+                <p class="text-[10px] text-[#B9AFC2] mt-1">يُستخدم هذا الرقم لتسجيل الدخول إلى النظام ويجب أن يكون فريداً.</p>
+              }
+            </div>
+
+            <!-- Initial Password -->
+            <div>
+              <label class="block text-xs font-semibold text-[#F2BE45] mb-1.5 text-right">
+                كلمة المرور الأولية <span class="text-[#EF4444]">*</span>
+              </label>
+              <div class="relative">
+                <input
+                  [type]="showPassword() ? 'text' : 'password'"
+                  formControlName="password"
+                  dir="ltr"
+                  placeholder="••••••••"
+                  class="w-full px-4 py-2.5 pl-10 bg-[#120B1A] border border-[#453157] rounded-xl text-[#F4EFF8] font-mono text-left text-sm focus:outline-none focus:border-[#F2BE45] transition-colors placeholder-[#6E5D7E]"
+                />
+                <button
+                  type="button"
+                  (click)="showPassword.set(!showPassword())"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] transition-colors"
+                  [title]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    @if (showPassword()) {
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                    } @else {
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    }
+                  </svg>
+                </button>
+              </div>
+              @if (form.get('password')?.touched && form.get('password')?.invalid) {
+                <p class="text-[11px] text-[#EF4444] mt-1 font-medium">كلمة المرور مطلوبة ويجب ألا تقل عن 8 أحرف.</p>
+              }
+            </div>
+
+            <!-- Role Selector -->
+            <div>
+              <label class="block text-xs font-semibold text-[#F2BE45] mb-1.5 text-right">
+                دور المستخدم
+              </label>
+              <select
+                formControlName="role"
+                class="w-full px-4 py-2.5 bg-[#120B1A] border border-[#453157] rounded-xl text-[#F4EFF8] text-sm focus:outline-none focus:border-[#F2BE45] transition-colors"
+              >
+                <option value="User">مشغل / كاشير (تحديد صلاحيات الأقسام أدناه)</option>
+                <option value="Admin">مشرف عام (وصول كامل وتلقائي لكافة أقسام النظام)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Permissions / Sections Selection -->
+        <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#453157]/60">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#F2BE45]"></span>
+              <div>
+                <h2 class="text-sm font-bold text-[#F4EFF8]">صلاحيات الأقسام المسموح بها في القائمة الجانبية</h2>
+                <p class="text-xs text-[#B9AFC2] mt-0.5">
+                  تحديد القسم يمنح كامل الإمكانيات والعمليات بداخله. اختر الأقسام التي يحق لهذا المستخدم الوصول إليها.
+                </p>
+              </div>
+            </div>
+
+            @if (form.get('role')?.value !== 'Admin') {
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  (click)="selectAllSections()"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#F2BE45] bg-[#F2BE45]/10 hover:bg-[#F2BE45]/20 border border-[#F2BE45]/30 transition-colors"
+                >
+                  تحديد الكل
+                </button>
+                <button
+                  type="button"
+                  (click)="deselectAllSections()"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#B9AFC2] bg-white/5 hover:bg-white/10 border border-[#453157] transition-colors"
+                >
+                  إلغاء التحديد
+                </button>
+              </div>
+            }
+          </div>
+
+          <!-- Admin Notice Banner -->
+          @if (form.get('role')?.value === 'Admin') {
+            <div class="p-4 rounded-xl bg-[#D99B32]/15 border border-[#D99B32]/40 text-xs text-[#F2BE45] flex items-center gap-3">
+              <span class="text-xl">⭐</span>
+              <div>
+                <p class="font-bold">دور المشرف العام (Admin)</p>
+                <p class="text-[#B9AFC2] mt-0.5">حسابات المشرف العام تمتلك وصولاً كاملاً وتلقائياً لكافة أقسام النظام والوظائف الإدارية.</p>
+              </div>
+            </div>
+          } @else {
+            <!-- Sections Checkbox Grid -->
+            @if (isLoadingSections()) {
+              <div class="p-8 text-center text-[#B9AFC2] flex flex-col items-center justify-center gap-2">
+                <div class="w-6 h-6 border-2 border-[#F2BE45] border-t-transparent rounded-full animate-spin"></div>
+                <p class="text-xs">جاري تحميل أقسام النظام المتاحة...</p>
+              </div>
+            } @else {
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                @for (sec of sections(); track sec.key) {
+                  <label
+                    [for]="'section-checkbox-' + sec.key"
+                    [ngClass]="isSectionSelected(sec.key)
+                      ? 'border-[#F2BE45] bg-[#F2BE45]/15 ring-1 ring-[#F2BE45]/40 shadow-md'
+                      : 'border-[#453157] bg-[#120B1A] hover:border-[#F2BE45]/40'"
+                    class="p-4 rounded-xl border cursor-pointer transition-all flex items-start gap-3.5 select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      [id]="'section-checkbox-' + sec.key"
+                      [name]="'section_' + sec.key"
+                      [checked]="isSectionSelected(sec.key)"
+                      (change)="toggleSection(sec.key)"
+                      class="w-5 h-5 mt-0.5 accent-[#F2BE45] rounded cursor-pointer shrink-0"
+                    />
+                    <div class="flex-1">
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-[#F4EFF8]">{{ sec.title }}</span>
+                        @if (isSectionSelected(sec.key)) {
+                          <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-bold flex items-center gap-1">
+                            <span>✓</span>
+                            <span>مُفعل</span>
+                          </span>
+                        }
+                      </div>
+                      <p class="text-xs text-[#B9AFC2] mt-1 leading-relaxed">{{ sec.description }}</p>
+                    </div>
+                  </label>
+                }
+              </div>
+
+              <!-- Selected Count Pill -->
+              <div class="pt-2 flex items-center justify-between text-xs text-[#B9AFC2]">
+                <span>تم تحديد {{ selectedSections().length }} من أصل {{ sections().length }} قسم</span>
+                @if (selectedSections().length === 0) {
+                  <span class="text-[#EF4444] font-medium">⚠️ تنبيه: لم يتم اختيار أي قسم، لن تظهر أي عناصر في القائمة الجانبية للمستخدم.</span>
+                }
+              </div>
+            }
+          }
+        </div>
+
+        <!-- Form Actions Bar -->
+        <div class="flex items-center justify-end gap-3 p-4 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
+          <button
+            type="button"
+            (click)="onCancel()"
+            [disabled]="isSubmitting()"
+            class="px-5 py-2.5 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            إلغاء والعودة
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="form.invalid || isSubmitting()"
+            class="px-6 py-2.5 rounded-xl text-xs font-bold text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-[#F2BE45]/20 flex items-center gap-2 cursor-pointer active:scale-95"
+          >
+            @if (isSubmitting()) {
+              <div class="w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></div>
+              <span>جاري الحفظ والإنشاء...</span>
+            } @else {
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>إنشاء وحفظ المستخدم</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  `
+})
+export class UserCreateComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
+  private readonly usersService = inject(UsersService);
+  private readonly toast = inject(ToastService);
+
+  readonly isSubmitting = signal<boolean>(false);
+  readonly isLoadingSections = signal<boolean>(false);
+  readonly errorMessage = signal<string>('');
+  readonly showPassword = signal<boolean>(false);
+  readonly selectedSections = signal<string[]>(['Sales']);
+  readonly sections = signal<SectionMetadataDto[]>([]);
+
+  form!: FormGroup;
+
+  ngOnInit(): void {
+    this.initForm();
+    this.loadSections();
+  }
+
+  private initForm(): void {
+    this.form = this.fb.group({
+      fullName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+      phoneNumber: ['', [Validators.required, Validators.pattern(/^(?:\+?20|0020)?0?1[0125][0-9]{8}$/)]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
+      role: ['User', [Validators.required]]
+    });
+  }
+
+  private loadSections(): void {
+    this.isLoadingSections.set(true);
+    this.usersService.getSections().subscribe({
+      next: (data) => {
+        if (data && data.length > 0) {
+          this.sections.set(data);
+        } else {
+          this.sections.set(this.getDefaultSections());
+        }
+        this.isLoadingSections.set(false);
+      },
+      error: () => {
+        // Graceful fallback to default system sections
+        this.sections.set(this.getDefaultSections());
+        this.isLoadingSections.set(false);
+      }
+    });
+  }
+
+  private getDefaultSections(): SectionMetadataDto[] {
+    return [
+      { key: 'Dashboard', title: 'لوحة التحكم', description: 'مؤشرات الأداء اليومية، حجم المبيعات، ومخططات التدفق المالي.' },
+      { key: 'Sales', title: 'المبيعات ونقاط البيع', description: 'نقطة البيع (الكاشير)، سجل المبيعات، فواتير الأجل، والمرتجعات.' },
+      { key: 'Products', title: 'دليل المنتجات والباركود', description: 'قائمة المنتجات والأسعار، توليد وطباعة الباركود، وبطاقات الأصناف.' },
+      { key: 'Inventory', title: 'مراقبة المخزون والتنبيهات', description: 'تتبع كميات المخزون، تنبيهات النواقص، وجرد المستودع.' },
+      { key: 'Purchases', title: 'المشتريات والتوريد', description: 'أوامر التوريد، فواتير الشراء، ومتابعة التوريدات للمستودع.' },
+      { key: 'Suppliers', title: 'سجل الموردين', description: 'دليل الموردين المعتمدين، بيانات الاتصال، والعناوين.' },
+      { key: 'Categories', title: 'التصنيفات والماركات', description: 'هيكلة أصناف العطور ومستحضرات التجميل والماركات.' },
+      { key: 'Customers', title: 'سجل العملاء والأرصدة', description: 'بيانات العملاء، متابعة المديونيات، وسجل الحركات المالية.' },
+      { key: 'Settings', title: 'إعدادات النظام', description: 'تكوينات النظام العامة، إدارة المستخدمين، وتغيير رمز PIN.' }
+    ];
+  }
+
+  isSectionSelected(key: string): boolean {
+    return this.selectedSections().includes(key);
+  }
+
+  toggleSection(key: string): void {
+    if (this.form.get('role')?.value === 'Admin') return;
+    const current = this.selectedSections();
+    if (current.includes(key)) {
+      this.selectedSections.set(current.filter(k => k !== key));
+    } else {
+      this.selectedSections.set([...current, key]);
+    }
+  }
+
+  selectAllSections(): void {
+    this.selectedSections.set(this.sections().map(s => s.key));
+  }
+
+  deselectAllSections(): void {
+    this.selectedSections.set([]);
+  }
+
+  onCancel(): void {
+    if (this.form.dirty) {
+      const confirmLeave = confirm('هل أنت متأكد من إلغاء العملية؟ سيتم فقد أي بيانات قمت بإدخالها.');
+      if (!confirmLeave) return;
+    }
+    this.router.navigate(['/settings/users']);
+  }
+
+  onSubmit(): void {
+    if (this.form.invalid || this.isSubmitting()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    this.errorMessage.set('');
+
+    const val = this.form.value;
+    const role = val.role;
+    // If role is Admin, sections are granted universally
+    const assignedSections = role === 'Admin'
+      ? this.sections().map(s => s.key)
+      : this.selectedSections();
+
+    this.usersService.createUser({
+      fullName: val.fullName.trim(),
+      phoneNumber: val.phoneNumber.trim(),
+      password: val.password,
+      role: role,
+      assignedSections: assignedSections
+    }).subscribe({
+      next: () => {
+        this.isSubmitting.set(false);
+        this.toast.showSuccess('تم إنشاء حساب المستخدم بنجاح');
+        this.router.navigate(['/settings/users']);
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        const detail = err.error?.detail || err.error?.message || 'حدث خطأ أثناء إضافة المستخدم.';
+        this.errorMessage.set(detail);
+        this.toast.showError(detail);
+      }
+    });
+  }
+}

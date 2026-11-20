@@ -1,0 +1,201 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using PosSystem.Application.Common.Interfaces;
+using PosSystem.Domain.Constants;
+using PosSystem.Domain.Entities;
+
+namespace PosSystem.Infrastructure.Persistence;
+
+public class ApplicationDbContextInitializer
+{
+    private readonly ApplicationDbContext _context;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _environment;
+    private readonly ILogger<ApplicationDbContextInitializer> _logger;
+
+    public ApplicationDbContextInitializer(
+        ApplicationDbContext context,
+        IPasswordHasher passwordHasher,
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        ILogger<ApplicationDbContextInitializer> logger)
+    {
+        _context = context;
+        _passwordHasher = passwordHasher;
+        _configuration = configuration;
+        _environment = environment;
+        _logger = logger;
+    }
+
+    public async Task InitializeAsync()
+    {
+        try
+        {
+            if (_context.Database.IsSqlServer())
+            {
+                var shouldMigrate = _configuration.GetValue<bool?>(
+                    "Database:ApplyMigrationsOnStartup") ?? _environment.IsDevelopment();
+
+                if (shouldMigrate)
+                {
+                    _logger.LogInformation("Applying database migrations on startup...");
+                    await _context.Database.MigrateAsync();
+                    _logger.LogInformation("Database migrations applied successfully.");
+                }
+                else
+                {
+                    _logger.LogInformation(
+                        "Database migration on startup is skipped in {Environment}. Migrations should be executed via deployment pipeline.",
+                        _environment.EnvironmentName);
+                }
+            }
+            else
+            {
+                await _context.Database.EnsureCreatedAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred while initializing the database.");
+            throw;
+        }
+    }
+
+    public async Task SeedAsync()
+    {
+        try
+        {
+            await TrySeedAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred while seeding the database.");
+            throw;
+        }
+    }
+
+    private async Task TrySeedAsync()
+    {
+        bool hasChanges = false;
+
+        // 1. Provision Shared System PIN in SystemAuthSettings if empty (supports legacy PIN login fallback without requiring external PIN environment variables)
+        var adminPassword = _configuration["ADMIN_PASSWORD"];
+        if (string.IsNullOrWhiteSpace(adminPassword) && !_environment.IsProduction())
+        {
+            adminPassword = _environment.IsEnvironment("Testing") ? "Admin@123456" : "123456";
+        }
+
+        if (!await _context.SystemAuthSettings.IgnoreQueryFilters().AnyAsync())
+        {
+            var defaultPin = (!string.IsNullOrWhiteSpace(adminPassword) && System.Text.RegularExpressions.Regex.IsMatch(adminPassword.Trim(), "^[0-9]{6,8}$"))
+                ? adminPassword.Trim()
+                : "123456";
+
+            var authSetting = new SystemAuthSetting(_passwordHasher.HashPassword(defaultPin));
+            await _context.SystemAuthSettings.AddAsync(authSetting);
+            hasChanges = true;
+            _logger.LogInformation("Shared System PIN authentication table initialized.");
+        }
+
+        // 2. Provision Initial Admin Account using ADMIN_PHONE_NUMBER and ADMIN_PASSWORD
+        var rawAdminPhone = _configuration["ADMIN_PHONE_NUMBER"];
+        if (string.IsNullOrWhiteSpace(rawAdminPhone))
+        {
+            if (_environment.IsProduction())
+            {
+                _logger.LogCritical("Missing required 'ADMIN_PHONE_NUMBER' environment variable in Production.");
+                throw new InvalidOperationException("Missing required 'ADMIN_PHONE_NUMBER' environment variable in Production. Initial Admin provisioning cannot proceed.");
+            }
+            rawAdminPhone = "01004799796";
+        }
+        var initialAdminPhone = AppUser.NormalizePhoneNumber(rawAdminPhone);
+
+        var existingAdmin = await _context.AppUsers
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.PhoneNumber == initialAdminPhone || u.Role == Roles.Admin);
+
+        if (existingAdmin != null)
+        {
+            // Reconcile phone and full name if empty or missing
+            if (string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) || string.IsNullOrWhiteSpace(existingAdmin.FullName))
+            {
+                existingAdmin.UpdateProfile(
+                    string.IsNullOrWhiteSpace(existingAdmin.FullName) ? "المدير العام" : existingAdmin.FullName,
+                    string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) ? initialAdminPhone : existingAdmin.PhoneNumber);
+                hasChanges = true;
+                _logger.LogInformation("Administrator profile reconciled with phone {Phone}.", existingAdmin.PhoneNumber);
+            }
+
+            // Ensure Super Admin phone matches configured ADMIN_PHONE_NUMBER
+            if (!string.IsNullOrWhiteSpace(initialAdminPhone) && existingAdmin.PhoneNumber != initialAdminPhone)
+            {
+                existingAdmin.UpdateProfile(existingAdmin.FullName, initialAdminPhone);
+                hasChanges = true;
+                _logger.LogInformation("Administrator phone reconciled to configured ADMIN_PHONE_NUMBER {Phone}.", initialAdminPhone);
+            }
+
+            // Ensure the account is active
+            if (!existingAdmin.IsActive)
+            {
+                existingAdmin.Activate();
+                hasChanges = true;
+                _logger.LogInformation("Administrator account activated.");
+            }
+
+            // Ensure the role is Admin
+            if (existingAdmin.Role != Roles.Admin)
+            {
+                existingAdmin.SetRole(Roles.Admin);
+                hasChanges = true;
+                _logger.LogInformation("Administrator role verified.");
+            }
+
+            // Never overwrite an existing Admin password automatically on every application startup in Production.
+            // In Development (or if explicit reset flag is provided), sync password if not matching.
+            var resetPassword = _configuration.GetValue<bool?>("ADMIN_RESET_PASSWORD_ON_STARTUP") ?? false;
+            if ((resetPassword || _environment.IsDevelopment()) && !string.IsNullOrWhiteSpace(adminPassword) && !_passwordHasher.VerifyPassword(existingAdmin.PasswordHash, adminPassword.Trim()))
+            {
+                existingAdmin.SetPasswordHash(_passwordHasher.HashPassword(adminPassword.Trim()));
+                hasChanges = true;
+                _logger.LogInformation("Administrator password synchronized to configured password in development.");
+            }
+            else
+            {
+                _logger.LogInformation("Admin account verified. Password preserved.");
+            }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(adminPassword))
+            {
+                if (_environment.IsProduction())
+                {
+                    _logger.LogCritical("Missing required 'ADMIN_PASSWORD' environment variable during production startup with no existing Admin.");
+                    throw new InvalidOperationException("Missing required 'ADMIN_PASSWORD' environment variable in Production. Initial Admin provisioning cannot proceed.");
+                }
+
+                adminPassword = "123456";
+            }
+
+            var admin = new AppUser(
+                username: "admin_" + initialAdminPhone,
+                phoneNumber: initialAdminPhone,
+                fullName: "المدير العام",
+                passwordHash: _passwordHasher.HashPassword(adminPassword.Trim()),
+                role: Roles.Admin);
+            admin.Activate();
+
+            await _context.AppUsers.AddAsync(admin);
+            hasChanges = true;
+            _logger.LogInformation("Initial Admin Account ({Phone}) successfully provisioned.", initialAdminPhone);
+        }
+
+        if (hasChanges)
+        {
+            await _context.SaveChangesAsync();
+        }
+    }
+}

@@ -1,0 +1,65 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using PosSystem.Application.Common.Interfaces;
+using PosSystem.Domain.Constants;
+using PosSystem.Domain.Entities;
+using PosSystem.Domain.Exceptions;
+
+namespace PosSystem.Application.Features.Users.Commands.DeleteUser;
+
+public record DeleteUserCommand(int Id) : IRequest<Unit>;
+
+public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand, Unit>
+{
+    private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUserService;
+
+    public DeleteUserCommandHandler(IApplicationDbContext context, ICurrentUserService currentUserService)
+    {
+        _context = context;
+        _currentUserService = currentUserService;
+    }
+
+    public async Task<Unit> Handle(DeleteUserCommand request, CancellationToken cancellationToken)
+    {
+        // 1. Caller cannot delete their own account
+        if (_currentUserService.UserId.HasValue && _currentUserService.UserId.Value == request.Id)
+        {
+            throw new BusinessRuleValidationException(
+                "CANNOT_DELETE_SELF",
+                "لا يمكنك حذف حسابك الشخصي المسجل به حالياً.");
+        }
+
+        // 2. Target user must exist and not already be deleted
+        var user = await _context.AppUsers
+            .FirstOrDefaultAsync(u => u.Id == request.Id, cancellationToken);
+
+        if (user == null)
+        {
+            throw new EntityNotFoundException(nameof(AppUser), request.Id);
+        }
+
+        // 3. System cannot delete the last active Admin account
+        if (user.Role == Roles.Admin)
+        {
+            var otherActiveAdmins = await _context.AppUsers
+                .CountAsync(u => u.Id != request.Id && u.Role == Roles.Admin && u.IsActive && !u.IsDeleted, cancellationToken);
+
+            if (otherActiveAdmins == 0)
+            {
+                throw new BusinessRuleValidationException(
+                    "CANNOT_DELETE_LAST_ADMIN",
+                    "لا يمكن حذف المشرف العام الأخير النشط في النظام.");
+            }
+        }
+
+        // 4. Perform soft-delete and deactivate
+        user.IsDeleted = true;
+        user.Deactivate();
+        user.DeletedAtUtc = DateTime.UtcNow;
+        user.DeletedByUserId = _currentUserService.UserId;
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return Unit.Value;
+    }
+}

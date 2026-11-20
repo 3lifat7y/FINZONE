@@ -1,0 +1,1059 @@
+/* Global application styles entry point */
+@use "./tailwind";
+@use "./assets/styles/tokens.scss";
+@use "./assets/styles/animations.scss";
+
+/* Universal Arabic Typography Standard */
+:root {
+  --font-family-base: 'IBM Plex Sans Arabic', 'Tajawal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Fallback alias mapping any remaining 'Cairo' references to IBM Plex Sans Arabic */
+@font-face {
+  font-family: 'Cairo';
+  src: local('IBM Plex Sans Arabic'), local('Tajawal');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+html, body {
+  height: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  background-color: var(--app-background);
+  color: var(--text-primary);
+  font-family: var(--font-family-base);
+  overflow-x: hidden;
+  overflow-y: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+app-root {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+}
+
+body,
+button,
+input,
+optgroup,
+select,
+textarea,
+[dir="rtl"] {
+  font-family: var(--font-family-base);
+}
+
+h1, .page-title {
+  font-family: var(--font-family-base);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+h2, h3, h4 {
+  font-family: var(--font-family-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+table, th, td {
+  font-family: var(--font-family-base);
+}
+
+/* Instantaneous Theme Switching & High-Performance Interactive Properties */
+/* Removed slow 0.22s global color transitions to eliminate theme flickering and interaction lag */
+
+/* Custom scrollbars on desktop screens */
+@media (min-width: 1024px) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--surface-primary);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-default);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-gold);
+  }
+}
+
+/* Visually hide scrollbars on mobile & tablet while preserving fluid vertical & touch scrolling */
+@media (max-width: 1023px) {
+  * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}
+
+/* Explicit utility class to hide scrollbars on any element while preserving scroll functionality */
+.hide-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  &::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}
+
+/* Mobile smooth momentum scrolling utility */
+.touch-scroll {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: auto;
+}
+
+/* Mobile-first bottom scroll clearance ensuring action buttons and forms are never clipped */
+.safe-bottom {
+  padding-bottom: max(6rem, calc(4.5rem + env(safe-area-inset-bottom, 0px)));
+}
+
+@media (min-width: 640px) {
+  .safe-bottom {
+    padding-bottom: 2rem !important;
+  }
+}
+
+/* ========================================================================= */
+/* INVOICE CANCELLATION & STOCK REVERSAL ACTIONS (High Contrast Visibility)  */
+/* ========================================================================= */
+
+/* Cancel Invoice Action Button (Solid Red) */
+.btn-cancel-invoice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  font-weight: 700;
+  border-radius: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  background-color: var(--btn-danger-bg, #DC2626) !important;
+  border: 1px solid var(--btn-danger-hover, #B91C1C) !important;
+  color: var(--btn-danger-text, #FFFFFF) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+
+  svg {
+    color: #FFFFFF !important;
+    transition: color 0.15s ease-in-out;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--btn-danger-hover, #B91C1C) !important;
+    border-color: #991B1B !important;
+    color: #FFFFFF !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+  }
+
+  &:active:not(:disabled) {
+    background-color: #991B1B !important;
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    opacity: 0.50;
+    cursor: not-allowed;
+  }
+}
+
+/* Reverse Stock Action Button (Solid Orange) */
+.btn-reverse-stock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  font-weight: 700;
+  border-radius: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  background-color: var(--btn-warning-bg, #EA580C) !important;
+  border: 1px solid var(--btn-warning-hover, #C2410C) !important;
+  color: var(--btn-warning-text, #FFFFFF) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+
+  svg {
+    color: #FFFFFF !important;
+    transition: color 0.15s ease-in-out;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--btn-warning-hover, #C2410C) !important;
+    border-color: #9A3412 !important;
+    color: #FFFFFF !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+  }
+
+  &:active:not(:disabled) {
+    background-color: #9A3412 !important;
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    opacity: 0.50;
+    cursor: not-allowed;
+  }
+}
+
+/* ========================================================================= */
+/* COMPLETE LUXURY BRAND LIGHT MODE THEME OVERRIDES ([data-theme="light"])  */
+/* Preserves vibrant Younes Gold & Royal Plum Identity with High Contrast    */
+/* ========================================================================= */
+[data-theme="light"] {
+  /* ----------------------------------------------------------------------- */
+  /* 1. Surfaces & Backgrounds (Pearlescent Ivory & Soft Royal Plum System)   */
+  /* ----------------------------------------------------------------------- */
+  /* Main Canvas Background */
+  .bg-\[\#100B18\],
+  .bg-\[\#120B1A\] {
+    background-color: var(--app-background) !important; /* #F7F5FA */
+  }
+
+  /* Semi-transparent backdrops for modals, drawers, and mobile sidebar */
+  .bg-\[\#100B18\]\/80,
+  .bg-\[\#100B18\]\/90,
+  .bg-\[\#100B18\]\/50 {
+    background-color: rgba(28, 16, 40, 0.50) !important;
+  }
+
+  /* Primary Surfaces: Containers, Cards, Base Panels */
+  .bg-\[\#1C1426\],
+  .bg-\[\#171020\],
+  .bg-\[\#171020\]\/70,
+  .bg-\[\#171020\]\/80,
+  .bg-\[\#171020\]\/90,
+  .bg-\[\#1C1426\]\/95 {
+    background-color: var(--surface-primary) !important; /* #FFFFFF */
+  }
+
+  /* Secondary Surfaces: Table headers, Sub-panels, Filter bars */
+  .bg-\[\#30213D\],
+  .bg-\[\#281A38\],
+  .bg-\[\#1C1426\]\/50,
+  .bg-\[\#1C1426\]\/40,
+  .bg-\[\#1C1426\]\/60,
+  .bg-\[\#1C1426\]\/70 {
+    background-color: var(--surface-secondary) !important; /* #F1EBF7 */
+  }
+
+  /* Muted Surfaces & Table Row Hovers */
+  .bg-\[\#30213D\]\/15,
+  .bg-\[\#30213D\]\/30,
+  .bg-\[\#30213D\]\/40,
+  .bg-\[\#30213D\]\/50,
+  .bg-\[\#30213D\]\/60,
+  .bg-\[\#30213D\]\/70 {
+    background-color: var(--surface-muted) !important; /* #FAF6FD */
+  }
+
+  /* Card Surfaces: Modals, Drawers, Cards, Dropdowns */
+  app-card > div,
+  .card-container,
+  [role="dialog"] .modal-content-panel,
+  [role="dialog"] .drawer-panel,
+  [role="menu"] {
+    background-color: var(--surface-card) !important; /* #FFFFFF */
+    border-color: var(--border-default) !important; /* #E3D7F0 */
+  }
+
+  /* Table Headers with Brand Plum Accent */
+  thead.bg-\[\#30213D\],
+  thead {
+    background-color: #F1EBF7 !important;
+    border-bottom: 2px solid #D5BFEA !important;
+  }
+  thead th {
+    color: #3B1F54 !important;
+    font-weight: 700 !important;
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 2. Borders & Dividers (Soft Royal Plum Accents)                         */
+  /* ----------------------------------------------------------------------- */
+  .border-\[\#453157\],
+  .border-\[\#453157\]\/40,
+  .border-\[\#453157\]\/50,
+  .border-\[\#453157\]\/60,
+  .border-\[\#1C1426\] {
+    border-color: var(--border-default) !important; /* #E3D7F0 */
+  }
+
+  .border-\[\#F2BE45\]\/15,
+  .border-\[\#F2BE45\]\/20,
+  .border-\[\#F2BE45\]\/30,
+  .border-\[\#F2BE45\]\/40,
+  .border-\[\#F2BE45\]\/50,
+  .border-\[\#F2BE45\]\/60,
+  .border-\[\#F2BE45\]\/70,
+  .border-\[\#D99B32\]\/40,
+  .border-\[\#D99B32\]\/60,
+  .border-\[\#D99B32\]\/70 {
+    border-color: var(--accent-gold) !important; /* #D99B32 */
+  }
+
+  /* Highlighting Summary Bars with Warm Gold Hue */
+  .border-\[\#D99B32\],
+  .border-\[\#F59E0B\],
+  .border-2.border-\[\#D99B32\]\/70,
+  .border-2.border-\[\#F59E0B\]\/70 {
+    background-color: #FFFDF7 !important;
+    border-color: #F59E0B !important;
+    box-shadow: 0 4px 16px rgba(217, 155, 50, 0.10) !important;
+  }
+
+  .divide-\[\#453157\],
+  .divide-\[\#453157\]\/40 > :not([hidden]) ~ :not([hidden]),
+  .divide-\[\#453157\]\/60 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--border-default) !important; /* #E3D7F0 */
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 3. Typography & High-Contrast Readability                               */
+  /* ----------------------------------------------------------------------- */
+  /* Primary Text - Deep Luxury Plum */
+  .text-\[\#F4EFF8\] {
+    color: var(--text-primary) !important; /* #1C1028 */
+  }
+
+  /* Secondary Text - Rich Plum-Slate */
+  .text-\[\#B9AFC2\] {
+    color: var(--text-secondary) !important; /* #554168 */
+  }
+
+  /* Muted Text - Soft Lavender-Slate */
+  .text-\[\#E2D9EC\],
+  .text-\[\#E5DEEC\],
+  .text-\[\#8E829B\],
+  .text-\[\#6B5A7D\],
+  .text-\[\#A69AA8\] {
+    color: var(--text-muted) !important; /* #76638C */
+  }
+
+  /* Gold Labels, Currency & Numbers (> 5.5:1 Accessible Luxury Contrast) */
+  .text-\[\#F2BE45\],
+  .text-\[\#F2BE45\]\/90,
+  .text-\[\#D99B32\],
+  .text-\[\#D99B32\]\/70,
+  .text-\[\#D99B32\]\/80 {
+    color: var(--accent-gold-hover) !important; /* Deep Golden Amber #B45309 */
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 4. Buttons, Hover, Focus, and Interactive States (Solid Colors)         */
+  /* ----------------------------------------------------------------------- */
+  /* Primary Golden Buttons (Solid Brand Color) */
+  button.bg-\[\#F2BE45\],
+  .bg-\[\#F2BE45\] > button,
+  button[variant="primary"],
+  .btn-primary {
+    background: #D99B32 !important;
+    background-color: #D99B32 !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    border: 1px solid #B45309 !important;
+    box-shadow: none !important;
+  }
+
+  button.bg-\[\#F2BE45\]:hover:not(:disabled),
+  .hover\:bg-\[\#D99B32\]:hover {
+    background: #B45309 !important;
+    background-color: #B45309 !important;
+    color: #FFFFFF !important;
+    border-color: #92400E !important;
+  }
+
+  /* Secondary Action Buttons (Solid Lavender/Plum buttons) */
+  button.bg-\[\#30213D\],
+  a.bg-\[\#30213D\],
+  button[variant="secondary"] {
+    background-color: #EDE4F5 !important;
+    color: #2D0F4E !important;
+    border: 1px solid #CBB5E2 !important;
+    font-weight: 600 !important;
+  }
+
+  button.bg-\[\#30213D\]:hover,
+  a.bg-\[\#30213D\]:hover {
+    background-color: #DFD0EE !important;
+    color: #2D0F4E !important;
+    border-color: #B89CD8 !important;
+  }
+
+  /* Solid Replacements for Previous Golden Gradients */
+  .from-\[\#D99B32\].to-\[\#F2BE45\],
+  .bg-gradient-to-r.from-\[\#D99B32\].to-\[\#F2BE45\],
+  .bg-gradient-to-r.from-\[\#F2BE45\].via-\[\#EAB308\].to-\[\#D99B32\] {
+    background-image: none !important;
+    background-color: #D99B32 !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+
+  /* Functional Solid Button Colors in Light Mode */
+  .btn-action-save,
+  .btn-action-confirm,
+  .btn-action-success,
+  button.bg-\[\#16A34A\],
+  .app-btn-success button {
+    background-color: #16A34A !important;
+    border-color: #15803D !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: #15803D !important;
+      border-color: #166534 !important;
+      color: #FFFFFF !important;
+    }
+  }
+
+  .btn-action-edit,
+  button.bg-\[\#2563EB\],
+  .app-btn-edit button {
+    background-color: #2563EB !important;
+    border-color: #1D4ED8 !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: #1D4ED8 !important;
+      border-color: #1E40AF !important;
+      color: #FFFFFF !important;
+    }
+  }
+
+  .btn-action-print,
+  .btn-action-export,
+  button.bg-\[\#0D9488\],
+  .app-btn-print button {
+    background-color: #0F766E !important;
+    border-color: #115E59 !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: #115E59 !important;
+      border-color: #134E4A !important;
+      color: #FFFFFF !important;
+    }
+  }
+
+  /* Disabled Buttons */
+  button:disabled,
+  button[disabled] {
+    opacity: 0.60 !important;
+    cursor: not-allowed !important;
+  }
+
+  button.bg-\[\#F2BE45\]:disabled,
+  button[variant="primary"]:disabled {
+    color: #554168 !important;
+    background: #E5D5BA !important;
+    border-color: #D6C2A0 !important;
+  }
+
+  /* Interactive Hover & Focus */
+  .hover\:bg-\[\#30213D\]:hover,
+  .hover\:bg-\[\#30213D\]\/40:hover,
+  .hover\:bg-\[\#30213D\]\/50:hover,
+  .hover\:bg-\[\#30213D\]\/60:hover,
+  .hover\:bg-\[\#30213D\]\/70:hover {
+    background-color: var(--surface-hover) !important; /* #ECE2F5 */
+  }
+
+  .hover\:bg-\[\#453157\]:hover {
+    background-color: var(--surface-hover) !important; /* #ECE2F5 */
+    border-color: var(--border-strong) !important;
+  }
+
+  .hover\:text-\[\#F4EFF8\]:hover {
+    color: var(--text-primary) !important; /* #1C1028 */
+  }
+
+  .hover\:text-\[\#F2BE45\]:hover {
+    color: var(--accent-gold-hover) !important; /* #B45309 */
+  }
+
+  /* Keyboard shortcut badges */
+  kbd {
+    background-color: var(--surface-secondary) !important;
+    border-color: var(--border-default) !important;
+    color: var(--text-secondary) !important;
+  }
+
+  /* Sidebar Active Navigation Item (Solid Color) */
+  .active-nav-item {
+    background: #D99B32 !important;
+    background-color: #D99B32 !important;
+    color: #1C1028 !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+  }
+
+  .active-nav-item span {
+    color: #1C1028 !important;
+    font-weight: 700 !important;
+  }
+
+  .active-nav-item svg {
+    stroke: #1C1028 !important;
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 5. Notifications, Feedback & Semantic Colors (Dark readable text)      */
+  /* ----------------------------------------------------------------------- */
+  /* Warning */
+  .bg-\[\#78350F\],
+  .bg-\[\#78350F\]\/20,
+  .bg-\[\#78350F\]\/30,
+  .bg-\[\#78350F\]\/40,
+  .bg-\[\#78350F\]\/60,
+  .bg-\[\#78350F\]\/70,
+  .bg-\[\#78350F\]\/90,
+  .bg-\[\#F59E0B\]\/15 {
+    background-color: var(--status-warning-bg) !important; /* #FFFBEB */
+    border-color: var(--status-warning-border) !important; /* #FCD34D */
+  }
+
+  .text-\[\#FCD34D\],
+  .text-\[\#FDBA74\],
+  .text-\[\#FDE68A\],
+  .text-\[\#FEF3C7\],
+  .text-\[\#FB923C\] {
+    color: var(--status-warning-text) !important; /* #78350F Dark readable amber */
+  }
+
+  /* Danger / Error */
+  .bg-\[\#7F1D1D\],
+  .bg-\[\#7F1D1D\]\/20,
+  .bg-\[\#7F1D1D\]\/30,
+  .bg-\[\#7F1D1D\]\/40,
+  .bg-\[\#7F1D1D\]\/50,
+  .bg-\[\#7F1D1D\]\/60,
+  .bg-\[\#7F1D1D\]\/70,
+  .bg-\[\#7F1D1D\]\/90,
+  .bg-\[\#450A0A\]\/80,
+  .bg-\[\#EF4444\]\/15 {
+    background-color: var(--status-danger-bg) !important; /* #FDF2F2 */
+    border-color: var(--status-danger-border) !important; /* #FCA5A5 */
+  }
+
+  .text-\[\#FCA5A5\],
+  .text-\[\#F87171\],
+  .text-\[\#FEF2F2\],
+  .text-\[\#FECACA\],
+  .text-\[\#EF4444\] {
+    color: var(--status-danger-text) !important; /* #7F1D1D Dark readable red */
+  }
+
+  /* Solid Cancel Invoice & Reverse Stock Buttons (Light Mode) */
+  .btn-cancel-invoice {
+    background-color: #DC2626 !important;
+    border: 1px solid #B91C1C !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: #B91C1C !important;
+      border-color: #991B1B !important;
+      color: #FFFFFF !important;
+
+      svg {
+        color: #FFFFFF !important;
+      }
+    }
+  }
+
+  .btn-reverse-stock {
+    background-color: #EA580C !important;
+    border: 1px solid #C2410C !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: #C2410C !important;
+      border-color: #9A3412 !important;
+      color: #FFFFFF !important;
+
+      svg {
+        color: #FFFFFF !important;
+      }
+    }
+  }
+
+  /* Success */
+  .bg-\[\#14532D\],
+  .bg-\[\#14532D\]\/30,
+  .bg-\[\#14532D\]\/40,
+  .bg-\[\#14532D\]\/60,
+  .bg-\[\#14532D\]\/90,
+  .bg-\[\#065F46\],
+  .bg-\[\#065F46\]\/40,
+  .bg-\[\#22C55E\]\/10,
+  .bg-\[\#22C55E\]\/15 {
+    background-color: var(--status-success-bg) !important; /* #EAF7EE */
+    border-color: var(--status-success-border) !important; /* #86EFAC */
+  }
+
+  .text-\[\#4ADE80\],
+  .text-\[\#86EFAC\],
+  .text-\[\#BBF7D0\],
+  .text-\[\#DCFCE7\],
+  .text-\[\#22C55E\] {
+    color: var(--status-success-text) !important; /* #14532D Dark readable green */
+  }
+
+  /* Information */
+  .bg-\[\#1E3A8A\],
+  .bg-\[\#1E1B4B\],
+  .bg-\[\#1E1B4B\]\/60,
+  .bg-\[\#1E1B4B\]\/70,
+  .bg-\[\#1E1B4B\]\/80,
+  .bg-\[\#1E1B4B\]\/90,
+  .bg-\[\#312E81\],
+  .bg-\[\#312E81\]\/80,
+  .bg-\[\#3B82F6\]\/10 {
+    background-color: var(--status-info-bg) !important; /* #EFF6FF */
+    border-color: var(--status-info-border) !important; /* #93C5FD */
+  }
+
+  .text-\[\#93C5FD\],
+  .text-\[\#A5B4FC\],
+  .text-\[\#60A5FA\],
+  .text-\[\#C7D2FE\],
+  .text-\[\#E0E7FF\],
+  .text-\[\#3B82F6\] {
+    color: var(--status-info-text) !important; /* #1E3A8A Dark readable blue */
+  }
+
+  /* Purple / Historical Badges */
+  .bg-\[\#312E81\] {
+    background-color: #F3EEF9 !important;
+    color: #4A1D6D !important;
+    border-color: #D8B4FE !important;
+  }
+
+  .text-\[\#C084FC\] {
+    color: #581C87 !important;
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 6. Form Inputs & Controls                                               */
+  /* ----------------------------------------------------------------------- */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+  select,
+  textarea {
+    background-color: var(--input-bg) !important; /* #FFFFFF */
+    color: var(--input-text) !important; /* #29221B */
+    border-color: var(--input-border) !important; /* #E7E3DA */
+  }
+
+  input::placeholder,
+  textarea::placeholder,
+  .placeholder-\[\#8E829B\]::placeholder,
+  .placeholder-\[\#A69AA8\]::placeholder,
+  .placeholder-\[\#B9AFC2\]\/30::placeholder {
+    color: var(--input-placeholder) !important; /* #82796E */
+    opacity: 0.95 !important;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--accent-gold-hover) !important; /* #A66A16 */
+    box-shadow: 0 0 0 2px rgba(217, 155, 50, 0.22) !important;
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 7. Shadows in Light Mode                                                */
+  /* ----------------------------------------------------------------------- */
+  .shadow-xl,
+  .shadow-2xl {
+    box-shadow: var(--overlay-shadow) !important;
+  }
+
+  .shadow-lg,
+  .shadow-md {
+    box-shadow: var(--card-shadow) !important;
+  }
+}
+
+/* ========================================================================== */
+/* Universal Printing Standards (80mm Continuous Roll, Barcode Labels & A4)  */
+/* ========================================================================== */
+@media print {
+  /* Neutral default margin; active page sizes are dynamically managed per job */
+  @page {
+    margin: 0;
+  }
+
+  /* Universal reset during print jobs */
+  html,
+  body {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
+  }
+
+  /* ==========================================================================
+     0. UNCONDITIONAL GLOBAL SCREEN CHROME & NAVIGATION SUPPRESSION
+     Suppresses persistent top bar, sidebar with logo, toasts, and draft drawers.
+     ========================================================================== */
+  app-header,
+  app-sidebar,
+  app-toast-container,
+  app-active-drafts-drawer,
+  app-ios-install-modal,
+  .no-print {
+    display: none !important;
+  }
+
+  body[class*="printing-"],
+  body[class*="printing-"].dark,
+  html[data-theme="light"] body[class*="printing-"] {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Reset layout shells and containers to allow natural document flow and pagination */
+  app-root,
+  app-shell,
+  app-shell > div,
+  app-shell > div > div,
+  main,
+  .safe-bottom {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    float: none !important;
+  }
+
+  body[class*="printing-"] app-root,
+  body[class*="printing-"] app-shell,
+  body[class*="printing-"] app-shell div,
+  body[class*="printing-"] main,
+  body[class*="printing-"] app-product-details,
+  body[class*="printing-"] app-products-list,
+  body[class*="printing-"] app-dashboard-overview,
+  body[class*="printing-"] app-sales-history-list,
+  body[class*="printing-"] app-pos-cashier-register,
+  body[class*="printing-"] app-returns-workflow,
+  body[class*="printing-"] app-barcode-label-print-modal,
+  body[class*="printing-"] .safe-bottom,
+  body[class*="printing-"] .bg-\[\#100B18\],
+  body[class*="printing-"] .bg-\[\#120B1A\],
+  body[class*="printing-"] .bg-\[\#1C1426\],
+  body[class*="printing-"] .bg-\[\#30213D\],
+  html[data-theme="light"] body[class*="printing-"] app-shell div,
+  html[data-theme="light"] body[class*="printing-"] main,
+  html[data-theme="light"] body[class*="printing-"] .bg-\[\#100B18\],
+  html[data-theme="light"] body[class*="printing-"] .bg-\[\#120B1A\],
+  html[data-theme="light"] body[class*="printing-"] .bg-\[\#1C1426\],
+  html[data-theme="light"] body[class*="printing-"] .bg-\[\#30213D\] {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+
+  /* ==========================================================================
+     1. PRINT ISOLATION MASTER RULES & TOTAL CROSS-MODAL SUPPRESSION
+     ========================================================================== */
+
+  /* Default: HIDE all isolated print containers so none ever bleed into unselected print jobs */
+  #thermal-receipt-isolated-container,
+  #daily-report-isolated-container,
+  #sales-history-report-isolated-container,
+  #returns-receipt-isolated-container,
+  #barcode-isolated-print-container {
+    display: none !important;
+  }
+
+  /* Suppress screen-only modal dialogs and on-screen previews when any print job is activated */
+  body[class*="printing-"] {
+    .modal-backdrop,
+    .modal-content-panel,
+    app-modal,
+    .screen-only,
+    .receipt-screen-preview,
+    #printable-thermal-receipt,
+    #daily-report-screen-preview,
+    .report-screen-preview {
+      display: none !important;
+    }
+
+    /* Suppress screen page contents behind modals to keep print canvas clean and in-flow */
+    app-pos-cashier-register > div > div,
+    app-sales-history-list > div > div,
+    app-sales-invoice-details > div > div,
+    app-dashboard-overview > div,
+    app-products-list > div,
+    app-product-details > div,
+    app-returns-workflow > div > *:not(#returns-receipt-isolated-container) {
+      display: none !important;
+    }
+  }
+
+  /* Mutual document & modal suppression during specialized print jobs */
+  body.printing-thermal-receipt {
+    #sales-history-report-isolated-container,
+    #daily-report-isolated-container,
+    #returns-receipt-isolated-container,
+    #barcode-isolated-print-container,
+    app-sales-report-print-modal,
+    app-daily-sales-report-modal,
+    app-barcode-label-print-modal,
+    app-returns-workflow {
+      display: none !important;
+    }
+  }
+
+  body.printing-sales-history-report {
+    #thermal-receipt-isolated-container,
+    #daily-report-isolated-container,
+    #returns-receipt-isolated-container,
+    #barcode-isolated-print-container,
+    app-simple-receipt-modal,
+    app-daily-sales-report-modal,
+    app-barcode-label-print-modal,
+    app-returns-workflow {
+      display: none !important;
+    }
+  }
+
+  body.printing-daily-report {
+    #thermal-receipt-isolated-container,
+    #sales-history-report-isolated-container,
+    #returns-receipt-isolated-container,
+    #barcode-isolated-print-container,
+    app-simple-receipt-modal,
+    app-sales-report-print-modal,
+    app-barcode-label-print-modal,
+    app-returns-workflow {
+      display: none !important;
+    }
+  }
+
+  body.printing-returns-receipt {
+    #thermal-receipt-isolated-container,
+    #sales-history-report-isolated-container,
+    #daily-report-isolated-container,
+    #barcode-isolated-print-container,
+    app-simple-receipt-modal,
+    app-sales-report-print-modal,
+    app-daily-sales-report-modal,
+    app-barcode-label-print-modal {
+      display: none !important;
+    }
+  }
+
+  body.printing-barcode-labels {
+    #thermal-receipt-isolated-container,
+    #sales-history-report-isolated-container,
+    #daily-report-isolated-container,
+    #returns-receipt-isolated-container,
+    app-simple-receipt-modal,
+    app-sales-report-print-modal,
+    app-daily-sales-report-modal,
+    app-returns-workflow {
+      display: none !important;
+    }
+  }
+
+  /* 1. Barcode Labels Print Isolation */
+  body.printing-barcode-labels #barcode-isolated-print-container {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* 2. 72mm Printable Width Sales Thermal Receipt Print Isolation (DEC-07 / Xprinter XP-80) */
+  body.printing-thermal-receipt {
+    width: 72mm !important;
+    max-width: 72mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-thermal-receipt #thermal-receipt-isolated-container {
+    display: block !important;
+    position: static !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
+    min-width: 72mm !important;
+    margin: 0 !important;
+    padding: 2mm 2.5mm 3mm 2.5mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-family-base) !important;
+    direction: rtl !important;
+    text-align: right !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* 3. 80mm Daily Sales Report Print Isolation (Workflow A) */
+  body.printing-daily-report {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-daily-report #daily-report-isolated-container {
+    display: block !important;
+    position: static !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    min-width: 80mm !important;
+    margin: 0 !important;
+    padding: 3mm 4mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-family-base) !important;
+    direction: rtl !important;
+    text-align: right !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* 4. A4 Multi-Page Sales History & Profit Financial Report */
+  body.printing-sales-history-report {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-sales-history-report #sales-history-report-isolated-container {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-family-base) !important;
+    direction: rtl !important;
+    text-align: right !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
+    line-height: 1.4 !important;
+  }
+
+  /* 5. 80mm Returns Thermal Receipt Print Isolation */
+  body.printing-returns-receipt {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-returns-receipt #returns-receipt-isolated-container {
+    display: block !important;
+    position: static !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    min-width: 80mm !important;
+    margin: 0 !important;
+    padding: 3mm 4mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-family-base) !important;
+    direction: rtl !important;
+    text-align: right !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+}
+

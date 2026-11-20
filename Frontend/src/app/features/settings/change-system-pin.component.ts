@@ -1,0 +1,292 @@
+import { Component, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
+import { SettingsService } from '../../core/services/settings.service';
+import { ToastService } from '../../core/services/toast.service';
+import { ButtonComponent } from '../../shared/components/button/button.component';
+
+/**
+ * Change System PIN Component
+ * Exclusively provides management of the single shared System PIN (DEC-12).
+ * Strictly removes all Username / Password and individual user management interfaces.
+ */
+@Component({
+  selector: 'app-change-system-pin',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, ButtonComponent],
+  template: `
+    <div class="p-4 md:p-8 max-w-4xl mx-auto space-y-6" dir="rtl">
+      <!-- Breadcrumb / Section Header -->
+      <div class="border-b border-[#453157] pb-4">
+        <h1 class="text-xl md:text-2xl font-bold text-[#F4EFF8] flex items-center gap-2.5">
+          <span class="text-[#F2BE45]">🔒</span>
+          <span>إعدادات الأمان • رمز PIN المشترك للنظام</span>
+        </h1>
+        <p class="text-xs md:text-sm text-[#B9AFC2] mt-1">
+          إدارة الرمز السري المشترك الوحيد لنقطة البيع (يونس للعطور ومستحضرات التجميل)
+        </p>
+      </div>
+
+      <!-- System Architecture & Security Notice Banner -->
+      <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] shadow-md space-y-2">
+        <div class="flex items-center gap-2 text-[#F2BE45] font-bold text-sm">
+          <span>ℹ️</span>
+          <span>معلومات نظام الدخول الموحد (Shared System PIN)</span>
+        </div>
+        <p class="text-xs text-[#B9AFC2] leading-relaxed">
+          يعتمد النظام على رمز PIN مشترك وحيد (6 إلى 8 أرقام) لجميع العاملين بصلاحية موحدة (Admin).
+          تحديث هذا الرمز يسري فوراً على جميع محاولات تسجيل الدخول الجديدة، مع استمرار الجلسة الحالية دون انقطاع.
+        </p>
+      </div>
+
+      <!-- Change PIN Form Card -->
+      <div class="rounded-2xl bg-[#30213D] border border-[#453157] p-6 md:p-8 shadow-xl max-w-2xl">
+        <h2 class="text-base font-bold text-[#F4EFF8] mb-5 flex items-center gap-2">
+          <span class="text-[#F2BE45]">🔢</span>
+          <span>تغيير رمز PIN المشترك</span>
+        </h2>
+
+        <!-- Global Alert on Error -->
+        @if (errorMessage()) {
+          <div class="mb-5 p-3.5 rounded-xl bg-[#7F1D1D]/50 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center gap-2 animate-fade-in">
+            <span>⚠️</span>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <form [formGroup]="pinForm" (ngSubmit)="onSubmit()" class="space-y-5">
+          <!-- Field 1: Current PIN -->
+          <div>
+            <label for="currentPin" class="block text-xs font-semibold text-[#F2BE45] mb-1.5">
+              رمز PIN الحالي <span class="text-[#EF4444]">*</span>
+            </label>
+            <div class="relative">
+              <input
+                id="currentPin"
+                formControlName="currentPin"
+                [type]="showCurrentPin() ? 'text' : 'password'"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                autocomplete="off"
+                maxlength="8"
+                (keydown)="filterNumericInput($event)"
+                placeholder="••••••"
+                class="w-full px-4 py-3 bg-[#1C1426] border rounded-xl text-[#F4EFF8] font-mono tracking-widest text-center text-lg placeholder-[#B9AFC2]/40 transition-colors focus:outline-none"
+                [ngClass]="{
+                  'border-[#EF4444] focus:border-[#EF4444]': pinForm.get('currentPin')?.invalid && pinForm.get('currentPin')?.touched,
+                  'border-[#453157] focus:border-[#F2BE45]': !(pinForm.get('currentPin')?.invalid && pinForm.get('currentPin')?.touched)
+                }"
+              />
+              <button
+                type="button"
+                (click)="showCurrentPin.set(!showCurrentPin())"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] p-1.5 transition-colors"
+                title="إظهار / إخفاء الرمز"
+              >
+                @if (showCurrentPin()) {
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                  </svg>
+                } @else {
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                }
+              </button>
+            </div>
+            @if (pinForm.get('currentPin')?.invalid && pinForm.get('currentPin')?.touched) {
+              <p class="text-[11px] text-[#EF4444] mt-1 font-medium">
+                رمز PIN الحالي مطلوب ويتكون من 6 إلى 8 أرقام رقمية فقط.
+              </p>
+            }
+          </div>
+
+          <!-- Field 2: New PIN -->
+          <div>
+            <label for="newPin" class="block text-xs font-semibold text-[#F2BE45] mb-1.5">
+              رمز PIN الجديد <span class="text-[#EF4444]">*</span> (6 إلى 8 أرقام)
+            </label>
+            <div class="relative">
+              <input
+                id="newPin"
+                formControlName="newPin"
+                [type]="showNewPin() ? 'text' : 'password'"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                autocomplete="off"
+                maxlength="8"
+                (keydown)="filterNumericInput($event)"
+                placeholder="••••••"
+                class="w-full px-4 py-3 bg-[#1C1426] border rounded-xl text-[#F4EFF8] font-mono tracking-widest text-center text-lg placeholder-[#B9AFC2]/40 transition-colors focus:outline-none"
+                [ngClass]="{
+                  'border-[#EF4444] focus:border-[#EF4444]': pinForm.get('newPin')?.invalid && pinForm.get('newPin')?.touched,
+                  'border-[#453157] focus:border-[#F2BE45]': !(pinForm.get('newPin')?.invalid && pinForm.get('newPin')?.touched)
+                }"
+              />
+              <button
+                type="button"
+                (click)="showNewPin.set(!showNewPin())"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] p-1.5 transition-colors"
+                title="إظهار / إخفاء الرمز"
+              >
+                @if (showNewPin()) {
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                  </svg>
+                } @else {
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                }
+              </button>
+            </div>
+            @if (pinForm.get('newPin')?.invalid && pinForm.get('newPin')?.touched) {
+              <p class="text-[11px] text-[#EF4444] mt-1 font-medium">
+                رمز PIN الجديد يجب أن يتكون من 6 إلى 8 أرقام رقمية فقط.
+              </p>
+            }
+            @if (pinForm.errors?.['samePin'] && pinForm.get('newPin')?.touched) {
+              <p class="text-[11px] text-[#EF4444] mt-1 font-medium">
+                رمز PIN الجديد يجب أن يكون مختلفاً عن الرمز الحالي.
+              </p>
+            }
+          </div>
+
+          <!-- Field 3: Confirm New PIN -->
+          <div>
+            <label for="confirmNewPin" class="block text-xs font-semibold text-[#F2BE45] mb-1.5">
+              تأكيد رمز PIN الجديد <span class="text-[#EF4444]">*</span>
+            </label>
+            <div class="relative">
+              <input
+                id="confirmNewPin"
+                formControlName="confirmNewPin"
+                [type]="showConfirmPin() ? 'text' : 'password'"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                autocomplete="off"
+                maxlength="8"
+                (keydown)="filterNumericInput($event)"
+                placeholder="••••••"
+                class="w-full px-4 py-3 bg-[#1C1426] border rounded-xl text-[#F4EFF8] font-mono tracking-widest text-center text-lg placeholder-[#B9AFC2]/40 transition-colors focus:outline-none"
+                [ngClass]="{
+                  'border-[#EF4444] focus:border-[#EF4444]': (pinForm.get('confirmNewPin')?.invalid || pinForm.errors?.['pinMismatch']) && pinForm.get('confirmNewPin')?.touched,
+                  'border-[#453157] focus:border-[#F2BE45]': !((pinForm.get('confirmNewPin')?.invalid || pinForm.errors?.['pinMismatch']) && pinForm.get('confirmNewPin')?.touched)
+                }"
+              />
+              <button
+                type="button"
+                (click)="showConfirmPin.set(!showConfirmPin())"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] p-1.5 transition-colors"
+                title="إظهار / إخفاء الرمز"
+              >
+                @if (showConfirmPin()) {
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                  </svg>
+                } @else {
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                }
+              </button>
+            </div>
+            @if (pinForm.errors?.['pinMismatch'] && pinForm.get('confirmNewPin')?.touched) {
+              <p class="text-[11px] text-[#EF4444] mt-1 font-medium">
+                تأكيد رمز PIN غير متطابق مع رمز PIN الجديد.
+              </p>
+            }
+          </div>
+
+          <!-- Submit Action -->
+          <div class="pt-3">
+            <app-button
+              variant="success"
+              size="lg"
+              type="submit"
+              [disabled]="pinForm.invalid || isSubmitting()"
+              [loading]="isSubmitting()"
+              class="w-full"
+            >
+              <span class="text-sm md:text-base font-bold">حفظ وتحديث رمز PIN المشترك</span>
+            </app-button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `
+})
+export class ChangeSystemPinComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly settingsService = inject(SettingsService);
+  private readonly toast = inject(ToastService);
+
+  readonly showCurrentPin = signal<boolean>(false);
+  readonly showNewPin = signal<boolean>(false);
+  readonly showConfirmPin = signal<boolean>(false);
+  readonly isSubmitting = signal<boolean>(false);
+  readonly errorMessage = signal<string>('');
+
+  readonly pinForm: FormGroup = this.fb.group({
+    currentPin: ['', [Validators.required, Validators.pattern(/^[0-9]{6,8}$/)]],
+    newPin: ['', [Validators.required, Validators.pattern(/^[0-9]{6,8}$/)]],
+    confirmNewPin: ['', [Validators.required, Validators.pattern(/^[0-9]{6,8}$/)]]
+  }, {
+    validators: [this.pinMatchValidator, this.differentPinValidator]
+  });
+
+  filterNumericInput(event: KeyboardEvent): void {
+    const allowedKeys = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End', 'Enter'];
+    if (allowedKeys.includes(event.key)) {
+      return;
+    }
+    if (!/^[0-9]$/.test(event.key)) {
+      event.preventDefault();
+    }
+  }
+
+  onSubmit(): void {
+    if (this.pinForm.invalid) {
+      this.pinForm.markAllAsTouched();
+      return;
+    }
+
+    const { currentPin, newPin } = this.pinForm.value;
+    this.isSubmitting.set(true);
+    this.errorMessage.set('');
+
+    this.settingsService.changePin(currentPin, newPin).subscribe({
+      next: () => {
+        this.isSubmitting.set(false);
+        this.toast.showSuccess('تم تحديث رمز PIN المشترك للنظام بنجاح.');
+        this.pinForm.reset();
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        const detail = err.parsedError?.detail || err.error?.detail || 'تعذر تحديث رمز PIN. يرجى التأكد من صحة الرمز الحالي.';
+        this.errorMessage.set(detail);
+      }
+    });
+  }
+
+  private pinMatchValidator(control: AbstractControl): ValidationErrors | null {
+    const newPin = control.get('newPin')?.value;
+    const confirmNewPin = control.get('confirmNewPin')?.value;
+    if (newPin && confirmNewPin && newPin !== confirmNewPin) {
+      return { pinMismatch: true };
+    }
+    return null;
+  }
+
+  private differentPinValidator(control: AbstractControl): ValidationErrors | null {
+    const currentPin = control.get('currentPin')?.value;
+    const newPin = control.get('newPin')?.value;
+    if (currentPin && newPin && currentPin === newPin) {
+      return { samePin: true };
+    }
+    return null;
+  }
+}

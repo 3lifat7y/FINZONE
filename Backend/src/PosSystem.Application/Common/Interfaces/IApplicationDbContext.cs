@@ -1,0 +1,33 @@
+using Microsoft.EntityFrameworkCore;
+using PosSystem.Domain.Entities;
+
+namespace PosSystem.Application.Common.Interfaces;
+
+/// <summary>
+/// Abstraction for the database context to decouple Application layer from EF Core implementation.
+/// </summary>
+public interface IApplicationDbContext
+{
+    DbSet<AppUser> AppUsers { get; }
+    DbSet<UserSectionPermission> UserSectionPermissions { get; }
+    DbSet<SystemAuthSetting> SystemAuthSettings { get; }
+    DbSet<Supplier> Suppliers { get; }
+    DbSet<Category> Categories { get; }
+    DbSet<Product> Products { get; }
+    DbSet<BarcodeReservation> BarcodeReservations { get; }
+    DbSet<Barcode> Barcodes { get; }
+    DbSet<BarcodeHistory> BarcodeHistories { get; }
+    DbSet<PurchaseInvoice> PurchaseInvoices { get; }
+    DbSet<PurchaseInvoiceItem> PurchaseInvoiceItems { get; }
+    DbSet<InventoryItem> InventoryItems { get; }
+    DbSet<Customer> Customers { get; }
+    DbSet<CustomerBalanceAdjustment> CustomerBalanceAdjustments { get; }
+    DbSet<SalesInvoice> SalesInvoices { get; }
+    DbSet<SalesInvoiceItem> SalesInvoiceItems { get; }
+    DbSet<SalePayment> SalePayments { get; }
+    DbSet<Return> Returns { get; }
+    DbSet<ReturnItem> ReturnItems { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
+}

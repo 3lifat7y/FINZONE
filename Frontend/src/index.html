@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>يونس للعطور ومستحضرات التجميل</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+  <meta name="description" content="نظام نقاط البيع وإدارة المبيعات والمخزون - يونس للعطور ومستحضرات التجميل">
+  
+  <!-- PWA Web App Manifest -->
+  <link rel="manifest" href="manifest.webmanifest">
+  
+  <!-- Theme Color matching Dark Purple #1C1426 -->
+  <meta name="theme-color" content="#1C1426">
+
+  <!-- Zero-Flash Theme Initialization Script (Instant Early Execution Before First Paint) -->
+  <script>
+    (function() {
+      try {
+        var theme = localStorage.getItem('younes_pos_theme');
+        if (!theme) {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+        if (theme === 'light') {
+          document.documentElement.classList.remove('dark');
+          document.documentElement.classList.add('light');
+        } else {
+          document.documentElement.classList.remove('light');
+          document.documentElement.classList.add('dark');
+        }
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', theme === 'dark' ? '#1C1426' : '#FAF9F6');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  
+  <!-- Apple iOS PWA Standalone Support -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="يونس">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180x180.png?v=2">
+  
+  <!-- Windows / IE Tile Support -->
+  <meta name="msapplication-TileColor" content="#1C1426">
+  <meta name="msapplication-TileImage" content="icons/icon-144x144.png?v=2">
+  
+  <!-- Multi-Resolution Favicon & High-DPI Browser Tab Icons (Cache-Busted) -->
+  <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-96x96.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png?v=2">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

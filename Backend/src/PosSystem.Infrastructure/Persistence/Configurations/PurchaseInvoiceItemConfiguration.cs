@@ -1,0 +1,58 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PosSystem.Domain.Entities;
+
+namespace PosSystem.Infrastructure.Persistence.Configurations;
+
+public class PurchaseInvoiceItemConfiguration : IEntityTypeConfiguration<PurchaseInvoiceItem>
+{
+    public void Configure(EntityTypeBuilder<PurchaseInvoiceItem> builder)
+    {
+        builder.ToTable("PurchaseInvoiceItems", t =>
+        {
+            t.HasCheckConstraint("CK_PurchaseInvoiceItems_Quantity", "[Quantity] > 0");
+            t.HasCheckConstraint("CK_PurchaseInvoiceItems_ActualPurchasePricePerUnit", "[ActualPurchasePricePerUnit] >= 0");
+        });
+
+        builder.HasKey(i => i.Id);
+
+        builder.Property(i => i.PurchaseInvoiceId)
+            .IsRequired();
+
+        builder.Property(i => i.ProductId)
+            .IsRequired();
+
+        builder.Property(i => i.ProductNameSnapshot)
+            .HasMaxLength(200)
+            .IsRequired();
+
+        builder.Property(i => i.Quantity)
+            .IsRequired();
+
+        builder.Property(i => i.ActualPurchasePricePerUnit)
+            .HasPrecision(18, 4)
+            .IsRequired();
+
+        builder.Property(i => i.LineTotal)
+            .HasPrecision(18, 4)
+            .IsRequired();
+
+        builder.HasQueryFilter(i => !i.PurchaseInvoice!.IsDeleted);
+
+        // Index on PurchaseInvoiceId
+        builder.HasIndex(i => i.PurchaseInvoiceId)
+            .HasDatabaseName("IX_PurchaseInvoiceItems_PurchaseInvoiceId");
+
+        // Relationships
+        builder.HasOne(i => i.PurchaseInvoice)
+            .WithMany(p => p.Items)
+            .HasForeignKey(i => i.PurchaseInvoiceId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(i => i.Product)
+            .WithMany()
+            .HasForeignKey(i => i.ProductId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

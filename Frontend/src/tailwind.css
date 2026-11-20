@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'IBM Plex Sans Arabic', 'Tajawal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-arabic: 'IBM Plex Sans Arabic', 'Tajawal', sans-serif;
+  --font-cairo: 'IBM Plex Sans Arabic', 'Tajawal', sans-serif;
+
+  --color-deep-plum: #100B18;
+  --color-dark-purple: #1C1426;
+  --color-muted-purple: #30213D;
+  --color-purple-border: #453157;
+  --color-golden-yellow: #F2BE45;
+  --color-warm-gold: #D99B32;
+  --color-off-white: #F4EFF8;
+  --color-muted-text: #B9AFC2;
+
+  --color-status-success: #22C55E;
+  --color-status-warning: #F59E0B;
+  --color-status-danger: #EF4444;
+  --color-status-info: #3B82F6;
+}

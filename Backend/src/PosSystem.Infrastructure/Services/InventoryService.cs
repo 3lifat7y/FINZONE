@@ -1,0 +1,166 @@
+using Microsoft.EntityFrameworkCore;
+using PosSystem.Application.Common.Interfaces;
+using PosSystem.Domain.Entities;
+using PosSystem.Domain.Exceptions;
+using PosSystem.Infrastructure.Persistence;
+
+namespace PosSystem.Infrastructure.Services;
+
+/// <summary>
+/// Concurrency-safe inventory implementation executing atomic conditional deductions
+/// and enforcing Decision 11 (first-receiving initialization).
+/// </summary>
+public class InventoryService : IInventoryService
+{
+    private readonly ApplicationDbContext _context;
+
+    public InventoryService(ApplicationDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<int> InitializeOrIncrementStockAsync(int productId, int quantity, CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+        var inventoryItem = await _context.InventoryItems
+            .FirstOrDefaultAsync(i => i.ProductId == productId, cancellationToken);
+
+        if (inventoryItem == null)
+        {
+            // Decision 11: First-receiving initialization
+            inventoryItem = new InventoryItem(productId, quantity, now);
+            _context.InventoryItems.Add(inventoryItem);
+        }
+        else
+        {
+            inventoryItem.Increment(quantity, now);
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return inventoryItem.AvailableQuantity;
+    }
+
+    public async Task DeductStockAtomicAsync(IReadOnlyList<StockDeductionItem> items, CancellationToken cancellationToken = default)
+    {
+        if (items == null || !items.Any()) return;
+
+        // 1. Duplicate line aggregation pipeline
+        var aggregated = items
+            .GroupBy(i => i.ProductId)
+            .Select(g => new StockDeductionItem(g.Key, g.Sum(x => x.Quantity)))
+            .ToList();
+
+        var now = DateTime.UtcNow;
+
+        if (_context.Database.IsSqlServer())
+        {
+            var hasActiveTransaction = _context.Database.CurrentTransaction != null;
+            var transaction = hasActiveTransaction ? null : await _context.Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                foreach (var agg in aggregated)
+                {
+                    // Negative inventory support: Deduct full sold quantity.
+                    var rowsAffected = await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $"UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId}",
+                        cancellationToken);
+
+                    if (rowsAffected == 0)
+                    {
+                        var prod = await _context.Products.FindAsync(new object[] { agg.ProductId }, cancellationToken);
+                        if (prod == null || prod.IsDeleted)
+                        {
+                            throw new EntityNotFoundException(nameof(Product), agg.ProductId);
+                        }
+
+                        // Concurrency-safe upsert for newly sold product that was not yet received via purchase
+                        await _context.Database.ExecuteSqlInterpolatedAsync(
+                            $@"IF EXISTS (SELECT 1 FROM InventoryItems WITH (UPDLOCK, HOLDLOCK) WHERE ProductId = {agg.ProductId})
+                               BEGIN
+                                   UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId};
+                               END
+                               ELSE
+                               BEGIN
+                                   INSERT INTO InventoryItems (ProductId, AvailableQuantity, LastUpdatedUtc) VALUES ({agg.ProductId}, {-agg.Quantity}, {now});
+                               END",
+                            cancellationToken);
+                    }
+                }
+
+                if (transaction != null)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                }
+            }
+            catch
+            {
+                if (transaction != null)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                }
+                throw;
+            }
+            finally
+            {
+                if (transaction != null)
+                {
+                    await transaction.DisposeAsync();
+                }
+            }
+        }
+        else
+        {
+            // InMemory provider fallback for tests (thread-safe locking)
+            lock (typeof(InventoryService))
+            {
+                foreach (var agg in aggregated)
+                {
+                    var inv = _context.InventoryItems.FirstOrDefault(i => i.ProductId == agg.ProductId);
+                    if (inv == null)
+                    {
+                        var prod = _context.Products.Find(agg.ProductId);
+                        if (prod == null || prod.IsDeleted)
+                        {
+                            throw new EntityNotFoundException(nameof(Product), agg.ProductId);
+                        }
+
+                        inv = new InventoryItem(agg.ProductId, -agg.Quantity, now);
+                        _context.InventoryItems.Add(inv);
+                    }
+                    else
+                    {
+                        inv.DeductStockForSale(agg.Quantity, now);
+                    }
+                }
+
+                _context.SaveChanges();
+            }
+        }
+    }
+
+    public async Task ReverseStockOnCancellationAsync(int productId, int quantity, CancellationToken cancellationToken = default)
+    {
+        var inventoryItem = await _context.InventoryItems
+            .FirstOrDefaultAsync(i => i.ProductId == productId, cancellationToken);
+
+        if (inventoryItem == null || inventoryItem.AvailableQuantity < quantity)
+        {
+            var available = inventoryItem?.AvailableQuantity ?? 0;
+            throw new BusinessRuleValidationException(
+                "NEGATIVE_STOCK_PREVENTED",
+                $"Stock cannot be reversed: resulting inventory would be negative. Available: {available}, Required deduction: {quantity}.");
+        }
+
+        inventoryItem.Decrement(quantity, DateTime.UtcNow);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<int?> GetAvailableStockAsync(int productId, CancellationToken cancellationToken = default)
+    {
+        return await _context.InventoryItems
+            .AsNoTracking()
+            .Where(i => i.ProductId == productId)
+            .Select(i => (int?)i.AvailableQuantity)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+}

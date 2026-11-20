@@ -1,0 +1,72 @@
+import { Injectable, signal } from '@angular/core';
+
+export type LockReason = 'AutoLock' | 'Manual';
+
+/**
+ * Terminal Lock State Service
+ * Tracks whether the POS terminal is currently locked (due to 10-minute inactivity
+ * or manual Ctrl + L / button lock) and records the lock trigger reason and timestamp.
+ * Reference: Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md
+ */
+@Injectable({
+  providedIn: 'root'
+})
+export class LockService {
+  private readonly lockStorageKey = 'younes_pos_lock_state';
+
+  readonly isLocked = signal<boolean>(this.getInitialLockStatus());
+  readonly lockReason = signal<LockReason | null>(this.getInitialLockReason());
+  readonly lockedAtCairo = signal<string | null>(this.getInitialLockedTime());
+
+  lockTerminal(reason: LockReason, cairoTimeFormatted?: string): void {
+    const time = cairoTimeFormatted || new Date().toLocaleTimeString('ar-EG');
+    this.isLocked.set(true);
+    this.lockReason.set(reason);
+    this.lockedAtCairo.set(time);
+
+    try {
+      sessionStorage.setItem(
+        this.lockStorageKey,
+        JSON.stringify({ isLocked: true, reason, time })
+      );
+    } catch {
+      // Memory fallback
+    }
+  }
+
+  unlockTerminal(): void {
+    this.isLocked.set(false);
+    this.lockReason.set(null);
+    this.lockedAtCairo.set(null);
+
+    try {
+      sessionStorage.removeItem(this.lockStorageKey);
+    } catch {
+      // Memory fallback
+    }
+  }
+
+  private getInitialLockStatus(): boolean {
+    const state = this.getStoredState();
+    return state ? !!state.isLocked : false;
+  }
+
+  private getInitialLockReason(): LockReason | null {
+    const state = this.getStoredState();
+    return state?.reason ?? null;
+  }
+
+  private getInitialLockedTime(): string | null {
+    const state = this.getStoredState();
+    return state?.time ?? null;
+  }
+
+  private getStoredState(): { isLocked?: boolean; reason?: LockReason; time?: string } | null {
+    try {
+      const data = sessionStorage.getItem(this.lockStorageKey);
+      return data ? JSON.parse(data) : null;
+    } catch {
+      return null;
+    }
+  }
+}

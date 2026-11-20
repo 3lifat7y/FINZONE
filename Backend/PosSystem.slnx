@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PosSystem.Api/PosSystem.Api.csproj" />
+    <Project Path="src/PosSystem.Application/PosSystem.Application.csproj" />
+    <Project Path="src/PosSystem.Domain/PosSystem.Domain.csproj" />
+    <Project Path="src/PosSystem.Infrastructure/PosSystem.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PosSystem.IntegrationTests/PosSystem.IntegrationTests.csproj" />
+    <Project Path="tests/PosSystem.SqlServerTests/PosSystem.SqlServerTests.csproj" />
+    <Project Path="tests/PosSystem.UnitTests/PosSystem.UnitTests.csproj" />
+  </Folder>
+</Solution>

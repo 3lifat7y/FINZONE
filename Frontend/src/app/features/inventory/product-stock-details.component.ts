@@ -1,0 +1,312 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { InventoryService } from '../../core/services/inventory.service';
+import { CairoDateService } from '../../core/services/cairo-date.service';
+import { ToastService } from '../../core/services/toast.service';
+import { ProductStockDto } from '../../core/models/inventory.models';
+import { ButtonComponent } from '../../shared/components/button/button.component';
+import { BadgeComponent } from '../../shared/components/badge/badge.component';
+import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
+
+/**
+ * Product Stock Details & Movement Audit Component
+ * Displays real-time physical inventory status for an individual perfume product.
+ * Gracefully handles 404 unreceived products with Decision 11 educational guidance.
+ * Reference: Implementation-Plans/Frontend/11-INVENTORY/SCREENS/PRODUCT-STOCK-DETAILS-SCREEN.md
+ */
+@Component({
+  selector: 'app-product-stock-details',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink,
+    ButtonComponent,
+    BadgeComponent,
+    LoadingSpinnerComponent
+  ],
+  template: `
+    <div class="max-w-4xl mx-auto space-y-6 select-none" dir="rtl">
+      <!-- Breadcrumb Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-lg">
+        <div>
+          <div class="flex items-center flex-wrap gap-2">
+            <a routerLink="/inventory" class="text-xs text-[#B9AFC2] hover:text-[#F2BE45] transition-colors">
+              إدارة المخزون الفعلي
+            </a>
+            <span class="text-xs text-[#453157]">/</span>
+            <span class="text-xs text-[#F2BE45] font-semibold">تفاصيل رصيد الصنف</span>
+          </div>
+          <h1 class="text-lg md:text-xl font-bold text-[#F4EFF8] tracking-wide mt-1">
+            {{ stock() ? stock()?.productName : 'استعلام الرصيد المخزني' }}
+          </h1>
+        </div>
+
+        <div class="flex items-center flex-wrap gap-2">
+          <app-button
+            variant="secondary"
+            size="sm"
+            routerLink="/inventory"
+          >
+            العودة للمخزون
+          </app-button>
+
+          @if (stock()) {
+            <app-button
+              variant="secondary"
+              size="sm"
+              [routerLink]="['/products', stock()?.productId]"
+            >
+              عرض بطاقة المنتج
+            </app-button>
+
+            <app-button
+              variant="secondary"
+              size="sm"
+              (btnClick)="loadStock()"
+              [disabled]="isLoading()"
+            >
+              🔄 تحديث
+            </app-button>
+          }
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      @if (isLoading()) {
+        <div class="flex flex-col items-center justify-center p-16">
+          <app-loading-spinner size="lg" message="جاري استعلام الرصيد المخزني للصنف..." />
+        </div>
+      }
+
+      <!-- DEC-11 Educational Handling: Product is Unreceived (404) -->
+      @if (isUnreceived()) {
+        <div class="p-6 rounded-2xl bg-[#78350F]/30 border border-[#F59E0B] text-[#FCD34D] shadow-xl space-y-4 animate-fade-in">
+          <div class="flex items-center gap-3">
+            
+            <div>
+              <h2 class="text-base font-bold text-[#FDE68A]">
+                المنتج غير مستلم بعد في المخزن الفعلي (DEC-11)
+              </h2>
+              <p class="text-xs text-[#FEF3C7] mt-0.5">
+                لم يتم تسجيل أي استلام فعلي لهذا الصنف في مستودع المتجر حتى الآن.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-[#1C1426]/70 border border-[#453157] text-xs text-[#F4EFF8] space-y-2 leading-relaxed">
+            <p class="font-bold text-[#F2BE45]">
+              لماذا لا يظهر هذا المنتج في جدول المخزون؟
+            </p>
+            <p class="text-[#B9AFC2]">
+              وفقاً للقرار المعماري المعتمد <strong>(DEC-11)</strong> لنظام يونس للعطور، إنشاء المنتج في الدليل التجاري
+              <strong>لا ينشئ رصيداً مخزنياً أولياً تلقائياً</strong>. ينشأ السجل المخزني الفعلي ذرياً عند أول تأكيد استلام لفاتورة مشتريات وتوريد معتمدة.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3 pt-2">
+            <app-button
+              variant="primary"
+              size="md"
+              routerLink="/purchases/create"
+            >
+              + تسجيل فاتورة توريد واستلام لهذا المنتج
+            </app-button>
+
+            <app-button
+              variant="secondary"
+              size="md"
+              routerLink="/inventory"
+            >
+              العودة لقائمة المخزون
+            </app-button>
+          </div>
+        </div>
+      }
+
+      <!-- Active Stock Details View -->
+      @if (stock()) {
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Main Stock Counter Card -->
+          <div class="md:col-span-1 rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl flex flex-col items-center justify-center text-center space-y-3">
+            <span class="text-xs text-[#B9AFC2] font-medium">الكمية المتوفرة حالياً للبيع</span>
+
+            <!-- Bold 48px Counter -->
+            <div class="text-5xl font-black text-[#F2BE45] font-mono tracking-tight">
+              {{ stock()?.availableQuantity }}
+            </div>
+            <span class="text-xs text-[#D99B32] font-semibold">عبوة / وحدة في المستودع</span>
+
+            <div class="pt-2">
+              @if ((stock()?.availableQuantity || 0) > 5) {
+                <app-badge variant="success">رصيد متوفر وكافي</app-badge>
+              } @else if ((stock()?.availableQuantity || 0) > 0) {
+                <app-badge variant="warning">رصيد منخفض (يتطلب توريد)</app-badge>
+              } @else if ((stock()?.availableQuantity || 0) === 0) {
+                <app-badge variant="danger">رصيد نافد بالكامل (0)</app-badge>
+              } @else {
+                <app-badge variant="danger">عجز بالمخزون (سالب: {{ stock()?.availableQuantity }})</app-badge>
+              }
+            </div>
+          </div>
+
+          <!-- Metadata & Movement Overview Card -->
+          <div class="md:col-span-2 rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
+            <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2 border-b border-[#453157] pb-3">
+              <span class="text-[#F2BE45]">⏱️</span>
+              <span>حالة وتاريخ آخر حركة مخزنية</span>
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
+                <span class="text-[#B9AFC2] text-[11px]">معرّف المنتج (Product ID):</span>
+                <p class="font-bold text-[#F4EFF8] text-sm font-mono">#{{ stock()?.productId }}</p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
+                <span class="text-[#B9AFC2] text-[11px]">تاريخ آخر تحديث للمخزون:</span>
+                <p class="font-bold text-[#F4EFF8] text-xs font-mono">
+                  {{ formatCairoDateTime(stock()?.lastUpdatedUtc) }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Operational Intake Action Button -->
+            <div class="p-4 rounded-xl bg-[#30213D]/30 border border-[#453157] flex items-center justify-between">
+              <div>
+                <p class="text-xs font-bold text-[#F4EFF8]">هل تحتاج لزيادة الرصيد المخزني؟</p>
+                <p class="text-[11px] text-[#B9AFC2] mt-0.5">قم بتسجيل فاتورة مشتريات وتوريد جديدة لإضافة كميات مستلمة.</p>
+              </div>
+              <app-button
+                variant="primary"
+                size="sm"
+                routerLink="/purchases/create"
+              >
+                + توريد بضاعة
+              </app-button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inventory Invariants & Architectural Audit Panel -->
+        <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
+          <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2 border-b border-[#453157] pb-3">
+            <span class="text-[#F2BE45]">🛡️</span>
+            <span>قواعد وضوابط حركة المخزون في نظام يونس للعطور</span>
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <!-- Rule 1: First Receiving Initialization -->
+            <div class="p-4 rounded-xl bg-[#30213D]/30 border border-[#453157]/70 space-y-1.5">
+              <div class="flex items-center gap-2 font-bold text-[#4ADE80]">
+                <span>1.</span>
+                <span>نشأة المخزون الأولي (DEC-11)</span>
+              </div>
+              <p class="text-[#B9AFC2] leading-relaxed">
+                لا ينشأ رصيد المخزون عند إدراج العطر في الدليل، بل يُهيأ الرصيد الأولي حصراً عند تأكيد أول استلام لفاتورة مشتريات معتمدة.
+              </p>
+            </div>
+
+            <!-- Rule 2: Increment via Purchases -->
+            <div class="p-4 rounded-xl bg-[#30213D]/30 border border-[#453157]/70 space-y-1.5">
+              <div class="flex items-center gap-2 font-bold text-[#60A5FA]">
+                <span>2.</span>
+                <span>الزيادة المعتمدة للأرصدة</span>
+              </div>
+              <p class="text-[#B9AFC2] leading-relaxed">
+                تأكيد استلام فواتير المشتريات اللاحقة يزيد الكمية المتوفرة لحظياً وذرياً مع حفظ أسعار التكلفة الفعلية المجمدة.
+              </p>
+            </div>
+
+            <!-- Rule 3: POS Deduction & Negative Stock Prevention -->
+            <div class="p-4 rounded-xl bg-[#30213D]/30 border border-[#453157]/70 space-y-1.5">
+              <div class="flex items-center gap-2 font-bold text-[#F59E0B]">
+                <span>3.</span>
+                <span>الخصم الذري ومنع المخزون السالب</span>
+              </div>
+              <p class="text-[#B9AFC2] leading-relaxed">
+                إتمام مبيعات الكاشير يخصم الرصيد تلقائياً. يُحظر بيع كمية غير متوفرة ولا يُسمح نهائياً بالمخزون السالب.
+              </p>
+            </div>
+
+            <!-- Rule 4: Admin Reversible Cancellation -->
+            <div class="p-4 rounded-xl bg-[#30213D]/30 border border-[#453157]/70 space-y-1.5">
+              <div class="flex items-center gap-2 font-bold text-[#F87171]">
+                <span>4.</span>
+                <span>الإلغاء العكسي للمشتريات (DEC-06 & DEC-09)</span>
+              </div>
+              <p class="text-[#B9AFC2] leading-relaxed">
+                إلغاء فواتير المشتريات المستلمة يعكس المخزون ذرياً، ويُرفض الإلغاء فوراً إذا تم بيع جزء من البضاعة وكان الرصيد لا يكفي.
+              </p>
+            </div>
+          </div>
+
+          <!-- Prohibition of Manual Adjustments Notice -->
+          <div class="p-3.5 rounded-xl bg-[#7F1D1D]/20 border border-[#EF4444]/40 text-xs text-[#FCA5A5] flex items-center gap-2">
+            <span>🔒</span>
+            <span>
+              <strong>تنبيه مالي ورقابي:</strong> لا يوفر النظام أي تعديل يدوي عشوائي للكميات لضمان مطابقة حركة البضائع مع الدورة المستندية المالية.
+            </span>
+          </div>
+        </div>
+      }
+    </div>
+  `
+})
+export class ProductStockDetailsComponent implements OnInit {
+  private readonly inventoryService = inject(InventoryService);
+  private readonly cairoDateService = inject(CairoDateService);
+  private readonly toastService = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly stock = signal<ProductStockDto | null>(null);
+  readonly isLoading = signal<boolean>(false);
+  readonly isUnreceived = signal<boolean>(false);
+  productId: number | null = null;
+
+  ngOnInit(): void {
+    const idParam = this.route.snapshot.paramMap.get('productId');
+    if (idParam) {
+      const id = parseInt(idParam, 10);
+      if (!isNaN(id)) {
+        this.productId = id;
+        this.loadStock();
+      }
+    }
+  }
+
+  loadStock(): void {
+    if (!this.productId) return;
+
+    this.isLoading.set(true);
+    this.isUnreceived.set(false);
+
+    this.inventoryService.getStockByProductId(this.productId).subscribe({
+      next: (data) => {
+        this.isLoading.set(false);
+        this.stock.set(data);
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        if (err.status === 404) {
+          // Decision 11: Unreceived product
+          this.isUnreceived.set(true);
+          this.stock.set(null);
+        } else {
+          const msg = err.parsedError?.detail || 'فشل في استعلام الرصيد المخزني';
+          this.toastService.showError(msg);
+        }
+      }
+    });
+  }
+
+  formatCairoDateTime(dateStr?: string | null): string {
+    if (!dateStr) return '—';
+    try {
+      const date = new Date(dateStr);
+      return this.cairoDateService.formatCurrentTime(date);
+    } catch {
+      return dateStr;
+    }
+  }
+}

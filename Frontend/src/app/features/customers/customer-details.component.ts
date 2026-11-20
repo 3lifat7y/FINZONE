@@ -1,0 +1,356 @@
+import {
+  Component,
+  inject,
+  OnInit,
+  signal
+} from '@angular/core';
+import { CommonModule, DecimalPipe } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { CustomersService } from '../../core/services/customers.service';
+import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/customer.models';
+import { CustomerCreateEditModalComponent } from './customer-create-edit-modal.component';
+import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adjustment-modal.component';
+
+/**
+ * Customer Profile & Balance Audit History Screen
+ * Exposes customer contact details, real-time independent account balance,
+ * and immutable historical balance adjustment audit trail (DEC-08).
+ * Reference: Implementation-Plans/Frontend/12-CUSTOMERS/SCREENS/CUSTOMER-DETAILS-SCREEN.md
+ */
+@Component({
+  selector: 'app-customer-details',
+  standalone: true,
+  imports: [
+    CommonModule,
+    DecimalPipe,
+    RouterLink,
+    CustomerCreateEditModalComponent,
+    CustomerBalanceAdjustmentModalComponent
+  ],
+  template: `
+    <div class="space-y-4 max-w-5xl mx-auto" dir="rtl">
+      <!-- Loading State -->
+      @if (isLoading()) {
+        <div class="p-16 flex flex-col items-center justify-center text-center space-y-3 rounded-xl bg-[#1C1426] border border-[#453157]">
+          <div class="w-10 h-10 border-4 border-[#F2BE45] border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-xs text-[#B9AFC2]">جاري تحميل ملف العميل وسجل التدقيق المالي...</p>
+        </div>
+      } @else if (errorMessage()) {
+        <!-- Error State (404 Not Found) -->
+        <div class="p-8 rounded-xl bg-[#1C1426] border border-[#EF4444]/50 text-center space-y-4">
+          <span class="text-4xl">⚠️</span>
+          <h2 class="text-base font-bold text-[#F4EFF8]">{{ errorMessage() }}</h2>
+          <p class="text-xs text-[#B9AFC2]">العميل المطلوب غير موجود أو تم حذفه من سجل العملاء.</p>
+          <a
+            routerLink="/customers"
+            class="inline-block px-4 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-bold transition-colors cursor-pointer"
+          >
+            ← العودة إلى سجل العملاء
+          </a>
+        </div>
+      } @else if (customer()) {
+        <!-- Header & Action Controls Bar -->
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center flex-wrap gap-2">
+              <a
+                routerLink="/customers"
+                class="text-xs text-[#B9AFC2] hover:text-[#F2BE45] transition-colors flex items-center gap-1"
+              >
+                <span>←</span>
+                <span>العودة لسجل العملاء</span>
+              </a>
+              <span class="text-[#453157]">|</span>
+              <span class="text-xs font-mono font-bold text-[#F2BE45]">
+                {{ customer()?.phoneNumber }}
+              </span>
+            </div>
+            <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
+              
+              <span>ملف العميل: {{ customer()?.name }}</span>
+            </h1>
+          </div>
+
+          <div class="flex items-center flex-wrap gap-2">
+            <!-- Adjust Balance Modal Button (DEC-08) -->
+            <button
+              type="button"
+              (click)="openAdjustModal()"
+              class="px-3.5 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+              title="تسوية وتعديل الرصيد يدوياً"
+            >
+              
+              <span>تسوية / تعديل الرصيد</span>
+            </button>
+
+            <!-- Edit Contact Details Button -->
+            <button
+              type="button"
+              (click)="openEditModal()"
+              class="px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+              title="تعديل بيانات العميل"
+            >
+              
+              <span>تعديل البيانات</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Customer Profile Summary Card -->
+        <div class="p-5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md space-y-4 text-xs">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pb-3 border-b border-[#453157]">
+            <div class="space-y-1">
+              <span class="text-[#B9AFC2]">رقم الهاتف المحمول:</span>
+              <p class="font-mono font-bold text-[#F4EFF8] text-sm">{{ customer()?.phoneNumber }}</p>
+            </div>
+            <div class="space-y-1">
+              <span class="text-[#B9AFC2]">تاريخ التسجيل:</span>
+              <p class="font-mono text-[#F4EFF8] text-xs">
+                {{ customer()?.createdAtUtc | date:'dd/MM/yyyy, hh:mm a' }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Current Balance Highlight -->
+          <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#30213D]/50 border border-[#453157]">
+            <div>
+              <span class="text-xs text-[#B9AFC2] font-medium">رصيد الحساب المستقل الحالي (DEC-08):</span>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span
+                  class="text-3xl font-black font-mono tracking-tight"
+                  [ngClass]="(customer()?.outstandingBalance ?? 0) > 0 ? 'text-[#FCD34D]' : (customer()?.outstandingBalance ?? 0) < 0 ? 'text-[#4ADE80]' : 'text-[#F4EFF8]'"
+                >
+                  {{ customer()?.outstandingBalance | number:'1.2-2' }}
+                </span>
+                <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
+                @if ((customer()?.outstandingBalance ?? 0) > 0) {
+                  <span class="text-xs text-[#FCD34D] font-bold">(مدين للمتجر)</span>
+                } @else if ((customer()?.outstandingBalance ?? 0) < 0) {
+                  <span class="text-xs text-[#4ADE80] font-bold">(دائن للمتجر)</span>
+                } @else {
+                  <span class="text-xs text-[#B9AFC2]">(خالص / بدون مديونية)</span>
+                }
+              </div>
+            </div>
+
+            <button
+              type="button"
+              (click)="openAdjustModal()"
+              class="px-4 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold cursor-pointer transition-colors"
+            >
+              تسجيل تسوية مالية
+            </button>
+          </div>
+
+          <!-- System Invariant Banner (DEC-08) -->
+          <div class="p-3.5 rounded-xl bg-[#78350F]/20 border border-[#F59E0B]/40 text-xs text-[#FCD34D] flex items-start gap-2.5">
+            <span class="text-base">ℹ️</span>
+            <div>
+              <strong>قاعدة النظام المعتمدة (DEC-08):</strong>
+              <p class="text-[11px] text-[#B9AFC2] mt-0.5 leading-relaxed">
+                هذا الرصيد مستقل تماماً ويُدار بالتسويات اليدوية الإدارية فقط، ولا يتأثر تلقائياً بفواتير المبيعات أو تحصيل أقساط الفواتير لضمان الفصل التام بين سندات الفواتير التجارية وحساب العميل العام.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Immutable Balance Adjustment Audit History Table (DEC-08) -->
+        <div class="rounded-xl bg-[#1C1426] border border-[#453157] shadow-md overflow-hidden">
+          <div class="px-4 py-3 bg-[#30213D]/50 border-b border-[#453157] flex items-center justify-between">
+            <span class="text-xs font-bold text-[#F4EFF8] flex items-center gap-1.5">
+              
+              <span>سجل تدقيق التسويات المالية اليدوية (سجل دائم غير قابل للتعديل - DEC-08)</span>
+            </span>
+            <span class="text-xs text-[#B9AFC2]">
+              عدد الحركات: <strong class="text-[#F2BE45] font-mono">{{ balanceHistory().length }}</strong>
+            </span>
+          </div>
+
+          @if (balanceHistory().length === 0) {
+            <div class="p-8 text-center text-xs text-[#B9AFC2] space-y-2">
+              
+              <p class="font-bold text-[#F4EFF8]">لا توجد حركات تسوية مالية سابقة لهذا العميل</p>
+              <p class="text-[11px]">يتم تسجيل كافة التسويات اليدوية هنا فور إجرائها بشكل دائم.</p>
+            </div>
+          } @else {
+            <!-- Desktop Table View -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-right text-xs">
+                <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold">
+                  <tr>
+                    <th class="px-4 py-3 w-12 text-center">#</th>
+                    <th class="px-4 py-3">تاريخ ووقت التسوية</th>
+                    <th class="px-4 py-3 text-center">الرصيد السابق</th>
+                    <th class="px-4 py-3 text-center">قيمة التسوية</th>
+                    <th class="px-4 py-3 text-center">الرصيد الجديد</th>
+                    <th class="px-4 py-3">السبب والمبرر الإداري</th>
+                    <th class="px-4 py-3 text-center w-24">المستخدم</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
+                  @for (adj of balanceHistory(); track adj.id; let idx = $index) {
+                    <tr class="hover:bg-[#30213D]/30 transition-colors">
+                      <td class="px-4 py-3 text-center text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
+                      <td class="px-4 py-3 font-mono text-[#F4EFF8] text-[11px]">
+                        {{ adj.adjustedAtUtc | date:'dd/MM/yyyy, hh:mm a' }}
+                      </td>
+                      <td class="px-4 py-3 text-center font-mono text-[#B9AFC2]">
+                        {{ adj.balanceBefore | number:'1.2-2' }} ج.م
+                      </td>
+                      <!-- Adjustment Value with Sign -->
+                      <td class="px-4 py-3 text-center font-mono font-bold">
+                        @if (adj.adjustmentAmount > 0) {
+                          <span class="text-[#FCD34D]">+{{ adj.adjustmentAmount | number:'1.2-2' }} ج.م</span>
+                        } @else {
+                          <span class="text-[#4ADE80]">{{ adj.adjustmentAmount | number:'1.2-2' }} ج.م</span>
+                        }
+                      </td>
+                      <td class="px-4 py-3 text-center font-mono font-black text-[#F2BE45]">
+                        {{ adj.balanceAfter | number:'1.2-2' }} ج.م
+                      </td>
+                      <td class="px-4 py-3 text-[#F4EFF8]">
+                        {{ adj.reason }}
+                      </td>
+                      <td class="px-4 py-3 text-center font-mono text-[11px] text-[#B9AFC2]">
+                        مستخدم #{{ adj.adjustedByUserId }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Cards View (< 768px) -->
+            <div class="block md:hidden p-3 space-y-3">
+              @for (adj of balanceHistory(); track adj.id; let idx = $index) {
+                <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-4 shadow-sm space-y-3 transition-colors">
+                  <div class="flex items-center justify-between border-b border-[#453157]/50 pb-2 text-xs">
+                    <span class="text-xs text-[#B9AFC2] font-mono">حركة تسوية #{{ idx + 1 }}</span>
+                    <span class="font-mono text-[11px] text-[#F4EFF8]">
+                      {{ adj.adjustedAtUtc | date:'yyyy/MM/dd, hh:mm a' }}
+                    </span>
+                  </div>
+
+                  <!-- Financial Transition Grid -->
+                  <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 text-center text-xs">
+                    <div>
+                      <span class="text-[#B9AFC2] block text-[10px] mb-0.5">الرصيد السابق</span>
+                      <span class="font-mono font-semibold text-[#B9AFC2]">{{ adj.balanceBefore | number:'1.2-2' }}</span>
+                    </div>
+                    <div>
+                      <span class="text-[#B9AFC2] block text-[10px] mb-0.5">قيمة التسوية</span>
+                      <span class="font-mono font-bold" [ngClass]="adj.adjustmentAmount > 0 ? 'text-[#FCD34D]' : 'text-[#4ADE80]'">
+                        {{ adj.adjustmentAmount > 0 ? '+' : '' }}{{ adj.adjustmentAmount | number:'1.2-2' }}
+                      </span>
+                    </div>
+                    <div>
+                      <span class="text-[#F2BE45] block text-[10px] font-bold mb-0.5">الرصيد الجديد</span>
+                      <span class="font-mono font-black text-[#F2BE45]">{{ adj.balanceAfter | number:'1.2-2' }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Reason & User note -->
+                  <div class="text-xs space-y-1">
+                    <div class="text-[#F4EFF8]">
+                      <span class="text-[#B9AFC2] text-[11px]">السبب والمبرر: </span>
+                      <span>{{ adj.reason }}</span>
+                    </div>
+                    <div class="text-[11px] text-[#B9AFC2] font-mono">
+                      بواسطة: مستخدم #{{ adj.adjustedByUserId }}
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Edit Contact Modal -->
+      <app-customer-create-edit-modal
+        [isOpen]="editModalOpen()"
+        [customer]="customer()"
+        (closed)="closeEditModal()"
+        (saved)="onCustomerUpdated($event)"
+      />
+
+      <!-- Balance Adjustment Modal (DEC-08) -->
+      <app-customer-balance-adjustment-modal
+        [isOpen]="adjustModalOpen()"
+        [customer]="customer()"
+        (closed)="closeAdjustModal()"
+        (adjusted)="onBalanceAdjusted($event)"
+      />
+    </div>
+  `
+})
+export class CustomerDetailsComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly customersService = inject(CustomersService);
+
+  readonly customer = this.customersService.selectedCustomer;
+  readonly balanceHistory = this.customersService.balanceHistory;
+  readonly isLoading = this.customersService.isLoading;
+  readonly errorMessage = signal<string | null>(null);
+
+  readonly editModalOpen = signal<boolean>(false);
+  readonly adjustModalOpen = signal<boolean>(false);
+
+  ngOnInit(): void {
+    const idParam = this.route.snapshot.paramMap.get('id');
+    const customerId = Number(idParam);
+
+    if (!idParam || isNaN(customerId) || customerId <= 0) {
+      this.errorMessage.set('معرّف العميل غير صحيح');
+      return;
+    }
+
+    this.loadCustomerProfile(customerId);
+  }
+
+  loadCustomerProfile(id: number): void {
+    this.errorMessage.set(null);
+
+    this.customersService.getCustomerById(id).subscribe({
+      next: () => {
+        this.customersService.getBalanceHistory(id).subscribe();
+      },
+      error: (err) => {
+        if (err.status === 404) {
+          this.errorMessage.set('العميل المطلوب غير موجود');
+        } else {
+          this.errorMessage.set(err.error?.detail || err.error?.message || 'فشل في تحميل بيانات العميل');
+        }
+      }
+    });
+  }
+
+  openEditModal(): void {
+    this.editModalOpen.set(true);
+  }
+
+  closeEditModal(): void {
+    this.editModalOpen.set(false);
+  }
+
+  onCustomerUpdated(updated: CustomerDto): void {
+    this.customersService.selectedCustomer.set(updated);
+  }
+
+  openAdjustModal(): void {
+    this.adjustModalOpen.set(true);
+  }
+
+  closeAdjustModal(): void {
+    this.adjustModalOpen.set(false);
+  }
+
+  onBalanceAdjusted(adj: CustomerBalanceAdjustmentDto): void {
+    const c = this.customer();
+    if (c) {
+      this.customersService.selectedCustomer.update((current) =>
+        current ? { ...current, outstandingBalance: adj.balanceAfter } : null
+      );
+    }
+  }
+}

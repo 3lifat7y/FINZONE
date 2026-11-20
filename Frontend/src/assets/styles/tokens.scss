@@ -1,0 +1,224 @@
+/**
+ * Approved Luxury Cosmetic Design Tokens
+ * Complete Light & Dark Theme System for Younes Perfumes & Cosmetics POS
+ * Reference: Implementation-Plans/Frontend/04-DESIGN-REQUIREMENTS-AND-DESIGN-SYSTEM.md
+ */
+
+:root,
+[data-theme="dark"] {
+  /* Surfaces & Backgrounds (Dark Mode Luxury Plum/Purple Identity) */
+  --app-background: #100B18;
+  --surface-primary: #1C1426;
+  --surface-header: #171020;
+  --surface-secondary: #30213D;
+  --surface-muted: rgba(48, 33, 61, 0.6);
+  --surface-hover: #3C2B4D;
+  --surface-card: #1C1426;
+  --surface-overlay: #1C1426;
+
+  /* Sidebar Specifics */
+  --sidebar-bg: #1C1426;
+  --sidebar-header: #171020;
+
+  /* Typography */
+  --text-primary: #F4EFF8;
+  --text-secondary: #B9AFC2;
+  --text-muted: #8E829B;
+  --text-disabled: #645873;
+
+  /* Borders & Dividers */
+  --border-default: #453157;
+  --border-strong: #5D4375;
+  --border-subtle: rgba(69, 49, 87, 0.4);
+
+  /* Brand Accents */
+  --accent-gold: #F2BE45;
+  --accent-gold-hover: #D99B32;
+  --accent-gold-soft: rgba(242, 190, 69, 0.15);
+  --accent-plum: #30213D;
+  --btn-text: #1C1426;
+
+  /* Form Controls */
+  --input-bg: #30213D;
+  --input-border: #453157;
+  --input-text: #F4EFF8;
+  --input-placeholder: #8E829B;
+
+  /* Shadows */
+  --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --overlay-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+
+  /* Semantic Status Colors */
+  --status-success: #22C55E;
+  --status-success-bg: rgba(34, 197, 94, 0.15);
+  --status-success-text: #4ADE80;
+  --status-success-border: #22C55E;
+
+  --status-warning: #F59E0B;
+  --status-warning-bg: #78350F;
+  --status-warning-text: #FCD34D;
+  --status-warning-border: #F59E0B;
+
+  --status-danger: #EF4444;
+  --status-danger-bg: #7F1D1D;
+  --status-danger-text: #FCA5A5;
+  --status-danger-border: #EF4444;
+
+  --status-info: #3B82F6;
+  --status-info-bg: #1E3A8A;
+  --status-info-text: #93C5FD;
+  --status-info-border: #3B82F6;
+
+  /* Functional Button Solid Colors (Dark Mode) */
+  --btn-primary-bg: #F2BE45;
+  --btn-primary-hover: #D99B32;
+  --btn-primary-text: #1C1426;
+
+  --btn-success-bg: #16A34A;
+  --btn-success-hover: #15803D;
+  --btn-success-text: #FFFFFF;
+
+  --btn-danger-bg: #DC2626;
+  --btn-danger-hover: #B91C1C;
+  --btn-danger-text: #FFFFFF;
+
+  --btn-edit-bg: #2563EB;
+  --btn-edit-hover: #1D4ED8;
+  --btn-edit-text: #FFFFFF;
+
+  --btn-warning-bg: #EA580C;
+  --btn-warning-hover: #C2410C;
+  --btn-warning-text: #FFFFFF;
+
+  --btn-secondary-bg: #30213D;
+  --btn-secondary-hover: #3C2B4D;
+  --btn-secondary-text: #F4EFF8;
+  --btn-secondary-border: #453157;
+
+  --btn-print-bg: #0D9488;
+  --btn-print-hover: #0F766E;
+  --btn-print-text: #FFFFFF;
+
+  /* Legacy Backward-Compatibility Variables */
+  --color-deep-plum: #100B18;
+  --color-dark-purple: #1C1426;
+  --color-muted-purple: #30213D;
+  --color-purple-border: #453157;
+  --color-golden-yellow: #F2BE45;
+  --color-warm-gold: #D99B32;
+  --color-off-white: #F4EFF8;
+  --color-muted-text: #B9AFC2;
+  --color-status-success: #22C55E;
+  --color-status-warning: #F59E0B;
+  --color-status-danger: #EF4444;
+  --color-status-info: #3B82F6;
+}
+
+[data-theme="light"] {
+  /* Surfaces & Backgrounds (Luxury Rich Soft-Lavender & Warm Gold Brand Identity) */
+  --app-background: #F7F5FA;       /* Pearlescent Soft Lavender-Ivory Canvas */
+  --surface-primary: #FFFFFF;      /* Crisp Pure White Base Surface */
+  --surface-header: #F4EEFA;       /* Soft Plum-Tinted Header Surface */
+  --surface-secondary: #F1EBF7;    /* Rich Lavender-Plum Tint for Table Headers, Filters, Sub-Panels */
+  --surface-muted: #FAF6FD;        /* Soft Tinted Surface & Row Hover */
+  --surface-hover: #ECE2F5;        /* Interactive Surface Hover */
+  --surface-card: #FFFFFF;         /* Pure Clean Card Surface */
+  --surface-overlay: #FFFFFF;      /* Modal / Dialog / Drawer Surface */
+
+  /* Sidebar Specifics */
+  --sidebar-bg: #FCFAFD;
+  --sidebar-header: #F4EEFA;
+
+  /* Typography (High Contrast, Deep Royal Plum & Lavender-Slate Hierarchy) */
+  --text-primary: #1C1028;         /* Deep Luxury Plum Text (> 13:1 contrast) */
+  --text-secondary: #554168;       /* Deep Plum-Slate Secondary Text (> 7:1 contrast) */
+  --text-muted: #76638C;           /* Elegant Lavender-Slate Muted Text (> 4.8:1 contrast) */
+  --text-disabled: #A392B5;        /* Disabled / Placeholder Text */
+
+  /* Borders & Dividers */
+  --border-default: #E3D7F0;       /* Soft Royal Purple Borders */
+  --border-strong: #CBB6E2;        /* Strong Royal Purple Borders */
+  --border-subtle: #F0E8F8;        /* Subtle Separators */
+
+  /* Brand Accents (Younes Gold & Plum) */
+  --accent-gold: #D99B32;          /* Rich Luxury Warm Gold */
+  --accent-gold-hover: #B45309;    /* Deep Golden Amber */
+  --accent-gold-soft: rgba(217, 155, 50, 0.15);
+  --accent-plum: #4A1D6D;          /* Rich Royal Plum */
+  --btn-text: #1C1028;             /* High Contrast Button Text */
+
+  /* Form Controls */
+  --input-bg: #FFFFFF;             /* Clean White Input Background */
+  --input-border: #E3D7F0;         /* Soft Royal Purple Input Border */
+  --input-text: #1C1028;           /* Primary Text */
+  --input-placeholder: #8C7B9E;     /* Muted Placeholder Text */
+
+  /* Shadows (Refined Soft Luxury Shadows) */
+  --card-shadow: 0 3px 12px rgba(28, 16, 40, 0.06), 0 1px 3px rgba(28, 16, 40, 0.04);
+  --overlay-shadow: 0 12px 36px rgba(28, 16, 40, 0.12);
+
+  /* Semantic Status Colors (Rich, Colorful, High-Contrast WCAG AA/AAA) */
+  --status-success: #16A34A;
+  --status-success-bg: #DCFCE7;
+  --status-success-text: #14532D;   /* Dark readable green (> 7.5:1 contrast) */
+  --status-success-border: #86EFAC;
+
+  --status-warning: #D97706;
+  --status-warning-bg: #FEF3C7;
+  --status-warning-text: #78350F;   /* Dark readable amber (> 7.5:1 contrast) */
+  --status-warning-border: #FCD34D;
+
+  --status-danger: #DC2626;
+  --status-danger-bg: #FEE2E2;
+  --status-danger-text: #7F1D1D;    /* Dark readable red (> 8:1 contrast) */
+  --status-danger-border: #FCA5A5;
+
+  --status-info: #2563EB;
+  --status-info-bg: #EFF6FF;
+  --status-info-text: #1E3A8A;      /* Dark readable blue (> 8:1 contrast) */
+  --status-info-border: #93C5FD;
+
+  /* Functional Button Solid Colors (Light Mode) */
+  --btn-primary-bg: #D99B32;
+  --btn-primary-hover: #B45309;
+  --btn-primary-text: #FFFFFF;
+
+  --btn-success-bg: #16A34A;
+  --btn-success-hover: #15803D;
+  --btn-success-text: #FFFFFF;
+
+  --btn-danger-bg: #DC2626;
+  --btn-danger-hover: #B91C1C;
+  --btn-danger-text: #FFFFFF;
+
+  --btn-edit-bg: #2563EB;
+  --btn-edit-hover: #1D4ED8;
+  --btn-edit-text: #FFFFFF;
+
+  --btn-warning-bg: #EA580C;
+  --btn-warning-hover: #C2410C;
+  --btn-warning-text: #FFFFFF;
+
+  --btn-secondary-bg: #EDE4F5;
+  --btn-secondary-hover: #DFD0EE;
+  --btn-secondary-text: #2D0F4E;
+  --btn-secondary-border: #CBB5E2;
+
+  --btn-print-bg: #0F766E;
+  --btn-print-hover: #115E59;
+  --btn-print-text: #FFFFFF;
+
+  /* Legacy Backward-Compatibility Variables in Light Mode */
+  --color-deep-plum: #F7F5FA;
+  --color-dark-purple: #FFFFFF;
+  --color-muted-purple: #F1EBF7;
+  --color-purple-border: #E3D7F0;
+  --color-golden-yellow: #B45309;
+  --color-warm-gold: #B45309;
+  --color-off-white: #1C1028;
+  --color-muted-text: #554168;
+  --color-status-success: #14532D;
+  --color-status-warning: #78350F;
+  --color-status-danger: #7F1D1D;
+  --color-status-info: #1E3A8A;
+}
