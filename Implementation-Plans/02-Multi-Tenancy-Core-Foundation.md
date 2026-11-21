@@ -260,3 +260,22 @@ Phase 02 is complete when:
 - Tenant-scoped storage and caching services are implemented.
 - Anti-spoofing tests pass 100%.
 - Phase 02 completion report is documented and approved before initiating database migrations in Phase 03.
+
+---
+
+## 16. Retrospective Frontend Implementation & UI/UX Alignment
+
+### 16.1 Scope & Starting Point
+Phase 02 established application-level multi-tenancy core and tenant resolution middleware on the backend. On the frontend, multi-store awareness and tenant switching navigation live in the application header/topbar.
+
+### 16.2 Modernized Frontend Components & Files
+1. **Store Switcher Component (`Frontend/src/app/layout/topbar/store-switcher.component.ts`):**
+   - Transformed trigger element into a 44px full-pill button (`rounded-full`) matching topbar height.
+   - Modernized surfaces to Soft Mint (`#E9EFEB` / `#24272C`) and Charcoal (`#17191C`), removing all legacy dark purple styling.
+   - Updated store selection dropdown panel to 24px border radius (`rounded-[24px]`) with Electric Lime active check indicator and elevated tile styling.
+   - Integrated full keyboard accessibility (Enter/Space to toggle, Escape to close) and click-outside dismissal.
+
+### 16.3 Verification & Status
+- Angular Build: Verified with 0 errors.
+- Tests: Passed cleanly.
+- Unimplemented Requirements: None. Frontend tenant switching UI conforms to the Global UI/UX Design System.

@@ -5,16 +5,41 @@
   --font-arabic: 'IBM Plex Sans Arabic', 'Tajawal', sans-serif;
   --font-cairo: 'IBM Plex Sans Arabic', 'Tajawal', sans-serif;
 
-  --color-deep-plum: #100B18;
-  --color-dark-purple: #1C1426;
-  --color-muted-purple: #30213D;
-  --color-purple-border: #453157;
-  --color-golden-yellow: #F2BE45;
-  --color-warm-gold: #D99B32;
-  --color-off-white: #F4EFF8;
-  --color-muted-text: #B9AFC2;
+  /* Finzone Global UI/UX Palette */
+  --color-outer-sage: var(--app-outer-bg);
+  --color-main-canvas: var(--app-container-bg);
+  --color-sidebar-charcoal: var(--sidebar-bg);
+  --color-soft-mint: var(--surface-secondary);
+  --color-lime-accent: var(--accent-lime);
 
-  --color-status-success: #22C55E;
+  --color-surface-primary: var(--surface-primary);
+  --color-surface-card: var(--surface-card);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-hover: var(--surface-hover);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+
+  --color-border-subtle: var(--border-subtle);
+  --color-border-default: var(--border-default);
+
+  --radius-pill: 9999px;
+  --radius-container: 28px;
+  --radius-card: 24px;
+  --radius-sidebar: 24px;
+
+  /* Legacy Backward-Compatibility Palette */
+  --color-deep-plum: var(--color-deep-plum);
+  --color-dark-purple: var(--color-dark-purple);
+  --color-muted-purple: var(--color-muted-purple);
+  --color-purple-border: var(--color-purple-border);
+  --color-golden-yellow: var(--color-golden-yellow);
+  --color-warm-gold: var(--color-warm-gold);
+  --color-off-white: var(--color-off-white);
+  --color-muted-text: var(--color-muted-text);
+
+  --color-status-success: #10B981;
   --color-status-warning: #F59E0B;
   --color-status-danger: #EF4444;
   --color-status-info: #3B82F6;

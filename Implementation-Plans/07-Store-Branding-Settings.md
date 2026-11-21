@@ -3,8 +3,10 @@
 **Document:** `07-Store-Branding-Settings.md`  
 **Location:** `Implementation-Plans/07-Store-Branding-Settings.md`  
 **Status:** Approved Implementation Plan  
-**Phase Sequence:** Phase 07 of 12  
+**Phase Sequence:** Phase 07 of 16  
+**Phase Classification:** Full-Stack (Backend Branding & Settings + Frontend ThemeService & Settings UI)  
 **Prerequisites:** Phase 06 Registration & Onboarding Approved  
+**Global Frontend Dependency:** Mandatory adherence to `Global-Frontend-UI-UX-Design-System.md`, shell geometry preservation, and shared component reuse  
 **Strict Policy Enforcement:** Zero Bypass of Mandatory Personal PIN; No Store Setting Can Disable Personal PIN  
 
 ---
@@ -121,10 +123,19 @@ CREATE TABLE TenantSettings (
 
 ## 7. Frontend Implementation
 
-### 7.1 Dynamic CSS Theming
+### 7.1 Dynamic CSS Theming & Shell Preservation Invariant
 In `Frontend/src/app/core/services/theme.service.ts`:
+- Note: `ThemeService` already exists in the application; this phase extends it with the `applyBranding(branding: TenantBranding)` method.
+- **Critical Architectural Guardrail:** Dynamic tenant branding applies custom tenant brand accents (e.g. `--primary-color`, `--accent-color`) without mutating or replacing the underlying Finzone Global Design System foundations:
+  - The Outer Sage canvas (`--color-outer-sage: #AAB8AF`) remains intact.
+  - The Floating Application Container (`--color-main-canvas: #F3F5F3`, radius 28px) remains immutable.
+  - The Deep Charcoal floating sidebar (`--color-sidebar-charcoal: #17191C`) remains universal.
+  - Full pill geometry (`rounded-full`) for buttons and badges is preserved.
+  - WCAG AA contrast standards are strictly enforced on custom colors (automatic contrast validation on color pickers).
+
 ```typescript
 applyBranding(branding: TenantBranding): void {
+  // Dynamically inject tenant branding properties while preserving global shell tokens
   document.documentElement.style.setProperty('--primary-color', branding.primaryColor);
   document.documentElement.style.setProperty('--accent-color', branding.accentColor);
 }
@@ -136,6 +147,53 @@ In `Frontend/src/app/core/services/thermal-printer.service.ts`:
 - Center-align dynamic store name and custom receipt header.
 - Print formatted invoice total with dynamic tenant currency symbol.
 - Print tenant-customized footer note.
+- Guarantee strict `@media print` CSS isolation preventing any web UI or sidebar leakage onto 80mm thermal receipts.
+
+### 7.3 Global UI/UX Design System Integration & Settings View
+The Settings component (`Frontend/src/app/features/settings/settings.component.ts`) must strictly consume the shared component catalog:
+1. **Layout Structure:**
+   - Mounts within `AppShellComponent`.
+   - Wrapped by `PageContainerComponent` with standardized `PageHeaderComponent` ("إعدادات المتجر والهوية البصرية").
+2. **Form Controls:**
+   - Text inputs: `AppInputComponent` (Store Name, Receipt Header, Receipt Footer) with 44px touch targets.
+   - Boolean toggles: `AppSwitchComponent` (Auto-Lock toggle, Auto-Cut receipt toggle).
+   - Selection menus: `AppSelectComponent` (Timezone dropdown, Currency dropdown).
+   - Color picker: Integrated with luminance contrast validator, providing preset accessible palette options.
+   - Logo upload: Drag-and-drop container (`rounded-2xl border-dashed border-2 border-border-default`) with image preview.
+3. **Receipt Preview Card:**
+   - 80mm simulated receipt container (`bg-white text-black font-mono p-6 rounded-2xl shadow-sm border border-border-subtle`).
+   - Western digits `0-9` exclusively for prices and invoice numbers.
+4. **Action Buttons:**
+   - `AppButtonComponent` with full pill geometry (`rounded-full`):
+     - Primary: Electric Lime (`bg-accent-lime text-text-primary`) for "حفظ التغييرات".
+     - Neutral: Soft Mint (`bg-surface-secondary text-text-primary`) for "إعادة ضبط".
+5. **Feedback & Alerts:**
+   - `ToastComponent` for instant feedback upon successful settings save.
+
+```markdown
+> ### MANDATORY GLOBAL FRONTEND DESIGN STANDARD
+> Before implementing any frontend page, component, workflow, or UI modification, read and follow:
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md`
+>
+> Also inspect the existing implemented shared design-system components in `Frontend/src/app/shared/components/` and tokens in `Frontend/src/assets/styles/tokens.scss`.
+>
+> All frontend work must reuse and comply with the global Finzone visual identity:
+> - Outer Sage Green canvas (`#AAB8AF`).
+> - Floating off-white application container (`#F3F5F3`, radius 28px).
+> - Floating collapsible charcoal navigation sidebar (`#17191C`, collapsed by default on desktop).
+> - Electric Lime accent (`#E9FF78`) for primary CTAs and active route indicators.
+> - Soft Mint surfaces (`#E9EFEB`) and pure white cards (`#FFFFFF`).
+> - Rounded pill action buttons and horizontal pill tabs (`rounded-full`).
+> - Minimal outline icons (`@lucide/angular`) with 44px minimum touch targets.
+> - Standard Western Arabic digits (`0-9`) for all financial amounts, stock balances, and barcodes.
+>
+> Do not introduce a separate visual design system, rogue UI libraries, or conflicting component styles.
+> If a new UI pattern is required, extend the global design system centrally and document the extension.
+```
 
 ---
 
@@ -158,9 +216,9 @@ In `Frontend/src/app/core/services/thermal-printer.service.ts`:
 | `Backend/src/PosSystem.Application/Features/Settings/Commands/UpdateTenantBrandingCommand.cs` | Create | Tenancy / Settings | Command | Updates store name, colors, and receipt text | Low |
 | `Backend/src/PosSystem.Application/Features/Settings/Commands/UpdateTenantSettingsCommand.cs` | Create | Tenancy / Settings | Command | Updates auto-lock, printer, and industry JSON | Low |
 | `Backend/src/PosSystem.Api/Controllers/SettingsController.cs` | Modify | Api | Controller | Scoped to active tenant | Medium |
-| `Frontend/src/app/core/services/theme.service.ts` | Create | Frontend Core | Dynamic theme | Injects CSS custom properties | Low |
+| `Frontend/src/app/core/services/theme.service.ts` | Modify | Frontend Core | Dynamic theme | Extends runtime tenant branding injection while preserving tokens | Low |
 | `Frontend/src/app/core/services/thermal-printer.service.ts` | Modify | Frontend POS | Receipts | Uses tenant branding in 80mm ESC/POS output | Medium |
-| `Frontend/src/app/features/settings/settings.component.ts` | Modify | Frontend Settings | UI Component | Integrates branding editor and color picker | Low |
+| `Frontend/src/app/features/settings/settings.component.ts` | Modify | Frontend Settings | UI Component | Integrates branding editor, color picker, and receipt preview using shared components | Low |
 
 ---
 
@@ -169,9 +227,9 @@ In `Frontend/src/app/core/services/thermal-printer.service.ts`:
 - **Task 07.1:** Create `TenantBranding` and `TenantSetting` entities and EF Core configurations.
 - **Task 07.2:** Implement branding and settings MediatR commands and queries.
 - **Task 07.3:** Implement secure logo upload endpoint with MIME and magic-byte inspection.
-- **Task 07.4:** Implement Angular `ThemeService` applying CSS variables dynamically.
+- **Task 07.4:** Extend Angular `ThemeService` to apply tenant branding CSS variables dynamically while preserving Global UI/UX shell tokens.
 - **Task 07.5:** Refactor Angular `ThermalPrinterService` to pull branding dynamically.
-- **Task 07.6:** Update Angular Settings view with visual branding editor (color pickers, receipt preview).
+- **Task 07.6:** Update Angular Settings view with visual branding editor (color pickers, receipt preview) consuming shared components (`AppInputComponent`, `AppSwitchComponent`, `AppButtonComponent`).
 - **Task 07.7:** Author automated tests verifying branding isolation across stores.
 
 ---

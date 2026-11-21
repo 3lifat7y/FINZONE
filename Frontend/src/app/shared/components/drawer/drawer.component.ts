@@ -2,11 +2,12 @@ import { Component, input, output, HostListener, ChangeDetectionStrategy } from 
 import { CommonModule } from '@angular/common';
 
 /**
- * Slide-Over Drawer Primitive
- * Used for Active Sales Drafts Drawer, quick cart review, and mobile navigation.
- * Fully responsive on mobile with 0-margin edge alignment, 44px close target, and hidden scrollbars.
- * Adapts between Dark Purple in Dark Mode and Warm Cream in Light Mode.
- * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/SHARED-COMPONENTS-PLAN.md
+ * Global Slide-Out Drawer Primitive
+ * Conforms to Global-Frontend-UI-UX-Design-System.md & Global-Frontend-Component-Catalog.md:
+ * - Trailing edge slide-out panel (right in RTL, left in LTR).
+ * - Dimmed backdrop: #17191C/65 without GPU blur.
+ * - Surface: Crisp White #FFFFFF / Dark Charcoal #1C1F23 with subtle border.
+ * - 44px minimum touch targets on close trigger.
  */
 @Component({
   selector: 'app-drawer',
@@ -16,24 +17,25 @@ import { CommonModule } from '@angular/common';
   template: `
     @if (isOpen()) {
       <div
-        class="fixed inset-0 z-50 overflow-hidden bg-[#100B18]/80 drawer-backdrop"
+        class="fixed inset-0 z-50 overflow-hidden bg-[#17191C]/65 drawer-backdrop"
         (click)="closeDrawer()"
         role="dialog"
         aria-modal="true"
+        dir="rtl"
       >
         <div class="fixed inset-y-0 right-0 flex max-w-full pl-0 sm:pl-10">
           <div
             [ngClass]="widthClass"
-            class="w-screen bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] shadow-md flex flex-col justify-between drawer-panel"
+            class="w-screen bg-[#FFFFFF] dark:bg-[#1C1F23] border-l border-[#E2E8E3] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] shadow-2xl flex flex-col justify-between drawer-panel"
             (click)="$event.stopPropagation()"
           >
             <!-- Header -->
-            <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#453157] bg-[#30213D]/40 drawer-header">
-              <h2 class="text-sm sm:text-base font-bold text-[#F4EFF8] truncate drawer-title">{{ title() }}</h2>
+            <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#E2E8E3] dark:border-[#2D3339] bg-[#F3F5F3] dark:bg-[#17191C] drawer-header">
+              <h2 class="text-sm sm:text-base font-bold text-[#111315] dark:text-[#F3F5F3] truncate drawer-title">{{ title() }}</h2>
               <button
                 type="button"
                 (click)="closeDrawer()"
-                class="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#B9AFC2] hover:text-[#F2BE45] p-2 rounded-xl hover:bg-[#30213D] cursor-pointer drawer-close-btn"
+                class="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5A6860] dark:text-[#8B9690] hover:text-[#111315] dark:hover:text-[#F3F5F3] p-2 rounded-full hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] cursor-pointer drawer-close-btn"
                 title="إغلاق (Esc)"
                 aria-label="إغلاق"
               >
@@ -44,46 +46,19 @@ import { CommonModule } from '@angular/common';
             </div>
 
             <!-- Content Area -->
-            <div class="flex-1 overflow-y-auto p-4 sm:p-6 touch-scroll drawer-content">
+            <div class="flex-1 overflow-y-auto p-5 sm:p-6 touch-scroll drawer-content">
               <ng-content></ng-content>
             </div>
 
             <!-- Optional Footer -->
-            <div class="p-3.5 sm:p-4 border-t border-[#453157] bg-[#30213D]/40 drawer-footer">
+            <div class="p-4 sm:p-5 border-t border-[#E2E8E3] dark:border-[#2D3339] bg-[#F3F5F3]/50 dark:bg-[#17191C]/50 drawer-footer">
               <ng-content select="[drawer-footer]"></ng-content>
             </div>
           </div>
         </div>
       </div>
     }
-  `,
-  styles: [`
-    :host-context([data-theme="light"]) {
-      .drawer-backdrop {
-        background-color: rgba(41, 34, 27, 0.45) !important;
-      }
-      .drawer-panel {
-        background-color: var(--surface-card, #FFFFFF) !important;
-        border-color: var(--border-default, #E7E3DA) !important;
-        color: var(--text-primary, #29221B) !important;
-      }
-      .drawer-header,
-      .drawer-footer {
-        background-color: var(--surface-secondary, #F5F3EE) !important;
-        border-color: var(--border-default, #E7E3DA) !important;
-      }
-      .drawer-title {
-        color: var(--text-primary, #29221B) !important;
-      }
-      .drawer-close-btn {
-        color: var(--text-secondary, #625B52) !important;
-      }
-      .drawer-close-btn:hover {
-        color: var(--accent-gold-hover, #A66A16) !important;
-        background-color: var(--surface-hover, #EFECE5) !important;
-      }
-    }
-  `]
+  `
 })
 export class DrawerComponent {
   readonly isOpen = input<boolean>(false);
@@ -102,12 +77,12 @@ export class DrawerComponent {
   get widthClass(): string {
     switch (this.width()) {
       case 'sm':
-        return 'max-w-xs sm:max-w-xs';
+        return 'max-w-xs';
       case 'lg':
-        return 'max-w-full sm:max-w-xl';
+        return 'max-w-xl';
       case 'md':
       default:
-        return 'max-w-full sm:max-w-md';
+        return 'max-w-md';
     }
   }
 

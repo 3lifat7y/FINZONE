@@ -3,8 +3,10 @@
 **Document:** `06-Registration-Onboarding.md`  
 **Location:** `Implementation-Plans/06-Registration-Onboarding.md`  
 **Status:** Approved Implementation Plan  
-**Phase Sequence:** Phase 06 of 12  
+**Phase Sequence:** Phase 06 of 16  
+**Phase Classification:** Full-Stack (Backend API & Provisioning + Frontend Onboarding Wizard)  
 **Prerequisites:** Phase 05 Subscription & Entitlements Approved  
+**Global Frontend Dependency:** Mandatory adherence to `Global-Frontend-UI-UX-Design-System.md` and shared component library  
 **Core Architectural Requirement:** Fully Transactional Multi-Step Provisioning with Rollback; Zero Legacy Customer Data Seeding  
 
 ---
@@ -172,6 +174,50 @@ Create `Frontend/src/app/features/onboarding/onboarding-wizard.component.ts`:
 - **Step 6: Personal Cashier PIN:** Mandatory 4-6 digit PIN entry with confirmation.
 - **Step 7: Launching:** Animated setup loader polling provisioning completion.
 
+### 7.2 Global UI/UX Design System Integration & Shared Component Mapping
+The onboarding wizard is public/pre-login, but must strictly conform to the Finzone Global UI/UX Design System standard (`Global-Frontend-UI-UX-Design-System.md`):
+
+1. **Canvas & Shell Containment:**
+   - Outer Canvas: Deep Sage Green (`--color-outer-sage: #AAB8AF` / `bg-outer-sage`).
+   - Floating Card: Centered floating card with 28px border radius (`rounded-3xl` / `--radius-container`), off-white surface (`--color-main-canvas: #F3F5F3`), and subtle elevation (`shadow-floating`).
+2. **Action Buttons & Form Controls:**
+   - Primary Calls to Action: `AppButtonComponent` with full pill geometry (`rounded-full`), Electric Lime accent (`--color-lime-accent: #E9FF78`), dark charcoal text (`text-[#111315]`), font-bold, minimum 44px touch height (`h-11 px-6`).
+   - Secondary / Back Buttons: `AppButtonComponent` Neutral / Mint variant (`bg-surface-secondary text-text-primary rounded-full`).
+   - Form Inputs: `AppInputComponent` with 12px-14px corner radius (`rounded-xl`), 44px minimum height, inline validation error text, and clear focus ring (`ring-2 ring-accent-lime/20`).
+3. **Card Displays & Navigation:**
+   - Industry Selection Cards: Responsive grid (`ResponsiveGridComponent`) using `rounded-2xl` cards (`#FFFFFF` in light mode), outline iconography (`@lucide/angular`), and selected indicator with Lime border (`border-[#E9FF78]`).
+   - Plan Comparison Cards: Reusable `PricingCardComponent` with pill badge and highlight card patterns.
+   - Wizard Progress Indicator: Horizontal pill step indicator (`rounded-full bg-surface-secondary p-1`).
+4. **Bilingual & Numeric Formatting:**
+   - RTL First: Native Arabic right-to-left layout with clean LTR mirroring.
+   - Strict Western Digits: All step numbers, phone prefixes, plan prices, and PIN inputs must use Western Arabic digits (`0-9`).
+5. **No Independent Design Systems:** Zero custom hex colors, zero third-party UI libraries (Bootstrap, Material, PrimeNG).
+
+```markdown
+> ### MANDATORY GLOBAL FRONTEND DESIGN STANDARD
+> Before implementing any frontend page, component, workflow, or UI modification, read and follow:
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md`
+>
+> Also inspect the existing implemented shared design-system components in `Frontend/src/app/shared/components/` and tokens in `Frontend/src/assets/styles/tokens.scss`.
+>
+> All frontend work must reuse and comply with the global Finzone visual identity:
+> - Outer Sage Green canvas (`#AAB8AF`).
+> - Floating off-white application container (`#F3F5F3`, radius 28px).
+> - Floating collapsible charcoal navigation sidebar (`#17191C`, collapsed by default on desktop).
+> - Electric Lime accent (`#E9FF78`) for primary CTAs and active route indicators.
+> - Soft Mint surfaces (`#E9EFEB`) and pure white cards (`#FFFFFF`).
+> - Rounded pill action buttons and horizontal pill tabs (`rounded-full`).
+> - Minimal outline icons (`@lucide/angular`) with 44px minimum touch targets.
+> - Standard Western Arabic digits (`0-9`) for all financial amounts, stock balances, and barcodes.
+>
+> Do not introduce a separate visual design system, rogue UI libraries, or conflicting component styles.
+> If a new UI pattern is required, extend the global design system centrally and document the extension.
+```
+
 ---
 
 ## 8. Industry Impact
@@ -201,7 +247,7 @@ Create `Frontend/src/app/features/onboarding/onboarding-wizard.component.ts`:
 - **Task 06.2:** Implement `TenantProvisioningService` with transactional rollback.
 - **Task 06.3:** Implement `RegisterTenantCommand` with FluentValidation rules.
 - **Task 06.4:** Create `OnboardingController` with public endpoints.
-- **Task 06.5:** Build Angular 6-step Onboarding Wizard with reactive validation.
+- **Task 06.5:** Build Angular 6-step Onboarding Wizard adhering strictly to the Global UI/UX Design System (Sage background, floating card container, full pill `AppButtonComponent`, `AppInputComponent`, and design tokens).
 - **Task 06.6:** Connect frontend wizard to registration API with loading states.
 - **Task 06.7:** Write integration tests simulating successful onboarding and transaction rollback on simulated step failure.
 

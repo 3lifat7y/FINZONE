@@ -4,7 +4,9 @@
 **Location:** `Implementation-Plans/15-Cloud-Synchronization-Engine.md`  
 **Status:** Proposed Implementation Plan  
 **Phase Sequence:** Phase 15 of 16  
+**Phase Classification:** Full-Stack (Backend Cloud Idempotency & Batch Sync + Desktop Sync Worker + Frontend Sync UI Telemetry)  
 **Prerequisites:** Phase 14 (Offline POS Engine) Approved and Verified  
+**Global Frontend Dependency:** Mandatory adherence to `Global-Frontend-UI-UX-Design-System.md`, topbar sync telemetry, and conflict review drawer  
 **Execution Objective:** Implement Resilient Background Sync Worker, Cloud Idempotent Processing Protocol (`OperationId`), Multi-Device Inventory Reconciliation, and Conflict Management Strategy  
 
 ---
@@ -276,6 +278,50 @@ The batch response therefore carries distinct fields: `DeliveryAcknowledged`, `F
   - Update top header in Angular POS to show sync badge ("Synced", "Syncing 3 items...", "Sync Failed - Retry").
   - Provide cashier manual "Sync Now" button (`F8`).
 
+### 8.1 Global UI/UX Design System Integration for Sync Telemetry
+The synchronization telemetry UI must strictly conform to the Global UI/UX Design System standard (`Global-Frontend-UI-UX-Design-System.md`):
+
+1. **Header Sync Badge Component (`sync-indicator.component.ts`):**
+   - Positioned in the operational header bar of `AppShellComponent`.
+   - Uses `AppBadgeComponent` with full pill geometry (`rounded-full px-3 py-1 text-xs font-bold`):
+     - *Fully Synchronized:* Success pill badge (`bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]`, green dot `#10B981`, label "متزامن").
+     - *Sync In-Progress:* Info pill badge (`bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]`, blue dot `#3B82F6 animate-pulse`, label "جاري المزامنة...").
+     - *Sync Conflict / Interrupted:* Danger/Warning pill badge (`bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]`, red dot `#EF4444`, label "تنبيه مزامنة").
+   - Attached to floating `TooltipDirective` detailing last sync timestamp and pending operation count.
+2. **Manual Sync Action Button:**
+   - Pill button consuming `AppButtonComponent` Neutral/Mint variant (`bg-surface-secondary text-text-primary rounded-full px-3 py-1 text-xs font-semibold hover:bg-surface-hover`).
+   - Bound to keyboard shortcut `F8` with visual keyboard keycap badge.
+3. **Sync Conflict Review Drawer:**
+   - Slide-out drawer consuming `DrawerComponent` sliding from trailing edge (right in RTL).
+   - Lists conflicting transactions with `HighlightCardComponent`, explanation text, and options to review or acknowledge.
+4. **Numeric Typography Standard:**
+   - Standard monospace font (`font-mono`) and Western Arabic digits (`0-9`) for all batch counts, retry numbers, and sync timestamps.
+
+```markdown
+> ### MANDATORY GLOBAL FRONTEND DESIGN STANDARD
+> Before implementing any frontend page, component, workflow, or UI modification, read and follow:
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md`
+>
+> Also inspect the existing implemented shared design-system components in `Frontend/src/app/shared/components/` and tokens in `Frontend/src/assets/styles/tokens.scss`.
+>
+> All frontend work must reuse and comply with the global Finzone visual identity:
+> - Outer Sage Green canvas (`#AAB8AF`).
+> - Floating off-white application container (`#F3F5F3`, radius 28px).
+> - Floating collapsible charcoal navigation sidebar (`#17191C`, collapsed by default on desktop).
+> - Electric Lime accent (`#E9FF78`) for primary CTAs and active route indicators.
+> - Soft Mint surfaces (`#E9EFEB`) and pure white cards (`#FFFFFF`).
+> - Rounded pill action buttons and horizontal pill tabs (`rounded-full`).
+> - Minimal outline icons (`@lucide/angular`) with 44px minimum touch targets.
+> - Standard Western Arabic digits (`0-9`) for all financial amounts, stock balances, and barcodes.
+>
+> Do not introduce a separate visual design system, rogue UI libraries, or conflicting component styles.
+> If a new UI pattern is required, extend the global design system centrally and document the extension.
+```
+
 ---
 
 ## 9. File Change Matrix
@@ -289,7 +335,7 @@ The batch response therefore carries distinct fields: `DeliveryAcknowledged`, `F
 | `Backend/src/PosSystem.Application/Features/Sync/Queries/GetCatalogDeltaQuery.cs` | Create | Application Sync | Delta changes query | Medium |
 | `Backend/src/PosSystem.DesktopHost/Workers/BackgroundSyncWorker.cs` | Create | Desktop Host | Client sync background loop | Medium |
 | `Backend/src/PosSystem.DesktopHost/Services/SyncQueueDispatcher.cs` | Create | Desktop Host | HTTP dispatcher & retry handler | Medium |
-| `Frontend/src/app/layout/topbar/sync-indicator.component.ts` | Create | Frontend Layout | Visual sync progress & error badges | Low |
+| `Frontend/src/app/layout/topbar/sync-indicator.component.ts` | Create | Frontend Layout | Visual sync progress & error badges consuming AppBadgeComponent, AppButtonComponent, and tokens | Low |
 
 ---
 

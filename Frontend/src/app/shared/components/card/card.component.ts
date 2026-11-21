@@ -2,8 +2,11 @@ import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 /**
- * Luxury Card Container Primitive
- * Muted Purple surface (#30213D) in Dark Mode, Warm Cream Card surface (#FFFFFF) in Light Mode
+ * Global Card Container Primitive
+ * Conforms to Global-Frontend-UI-UX-Design-System.md & Global-Frontend-Component-Catalog.md:
+ * - 24px border radius standard (rounded-[24px]).
+ * - Pure White surface (#FFFFFF) in Light Mode, Elevated Slate (#242A30) in Dark Mode.
+ * - Subtle border (#E2E8E3 / #2D3339) with Electric Lime hover highlight.
  */
 @Component({
   selector: 'app-card',
@@ -13,41 +16,22 @@ import { CommonModule } from '@angular/common';
   template: `
     <div
       [ngClass]="[
-        'rounded-xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] shadow-lg transition-all card-container',
-        hoverEffect() ? 'hover:border-[#D99B32] hover:shadow-[0_4px_20px_rgba(28,20,38,0.8)]' : '',
+        'rounded-[24px] bg-[#FFFFFF] dark:bg-[#242A30] border border-[#E2E8E3] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] shadow-sm transition-all card-container',
+        hoverEffect() ? 'hover:border-[#E9FF78] hover:shadow-md cursor-pointer' : '',
         paddingClass
       ]"
     >
       @if (title()) {
-        <div class="border-b border-[#453157] pb-3 mb-4 flex items-center justify-between card-header">
-          <h3 class="text-base font-semibold text-[#F4EFF8] card-title">{{ title() }}</h3>
+        <div class="border-b border-[#E2E8E3] dark:border-[#2D3339] pb-3 mb-4 flex items-center justify-between card-header">
+          <h3 class="text-base font-bold text-[#111315] dark:text-[#F3F5F3] card-title">{{ title() }}</h3>
           @if (subtitle()) {
-            <span class="text-xs text-[#B9AFC2] card-subtitle">{{ subtitle() }}</span>
+            <span class="text-xs text-[#5A6860] dark:text-[#9BAAA0] card-subtitle">{{ subtitle() }}</span>
           }
         </div>
       }
       <ng-content></ng-content>
     </div>
-  `,
-  styles: [`
-    :host-context([data-theme="light"]) {
-      .card-container {
-        background-color: var(--surface-card, #FFFFFF) !important;
-        border-color: var(--border-default, #E7E3DA) !important;
-        color: var(--text-primary, #29221B) !important;
-        box-shadow: var(--card-shadow, 0 3px 14px rgba(41, 34, 27, 0.06)) !important;
-      }
-      .card-header {
-        border-color: var(--border-default, #E7E3DA) !important;
-      }
-      .card-title {
-        color: var(--text-primary, #29221B) !important;
-      }
-      .card-subtitle {
-        color: var(--text-secondary, #625B52) !important;
-      }
-    }
-  `]
+  `
 })
 export class CardComponent {
   readonly title = input<string>('');
@@ -65,7 +49,7 @@ export class CardComponent {
         return 'p-6';
       case 'md':
       default:
-        return 'p-4 md:p-5';
+        return 'p-5 lg:p-6';
     }
   }
 }

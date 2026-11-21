@@ -23,17 +23,17 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
         <button
           type="button"
           (click)="toggleDropdown($event)"
-          class="min-h-[44px] px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold
-                 bg-[#E9EFEB] dark:bg-[#281A38] text-[#111315] dark:text-[#F4EFF8]
-                 border border-[#D1D9D3] dark:border-[#453157]
-                 hover:border-[#E9FF78] dark:hover:border-[#F2BE45]
+          class="min-h-[44px] px-4 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold
+                 bg-[#E9EFEB] dark:bg-[#24272C] text-[#111315] dark:text-[#F3F5F3]
+                 border border-[#D0DCD2] dark:border-[#2D3339]
+                 hover:border-[#E9FF78] dark:hover:border-[#E9FF78]
                  transition-all cursor-pointer shadow-sm focus:outline-none"
           [attr.aria-expanded]="isOpen()"
           aria-haspopup="listbox"
           title="تبديل الفرع النشط"
         >
           <!-- Store Icon -->
-          <svg class="w-4 h-4 text-[#5A6860] dark:text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 text-[#5A6860] dark:text-[#E9FF78] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
           </svg>
 
@@ -44,7 +44,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
 
           <!-- Chevron Indicator -->
           <svg
-            class="w-3.5 h-3.5 text-[#5A6860] dark:text-[#B9AFC2] transition-transform duration-200 flex-shrink-0"
+            class="w-3.5 h-3.5 text-[#5A6860] dark:text-[#9BAAA0] transition-transform duration-200 flex-shrink-0"
             [class.rotate-180]="isOpen()"
             fill="none"
             stroke="currentColor"
@@ -57,11 +57,11 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
         <!-- Floating Dropdown Menu Card -->
         @if (isOpen()) {
           <div
-            class="absolute top-full right-0 mt-2 w-72 rounded-2xl bg-[#FFFFFF] dark:bg-[#1C1F23]
-                   border border-[#E2E8E3] dark:border-[#2D3139] shadow-xl z-50 p-2 overflow-hidden animate-fade-in"
+            class="absolute top-full right-0 mt-2 w-72 rounded-[24px] bg-[#FFFFFF] dark:bg-[#1C1F23]
+                   border border-[#E2E8E3] dark:border-[#2D3339] shadow-2xl z-50 p-2.5 overflow-hidden animate-fade-in"
             role="listbox"
           >
-            <div class="px-3 py-2 text-[11px] font-bold text-[#5A6860] dark:text-[#8E9B93] border-b border-[#E2E8E3] dark:border-[#2D3139] mb-1">
+            <div class="px-3 py-2 text-[11px] font-bold text-[#5A6860] dark:text-[#9BAAA0] border-b border-[#E2E8E3] dark:border-[#2D3339] mb-1.5">
               الفروع والمتاجر المصرح بها
             </div>
 
@@ -71,11 +71,11 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
                   type="button"
                   (click)="onSelectStore(store.tenantId)"
                   [disabled]="isSwitching()"
-                  class="w-full min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-right text-xs
+                  class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 text-right text-xs
                          transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed
-                         hover:bg-[#F3F5F3] dark:hover:bg-[#26292E]"
+                         hover:bg-[#F3F5F3] dark:hover:bg-[#24272C]"
                   [class.bg-[#E9EFEB]]="store.isCurrent"
-                  [class.dark:bg-[#281A38]]="store.isCurrent"
+                  [class.dark:bg-[#2D353D]]="store.isCurrent"
                 >
                   <div class="flex items-center gap-2 min-w-0">
                     <!-- Store Checkmark -->
@@ -88,10 +88,10 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
                     }
 
                     <div class="min-w-0">
-                      <p class="font-bold text-[#111315] dark:text-[#F4EFF8] truncate">
+                      <p class="font-bold text-[#111315] dark:text-[#F3F5F3] truncate">
                         {{ store.storeName }}
                       </p>
-                      <p class="text-[10px] text-[#5A6860] dark:text-[#8E9B93] font-mono">
+                      <p class="text-[10px] text-[#5A6860] dark:text-[#9BAAA0] font-mono">
                         {{ store.tenantId.substring(0, 8) }}...
                       </p>
                     </div>
@@ -119,11 +119,11 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
         <!-- Single-Store Operator Pill Badge (Static) -->
         <div
           class="min-h-[36px] px-3.5 py-1 rounded-full inline-flex items-center gap-2 text-xs font-semibold
-                 bg-[#E9EFEB] dark:bg-[#281A38] text-[#111315] dark:text-[#F4EFF8]
-                 border border-[#D1D9D3] dark:border-[#453157] select-none"
+                 bg-[#E9EFEB] dark:bg-[#24272C] text-[#111315] dark:text-[#F3F5F3]
+                 border border-[#D0DCD2] dark:border-[#2D3339] select-none"
           title="المتجر الحالي"
         >
-          <svg class="w-3.5 h-3.5 text-[#5A6860] dark:text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-3.5 h-3.5 text-[#5A6860] dark:text-[#E9FF78] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
           </svg>
           <span class="max-w-[140px] truncate">

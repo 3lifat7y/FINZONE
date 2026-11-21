@@ -16,8 +16,9 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'keypad';
 
 /**
  * Functional Solid Button Primitive
- * High contrast WCAG AAA accessibility, clear functional solid colors,
- * distinguishable disabled states, and clean solid hover/active interactions without gradients.
+ * Aligned with Global-Frontend-UI-UX-Design-System.md & Global-Frontend-Component-Catalog.md
+ * High contrast WCAG AAA accessibility, full-pill geometry (rounded-full), 44px min touch target,
+ * Electric Lime (#E9FF78) primary call-to-action, Deep Charcoal (#17191C) secondary, and Soft Mint surfaces.
  */
 @Component({
   selector: 'app-button',
@@ -30,7 +31,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'keypad';
       [disabled]="disabled() || loading()"
       [ngClass]="[buttonClasses, 'app-btn-' + variant()]"
       (click)="handleClick($event)"
-      class="inline-flex items-center justify-center font-bold focus:outline-none focus:ring-2 focus:ring-[#D99B32] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none cursor-pointer gap-2 whitespace-nowrap transition-colors"
+      class="inline-flex items-center justify-center font-bold focus:outline-none focus:ring-2 focus:ring-[#E9FF78] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none cursor-pointer gap-2 whitespace-nowrap transition-colors"
     >
       @if (loading()) {
         <svg class="animate-spin h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24">
@@ -60,112 +61,110 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'keypad';
       width: 100%;
     }
 
-    :host-context([data-theme="light"]) {
-      .app-btn-primary {
-        background-color: var(--btn-primary-bg, #D99B32) !important;
-        color: var(--btn-primary-text, #FFFFFF) !important;
-        border-color: var(--btn-primary-hover, #B45309) !important;
-        box-shadow: none !important;
-      }
-      .app-btn-primary:hover:not(:disabled) {
-        background-color: var(--btn-primary-hover, #B45309) !important;
-        color: #FFFFFF !important;
-      }
+    .app-btn-primary {
+      background-color: var(--btn-primary-bg, #E9FF78) !important;
+      color: var(--btn-primary-text, #111315) !important;
+      border-color: var(--btn-primary-hover, #D7EE58) !important;
+      box-shadow: none !important;
+    }
+    .app-btn-primary:hover:not(:disabled) {
+      background-color: var(--btn-primary-hover, #D7EE58) !important;
+      color: var(--btn-primary-text, #111315) !important;
+    }
 
-      .app-btn-secondary {
-        background-color: var(--btn-secondary-bg, #EDE4F5) !important;
-        color: var(--btn-secondary-text, #2D0F4E) !important;
-        border-color: var(--btn-secondary-border, #CBB5E2) !important;
-        box-shadow: none !important;
-      }
-      .app-btn-secondary:hover:not(:disabled) {
-        background-color: var(--btn-secondary-hover, #DFD0EE) !important;
-        color: var(--btn-secondary-text, #2D0F4E) !important;
-      }
+    .app-btn-secondary {
+      background-color: var(--btn-secondary-bg, #17191C) !important;
+      color: var(--btn-secondary-text, #FFFFFF) !important;
+      border-color: var(--btn-secondary-border, #17191C) !important;
+      box-shadow: none !important;
+    }
+    .app-btn-secondary:hover:not(:disabled) {
+      background-color: var(--btn-secondary-hover, #2A2E33) !important;
+      color: var(--btn-secondary-text, #FFFFFF) !important;
+    }
 
-      .app-btn-success {
-        background-color: var(--btn-success-bg, #16A34A) !important;
-        color: var(--btn-success-text, #FFFFFF) !important;
-        border-color: var(--btn-success-hover, #15803D) !important;
-        box-shadow: none !important;
-      }
-      .app-btn-success:hover:not(:disabled) {
-        background-color: var(--btn-success-hover, #15803D) !important;
-        color: #FFFFFF !important;
-      }
+    .app-btn-success {
+      background-color: var(--btn-success-bg, #10B981) !important;
+      color: var(--btn-success-text, #FFFFFF) !important;
+      border-color: var(--btn-success-hover, #059669) !important;
+      box-shadow: none !important;
+    }
+    .app-btn-success:hover:not(:disabled) {
+      background-color: var(--btn-success-hover, #059669) !important;
+      color: #FFFFFF !important;
+    }
 
-      .app-btn-danger {
-        background-color: var(--btn-danger-bg, #DC2626) !important;
-        color: var(--btn-danger-text, #FFFFFF) !important;
-        border-color: var(--btn-danger-hover, #B91C1C) !important;
-        box-shadow: none !important;
-      }
-      .app-btn-danger:hover:not(:disabled) {
-        background-color: var(--btn-danger-hover, #B91C1C) !important;
-        color: #FFFFFF !important;
-      }
+    .app-btn-danger {
+      background-color: var(--btn-danger-bg, #EF4444) !important;
+      color: var(--btn-danger-text, #FFFFFF) !important;
+      border-color: var(--btn-danger-hover, #DC2626) !important;
+      box-shadow: none !important;
+    }
+    .app-btn-danger:hover:not(:disabled) {
+      background-color: var(--btn-danger-hover, #DC2626) !important;
+      color: #FFFFFF !important;
+    }
 
-      .app-btn-edit {
-        background-color: var(--btn-edit-bg, #2563EB) !important;
-        color: var(--btn-edit-text, #FFFFFF) !important;
-        border-color: var(--btn-edit-hover, #1D4ED8) !important;
-        box-shadow: none !important;
-      }
-      .app-btn-edit:hover:not(:disabled) {
-        background-color: var(--btn-edit-hover, #1D4ED8) !important;
-        color: #FFFFFF !important;
-      }
+    .app-btn-edit {
+      background-color: var(--btn-edit-bg, #3B82F6) !important;
+      color: var(--btn-edit-text, #FFFFFF) !important;
+      border-color: var(--btn-edit-hover, #2563EB) !important;
+      box-shadow: none !important;
+    }
+    .app-btn-edit:hover:not(:disabled) {
+      background-color: var(--btn-edit-hover, #2563EB) !important;
+      color: #FFFFFF !important;
+    }
 
-      .app-btn-warning {
-        background-color: var(--btn-warning-bg, #EA580C) !important;
-        color: var(--btn-warning-text, #FFFFFF) !important;
-        border-color: var(--btn-warning-hover, #C2410C) !important;
-        box-shadow: none !important;
-      }
-      .app-btn-warning:hover:not(:disabled) {
-        background-color: var(--btn-warning-hover, #C2410C) !important;
-        color: #FFFFFF !important;
-      }
+    .app-btn-warning {
+      background-color: var(--btn-warning-bg, #F59E0B) !important;
+      color: var(--btn-warning-text, #111315) !important;
+      border-color: var(--btn-warning-hover, #D97706) !important;
+      box-shadow: none !important;
+    }
+    .app-btn-warning:hover:not(:disabled) {
+      background-color: var(--btn-warning-hover, #D97706) !important;
+      color: #111315 !important;
+    }
 
-      .app-btn-print {
-        background-color: var(--btn-print-bg, #0F766E) !important;
-        color: var(--btn-print-text, #FFFFFF) !important;
-        border-color: var(--btn-print-hover, #115E59) !important;
-        box-shadow: none !important;
-      }
-      .app-btn-print:hover:not(:disabled) {
-        background-color: var(--btn-print-hover, #115E59) !important;
-        color: #FFFFFF !important;
-      }
+    .app-btn-print {
+      background-color: var(--btn-print-bg, #0F766E) !important;
+      color: var(--btn-print-text, #FFFFFF) !important;
+      border-color: var(--btn-print-hover, #115E59) !important;
+      box-shadow: none !important;
+    }
+    .app-btn-print:hover:not(:disabled) {
+      background-color: var(--btn-print-hover, #115E59) !important;
+      color: #FFFFFF !important;
+    }
 
-      .app-btn-outline {
-        background-color: transparent !important;
-        color: #B45309 !important;
-        border-color: #B45309 !important;
-      }
-      .app-btn-outline:hover:not(:disabled) {
-        background-color: #EDE4F5 !important;
-        color: #2D0F4E !important;
-      }
+    .app-btn-outline {
+      background-color: transparent !important;
+      color: var(--text-primary, #111315) !important;
+      border-color: var(--border-default, #D0DCD2) !important;
+    }
+    .app-btn-outline:hover:not(:disabled) {
+      background-color: var(--surface-secondary, #E9EFEB) !important;
+      color: var(--text-primary, #111315) !important;
+    }
 
-      .app-btn-ghost {
-        background-color: transparent !important;
-        color: #554168 !important;
-      }
-      .app-btn-ghost:hover:not(:disabled) {
-        background-color: #EDE4F5 !important;
-        color: #2D0F4E !important;
-      }
+    .app-btn-ghost {
+      background-color: transparent !important;
+      color: var(--text-secondary, #5A6860) !important;
+    }
+    .app-btn-ghost:hover:not(:disabled) {
+      background-color: var(--surface-secondary, #E9EFEB) !important;
+      color: var(--text-primary, #111315) !important;
+    }
 
-      .app-btn-keypad {
-        background-color: #FFFFFF !important;
-        color: #1C1028 !important;
-        border-color: #E3D7F0 !important;
-      }
-      .app-btn-keypad:hover:not(:disabled) {
-        background-color: #EDE4F5 !important;
-        border-color: #D99B32 !important;
-      }
+    .app-btn-keypad {
+      background-color: var(--surface-card, #FFFFFF) !important;
+      color: var(--text-primary, #111315) !important;
+      border-color: var(--border-subtle, #E2E8E3) !important;
+    }
+    .app-btn-keypad:hover:not(:disabled) {
+      background-color: var(--surface-secondary, #E9EFEB) !important;
+      border-color: var(--accent-lime, #E9FF78) !important;
     }
   `]
 })
@@ -180,23 +179,23 @@ export class ButtonComponent {
 
   get buttonClasses(): string {
     const variantStyles: Record<ButtonVariant, string> = {
-      primary: 'bg-[#F2BE45] text-[#1C1426] hover:bg-[#D99B32] active:bg-[#C68923] border border-[#F2BE45]',
-      secondary: 'bg-[#30213D] text-[#F4EFF8] border border-[#453157] hover:bg-[#3C2B4D] active:bg-[#251A30]',
-      success: 'bg-[#16A34A] text-white border border-[#16A34A] hover:bg-[#15803D] active:bg-[#166534]',
-      danger: 'bg-[#DC2626] text-white border border-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B]',
-      edit: 'bg-[#2563EB] text-white border border-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF]',
-      warning: 'bg-[#EA580C] text-white border border-[#EA580C] hover:bg-[#C2410C] active:bg-[#9A3412]',
+      primary: 'bg-[#F2BE45] text-[#111315] hover:bg-[#D7EE58] active:bg-[#C5DD42] border border-[#E9FF78] shadow-sm',
+      secondary: 'bg-[#17191C] text-[#FFFFFF] border border-[#17191C] hover:bg-[#2A2E33] active:bg-[#111315] shadow-sm',
+      success: 'bg-[#10B981] text-white border border-[#10B981] hover:bg-[#059669] active:bg-[#047857]',
+      danger: 'bg-[#EF4444] text-white border border-[#EF4444] hover:bg-[#DC2626] active:bg-[#B91C1C]',
+      edit: 'bg-[#3B82F6] text-white border border-[#3B82F6] hover:bg-[#2563EB] active:bg-[#1D4ED8]',
+      warning: 'bg-[#F59E0B] text-[#111315] border border-[#F59E0B] hover:bg-[#D97706] active:bg-[#B45309]',
       print: 'bg-[#0D9488] text-white border border-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59]',
-      outline: 'bg-transparent text-[#F2BE45] border border-[#F2BE45] hover:bg-[#30213D] hover:text-[#F2BE45]',
-      ghost: 'bg-transparent text-[#B9AFC2] hover:bg-[#30213D] hover:text-[#F4EFF8]',
-      keypad: 'bg-[#1C1426] text-[#F4EFF8] border border-[#453157] hover:bg-[#30213D] hover:border-[#F2BE45] active:scale-95 text-xl'
+      outline: 'bg-transparent text-[#111315] dark:text-[#F3F5F3] border border-[#D0DCD2] dark:border-[#2D3339] hover:bg-[#E9EFEB] dark:hover:bg-[#2D353D]',
+      ghost: 'bg-transparent text-[#5A6860] dark:text-[#9BAAA0] hover:bg-[#E9EFEB] dark:hover:bg-[#2D353D] hover:text-[#111315]',
+      keypad: 'bg-[#FFFFFF] dark:bg-[#242A30] text-[#111315] dark:text-[#F3F5F3] border border-[#E2E8E3] dark:border-[#2D3339] hover:bg-[#E9EFEB] dark:hover:bg-[#2D353D] active:scale-95 text-xl'
     };
 
     const sizeStyles: Record<ButtonSize, string> = {
-      sm: 'px-3 py-1.5 text-xs min-h-[36px] rounded-lg',
-      md: 'px-4 py-2 text-xs sm:text-sm min-h-[40px] rounded-xl',
-      lg: 'px-5 py-2.5 text-sm sm:text-base min-h-[48px] rounded-xl',
-      keypad: 'w-full h-14 sm:h-16 text-xl rounded-xl'
+      sm: 'px-3.5 py-1.5 text-xs min-h-[36px] rounded-full',
+      md: 'px-5 py-2 text-xs sm:text-sm min-h-[44px] rounded-full',
+      lg: 'px-6 py-2.5 text-sm sm:text-base min-h-[48px] rounded-full',
+      keypad: 'w-full h-14 sm:h-16 text-xl rounded-2xl'
     };
 
     return `${variantStyles[this.variant()]} ${sizeStyles[this.size()]}`;

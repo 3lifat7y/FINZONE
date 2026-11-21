@@ -3,8 +3,10 @@
 **Document:** `11-Platform-Administration.md`  
 **Location:** `Implementation-Plans/11-Platform-Administration.md`  
 **Status:** Approved Implementation Plan  
-**Phase Sequence:** Phase 11 of 12  
+**Phase Sequence:** Phase 11 of 16  
+**Phase Classification:** Full-Stack (Backend Platform Controllers & Security + Frontend SuperAdmin Portal)  
 **Prerequisites:** Phase 10 AI Features Approved  
+**Global Frontend Dependency:** Mandatory adherence to `Global-Frontend-UI-UX-Design-System.md`, reuse of universal `AppShellComponent` and `FloatingSidebarComponent` with Platform Navigation Dataset  
 **Security Boundary:** Absolute Authorization Separation; PlatformSuperAdmin Strictly Isolated from Tenant Roles  
 
 ---
@@ -143,18 +145,59 @@ CREATE TABLE PlatformAuditLogs (
 
 ## 7. Frontend Implementation
 
-### 7.1 Angular Platform Administration Portal
+### 7.1 Angular Platform Administration Portal & Design System Standards
 Located in `Frontend/src/app/features/platform/`:
-- **Independent Layout:** Clean, executive administration dashboard with dark sidebar.
-- **Platform Dashboard (`platform-dashboard.component.ts`):**
-  - KPI Stat cards (Active Stores, Monthly Recurring Revenue, Active Users, Total Scans).
-  - Distribution Donut Charts: Stores by Industry (Supermarkets, Perfumes, Fashion, etc.).
+
+- **Universal Shell & Layout Alignment (Resolved Invariant):**
+  - **Resolution of Former Conflict:** The Platform Portal does NOT create an independent layout shell or custom sidebar. In accordance with Invariant 1 and 2 of `Global-Frontend-UI-UX-Design-System.md`, the platform portal reuses the shared `AppShellComponent` and `FloatingSidebarComponent`, dynamically configured with the **Platform Navigation Dataset** (`platformNavItems`):
+    - Platform Dashboard (`/platform/dashboard`)
+    - Tenant Management (`/platform/tenants`)
+    - Subscription Plans (`/platform/plans`)
+    - Platform Audit Logs (`/platform/audit-logs`)
+    - System Telemetry (`/platform/telemetry`)
+- **Platform Executive Dashboard (`platform-dashboard.component.ts`):**
+  - Wrapped in `PageContainerComponent` with `PageHeaderComponent`.
+  - 4-Column Metric Grid using `ResponsiveGridComponent` and `MetricCardComponent` (Active Stores, Monthly Recurring Revenue, Active Users, Total AI OCR Scans) with monospace KPI numbers, trend pills, and outline icons (`@lucide/angular`).
+  - Distribution Visualizations: Industry adoption breakdowns using theme-compliant surfaces (`bg-surface-card rounded-2xl border border-border-subtle p-6`).
 - **Tenant Management View (`tenant-list.component.ts`):**
-  - Data table with search, industry filter, subscription badge, and quick Suspend/Activate toggle.
+  - Search and filter bar consuming `SearchFieldComponent` and `PillTabsComponent` (All, Active, PastDue, Suspended).
+  - Enterprise data table consuming `AppTableComponent` with soft mint sticky headers (`bg-surface-secondary`), hover states, and responsive card transformation on mobile screens (`< 768px`).
+  - Status Badges: Reusable `AppBadgeComponent` (`rounded-full`) showing tenant states:
+    - Active: Success pill (`#ECFDF5`, text `#065F46`, dot `#10B981`)
+    - PastDue: Warning pill (`#FFFBEB`, text `#92400E`, dot `#F59E0B`)
+    - Suspended: Danger pill (`#FEF2F2`, text `#991B1B`, dot `#EF4444`)
+  - Suspend / Re-Activate Modal: Reusable `AppModalComponent` with explicit confirmation prompt, reason text input (`AppInputComponent`), and `AppButtonComponent` (Danger pill for Suspend, Success pill for Activate).
 - **Subscription Plan Editor (`plan-management.component.ts`):**
-  - Form to edit plan prices, product quotas, and feature entitlements.
-- **Platform Guard (`platform-admin.guard.ts`):**
-  - Restricts route navigation strictly to users holding the `PlatformSuperAdmin` role.
+  - Reusable card grid showing commercial plans (`PricingCardComponent` / `CardComponent`).
+  - Inline modal editor using `AppInputComponent` (monthly price, annual price, product limit, cashier limit) and `AppSwitchComponent` for capability toggles (`ai.invoice_ocr`, `ai.forecasting`, `product.variants`).
+- **Platform Security Guard (`platform-admin.guard.ts`):**
+  - Restricts route navigation strictly to users holding the `PlatformSuperAdmin` role claim.
+- **Strict Western Arabic Digits:** All financial amounts (ARR, MRR, plan prices), percentages, and tenant counts must render using Western numerals (`0-9`).
+
+```markdown
+> ### MANDATORY GLOBAL FRONTEND DESIGN STANDARD
+> Before implementing any frontend page, component, workflow, or UI modification, read and follow:
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md`
+>
+> Also inspect the existing implemented shared design-system components in `Frontend/src/app/shared/components/` and tokens in `Frontend/src/assets/styles/tokens.scss`.
+>
+> All frontend work must reuse and comply with the global Finzone visual identity:
+> - Outer Sage Green canvas (`#AAB8AF`).
+> - Floating off-white application container (`#F3F5F3`, radius 28px).
+> - Floating collapsible charcoal navigation sidebar (`#17191C`, collapsed by default on desktop).
+> - Electric Lime accent (`#E9FF78`) for primary CTAs and active route indicators.
+> - Soft Mint surfaces (`#E9EFEB`) and pure white cards (`#FFFFFF`).
+> - Rounded pill action buttons and horizontal pill tabs (`rounded-full`).
+> - Minimal outline icons (`@lucide/angular`) with 44px minimum touch targets.
+> - Standard Western Arabic digits (`0-9`) for all financial amounts, stock balances, and barcodes.
+>
+> Do not introduce a separate visual design system, rogue UI libraries, or conflicting component styles.
+> If a new UI pattern is required, extend the global design system centrally and document the extension.
+```
 
 ---
 
@@ -177,7 +220,7 @@ Located in `Frontend/src/app/features/platform/`:
 | `Backend/src/PosSystem.Application/Features/Platform/Commands/SuspendTenantCommand.cs` | Create | Platform | Tenant Lifecycle | Suspends tenant and revokes tokens | Medium |
 | `Backend/src/PosSystem.Api/Controllers/Platform/PlatformTenantsController.cs` | Create | Platform / Api | Controller | Tenant management endpoints | Medium |
 | `Backend/src/PosSystem.Api/Controllers/Platform/PlatformDashboardController.cs` | Create | Platform / Api | Controller | Telemetry and analytics endpoints | Low |
-| `Frontend/src/app/features/platform/platform-dashboard.component.ts` | Create | Frontend Feature | Admin UI | Executive platform dashboard | Medium |
+| `Frontend/src/app/features/platform/platform-dashboard.component.ts` | Create | Frontend Feature | Admin UI | Executive platform dashboard reusing AppShellComponent, MetricCardComponent, and tokens | Medium |
 | `Frontend/src/app/features/platform/platform.routes.ts` | Create | Frontend Feature | Routing | Platform admin routes | Low |
 | `Frontend/src/app/core/guards/platform-admin.guard.ts` | Create | Frontend Core | Route Guard | Restricts access to PlatformSuperAdmin | Low |
 
@@ -190,7 +233,7 @@ Located in `Frontend/src/app/features/platform/`:
 - **Task 11.3:** Implement `GetPlatformMetricsQuery` and `GetIndustryAnalyticsQuery`.
 - **Task 11.4:** Implement `SuspendTenantCommand` and `ActivateTenantCommand`.
 - **Task 11.5:** Implement Platform API controllers (`PlatformTenantsController`, `PlatformDashboardController`).
-- **Task 11.6:** Build Angular Platform Portal layout and dashboard views.
+- **Task 11.6:** Build Angular Platform Portal views reusing universal `AppShellComponent` and `FloatingSidebarComponent` (with platformNavItems), `MetricCardComponent`, and `AppTableComponent`.
 - **Task 11.7:** Author automated tests verifying that TenantOwners cannot access platform routes.
 
 ---

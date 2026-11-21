@@ -16,7 +16,7 @@ import { ConfirmationService } from '../../../core/services/confirmation.service
   template: `
     @if (confirmationService.activeDialog(); as dialog) {
       <div
-        class="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-[#100B18]/80 backdrop-blur-sm confirm-backdrop"
+        class="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-[#17191C]/65 backdrop-blur-[2px] confirm-backdrop"
         (click)="handleBackdropClick(dialog.closeOnBackdrop)"
         role="alertdialog"
         aria-modal="true"
@@ -25,11 +25,11 @@ import { ConfirmationService } from '../../../core/services/confirmation.service
         dir="rtl"
       >
         <div
-          class="relative w-full max-w-md rounded-2xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] shadow-2xl overflow-hidden my-auto confirm-panel animate-scale-up"
+          class="relative w-full max-w-md rounded-[28px] bg-[#FFFFFF] dark:bg-[#1C1F23] border border-[#E2E8E3] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] shadow-2xl overflow-hidden my-auto confirm-panel animate-scale-up"
           (click)="$event.stopPropagation()"
         >
           <!-- Header Bar -->
-          <div class="flex items-center justify-between px-5 py-4 border-b border-[#453157] bg-[#1C1426]/60 confirm-header">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-[#E2E8E3] dark:border-[#2D3339] bg-[#F3F5F3] dark:bg-[#17191C] confirm-header">
             <div class="flex items-center gap-2.5 min-w-0">
               <!-- Variant Icon -->
               <div class="flex-shrink-0">
@@ -56,7 +56,7 @@ import { ConfirmationService } from '../../../core/services/confirmation.service
                     </div>
                   }
                   @default {
-                    <div class="w-8 h-8 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] flex items-center justify-center border border-[#F2BE45]/30">
+                    <div class="w-8 h-8 rounded-full bg-[#E9FF78]/20 text-[#111315] dark:text-[#E9FF78] flex items-center justify-center border border-[#E9FF78]/40">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
@@ -64,7 +64,7 @@ import { ConfirmationService } from '../../../core/services/confirmation.service
                   }
                 }
               </div>
-              <h2 [id]="'confirm-title-' + dialog.id" class="text-base font-bold text-[#F4EFF8] truncate confirm-title">
+              <h2 [id]="'confirm-title-' + dialog.id" class="text-base font-bold text-[#111315] dark:text-[#F3F5F3] truncate confirm-title">
                 {{ dialog.title }}
               </h2>
             </div>
@@ -73,7 +73,7 @@ import { ConfirmationService } from '../../../core/services/confirmation.service
             <button
               type="button"
               (click)="onCancel()"
-              class="w-8 h-8 flex items-center justify-center text-[#B9AFC2] hover:text-[#F4EFF8] rounded-lg hover:bg-[#453157]/50 focus:outline-none focus:ring-2 focus:ring-[#D99B32] cursor-pointer confirm-close-btn"
+              class="w-9 h-9 flex items-center justify-center text-[#5A6860] dark:text-[#9BAAA0] hover:text-[#111315] dark:hover:text-[#F3F5F3] rounded-full hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] focus:outline-none cursor-pointer confirm-close-btn"
               title="إغلاق (Esc)"
               aria-label="إلغاء وإغلاق"
             >
@@ -85,18 +85,18 @@ import { ConfirmationService } from '../../../core/services/confirmation.service
 
           <!-- Body -->
           <div class="p-5 space-y-3.5 confirm-body">
-            <p [id]="'confirm-desc-' + dialog.id" class="text-sm text-[#F4EFF8] leading-relaxed confirm-message">
+            <p [id]="'confirm-desc-' + dialog.id" class="text-sm text-[#111315] dark:text-[#F3F5F3] leading-relaxed confirm-message">
               {{ dialog.message }}
             </p>
 
             @if (dialog.description) {
-              <p class="text-xs text-[#B9AFC2] leading-relaxed confirm-subdesc">
+              <p class="text-xs text-[#5A6860] dark:text-[#9BAAA0] leading-relaxed confirm-subdesc">
                 {{ dialog.description }}
               </p>
             }
 
             @if (dialog.warning) {
-              <div class="p-3 rounded-xl bg-[#7F1D1D]/30 border border-[#DC2626]/50 text-xs text-[#FCA5A5] flex items-start gap-2.5 confirm-warning-box">
+              <div class="p-3 rounded-xl bg-[#FEF2F2] dark:bg-[#7F1D1D]/30 border border-[#FECACA] dark:border-[#EF4444]/40 text-xs text-[#991B1B] dark:text-[#FCA5A5] flex items-start gap-2.5 confirm-warning-box">
                 <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
@@ -108,12 +108,12 @@ import { ConfirmationService } from '../../../core/services/confirmation.service
           </div>
 
           <!-- Footer Actions -->
-          <div class="flex items-center justify-end gap-3 px-5 py-4 border-t border-[#453157] bg-[#1C1426]/60 confirm-footer">
+          <div class="flex items-center justify-end gap-3 px-5 py-4 border-t border-[#E2E8E3] dark:border-[#2D3339] bg-[#F3F5F3] dark:bg-[#17191C] confirm-footer">
             <button
               type="button"
               (click)="onCancel()"
               [disabled]="isSubmitting()"
-              class="min-h-[40px] px-4 py-2 rounded-xl border border-[#453157] bg-transparent hover:bg-[#453157]/40 text-[#F4EFF8] text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer confirm-btn-cancel"
+              class="min-h-[44px] px-5 py-2 rounded-full border border-[#D0DCD2] dark:border-[#2D3339] bg-transparent hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] text-[#111315] dark:text-[#F3F5F3] text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer confirm-btn-cancel"
             >
               {{ dialog.cancelText }}
             </button>
@@ -123,7 +123,7 @@ import { ConfirmationService } from '../../../core/services/confirmation.service
               (click)="onConfirm()"
               [disabled]="isSubmitting()"
               [ngClass]="getConfirmButtonClasses(dialog.variant)"
-              class="min-h-[40px] px-5 py-2 rounded-xl text-xs font-bold transition-all disabled:opacity-50 cursor-pointer shadow-md flex items-center justify-center gap-2 confirm-btn-action"
+              class="min-h-[44px] px-6 py-2 rounded-full text-xs font-bold transition-all disabled:opacity-50 cursor-pointer shadow-md flex items-center justify-center gap-2 confirm-btn-action"
             >
               @if (isSubmitting()) {
                 <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -220,7 +220,7 @@ export class ConfirmationDialogComponent {
         return 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white focus:ring-2 focus:ring-[#3B82F6]';
       case 'primary':
       default:
-        return 'bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold focus:ring-2 focus:ring-[#F2BE45]';
+        return 'bg-[#E9FF78] hover:bg-[#D7EE58] text-[#111315] font-bold focus:ring-2 focus:ring-[#E9FF78]';
     }
   }
 }

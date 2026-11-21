@@ -4,7 +4,9 @@
 **Location:** `Implementation-Plans/16-Desktop-Distribution-Certification.md`  
 **Status:** Proposed Implementation Plan  
 **Phase Sequence:** Phase 16 of 16 (Final Desktop Certification Gate)  
+**Phase Classification:** Full-Stack / Platform-Wide Certification (Packaging + Auto-Update + Frontend Device Admin UI + 5-Pillar Battery)  
 **Prerequisites:** Phase 13 (Desktop Foundation), Phase 14 (Offline POS Engine), and Phase 15 (Cloud Synchronization Engine) Approved  
+**Global Frontend Dependency:** Mandatory adherence to `Global-Frontend-UI-UX-Design-System.md`, Device Administration UI, and shared component reuse  
 **Execution Objective:** Package Production Windows Installer (Setup.exe), Implement Non-Disruptive Auto-Update System, Deploy Cloud Device Administration Portal, and Certify Offline Durability, Multi-Device Concurrency, and Hardware Reliability  
 
 ---
@@ -167,19 +169,62 @@ graph TD
 
 ## 5. Device Administration Portal Specification
 
-### 5.1 Store Owner Device Settings UI (`/settings/devices`)
-- **Summary Cards:** Total Registered Devices, Active Devices, Offline / Pending Sync Count.
-- **Device Grid:**
-  - `Device Name`: Editable label (e.g., "Front Register 01").
-  - `Device ID`: Truncated GUID (`b4e2c8a1...`).
-  - `Machine Name`: Windows PC hostname.
-  - `App Version`: Finzone Desktop version (e.g., `v1.2.0`).
-  - `Last Seen`: Relative timestamp with live pulse indicator (Green = < 5m, Yellow = < 24h, Red = > 24h).
-  - `Sync Status`: "Up to Date" or "X items pending".
-  - `Action Menu`: "Edit Name", "Force Catalog Refresh", "Revoke Device".
-- **Revoke Device Confirmation Modal:**
-  - Warning: "Revoking this device will permanently disconnect it from your store and prevent it from synchronizing sales until re-authorized."
-  - Requires Store Owner password verification.
+### 5.1 Store Owner Device Settings UI (`/settings/devices`) & Design System Integration
+The Device Administration Portal must strictly consume the shared component catalog and adhere to `Global-Frontend-UI-UX-Design-System.md`:
+
+1. **Layout & Shell Integration:**
+   - Mounts within `AppShellComponent` inside `Frontend/src/app/features/settings/`.
+   - Framed by `PageContainerComponent` and `PageHeaderComponent` ("إدارة الأجهزة ونقاط البيع").
+2. **Summary Metric Cards:**
+   - 3-column responsive grid (`ResponsiveGridComponent`).
+   - Reuses `MetricCardComponent` (Total Registered Terminals, Active Terminals, Offline / Pending Sync Count) with outline iconography (`@lucide/angular`) and monospace counts.
+3. **Device Data Grid:**
+   - Reuses `AppTableComponent` with soft mint sticky headers (`bg-surface-secondary`), hover highlights, and automatic card view on mobile.
+   - Columns:
+     - `Device Name`: Editable label with inline edit trigger (`IconButtonComponent`).
+     - `Device ID`: Monospace truncated GUID (`font-mono text-xs`).
+     - `Machine Name`: Windows PC hostname (`font-mono`).
+     - `App Version`: Monospace release tag (`v1.2.0`).
+     - `Last Seen`: Relative timestamp with live status indicator dot.
+     - `Sync Status`: Badge showing sync state.
+     - `Actions`: Action buttons including "Revoke Device".
+4. **Status Badges (`AppBadgeComponent`):**
+   - Full pill geometry (`rounded-full`):
+     - Active: Success pill (`bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]`, green dot `#10B981`).
+     - Offline / Pending Sync: Warning pill (`bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]`, yellow dot `#F59E0B`).
+     - Revoked: Danger pill (`bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]`, red dot `#EF4444`).
+5. **Revoke Device Confirmation Modal:**
+   - Reuses `AppModalComponent` (`rounded-3xl` container, deep charcoal backdrop, focus trap, Escape dismissal).
+   - Warning banner: `HighlightCardComponent` in Danger tint.
+   - Password verification: `AppInputComponent` with masked password type and validation errors.
+   - Actions: `AppButtonComponent` with full pill geometry (Danger variant for "تأكيد إلغاء تفويض الجهاز", Neutral for "إلغاء").
+6. **Numeric Standard:**
+   - Standard Western Arabic numerals (`0-9`) exclusively for all device counts, terminal IDs, and timestamps.
+
+```markdown
+> ### MANDATORY GLOBAL FRONTEND DESIGN STANDARD
+> Before implementing any frontend page, component, workflow, or UI modification, read and follow:
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md`
+>
+> Also inspect the existing implemented shared design-system components in `Frontend/src/app/shared/components/` and tokens in `Frontend/src/assets/styles/tokens.scss`.
+>
+> All frontend work must reuse and comply with the global Finzone visual identity:
+> - Outer Sage Green canvas (`#AAB8AF`).
+> - Floating off-white application container (`#F3F5F3`, radius 28px).
+> - Floating collapsible charcoal navigation sidebar (`#17191C`, collapsed by default on desktop).
+> - Electric Lime accent (`#E9FF78`) for primary CTAs and active route indicators.
+> - Soft Mint surfaces (`#E9EFEB`) and pure white cards (`#FFFFFF`).
+> - Rounded pill action buttons and horizontal pill tabs (`rounded-full`).
+> - Minimal outline icons (`@lucide/angular`) with 44px minimum touch targets.
+> - Standard Western Arabic digits (`0-9`) for all financial amounts, stock balances, and barcodes.
+>
+> Do not introduce a separate visual design system, rogue UI libraries, or conflicting component styles.
+> If a new UI pattern is required, extend the global design system centrally and document the extension.
+```
 
 ---
 
@@ -216,7 +261,7 @@ graph TD
 | `Packaging/Windows/FinzoneSetup.iss` | Create | Packaging | Inno Setup production installer script | Medium |
 | `Packaging/Windows/VelopackSetup.json` | Create | Packaging | Velopack auto-update manifest | Medium |
 | `Backend/src/PosSystem.DesktopHost/Services/UpdateManagerService.cs` | Create | Desktop Host | Background auto-update manager | Medium |
-| `Frontend/src/app/features/settings/devices-management.component.ts` | Create | Frontend Settings | Device management UI | Low |
+| `Frontend/src/app/features/settings/devices-management.component.ts` | Create | Frontend Settings | Device management UI consuming AppTableComponent, MetricCardComponent, and AppModalComponent | Low |
 | `Frontend/src/app/features/settings/devices-management.component.html` | Create | Frontend Settings | Device grid and revocation modal | Low |
 | `Backend/tests/PosSystem.DesktopTests/PosSystem.DesktopTests.csproj` | Create | Testing | Desktop test project definition | Low |
 | `Backend/tests/PosSystem.DesktopTests/Sync/MultiDeviceSyncTests.cs` | Create | Testing | 5-terminal concurrent sync verification | Medium |

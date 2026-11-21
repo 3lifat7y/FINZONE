@@ -116,6 +116,7 @@ The design system specification is organized into modular documents within `Impl
 | **Responsive & A11y** | [Global-Frontend-Responsive-and-Accessibility.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md) | Responsive breakpoints, mobile drawer transformation, WCAG AA/AAA compliance, RTL/LTR ergonomics, and keyboard navigation. |
 | **Future Phase Integration** | [Global-Frontend-Future-Phase-Integration.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Future-Phase-Integration.md) | Mandatory phase governance workflow, agent prompt contract, checklist, and audit integration rules. |
 | **Implementation Roadmap** | [Global-Frontend-Implementation-Roadmap.md](file:///d:/Projects/Finzone/Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Implementation-Roadmap.md) | 13-stage future implementation sequence with strict dependency gating, risk mitigation, and validation criteria. |
+| **Consolidated Phase Roadmap** | [Consolidated-Frontend-Phase-Roadmap.md](file:///d:/Projects/Finzone/Implementation-Plans/Consolidated-Frontend-Phase-Roadmap.md) | Master consolidated frontend phase roadmap & design system dependency matrix for all remaining phases (06–16). |
 
 ---
 

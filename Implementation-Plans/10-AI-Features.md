@@ -3,8 +3,10 @@
 **Document:** `10-AI-Features.md`  
 **Location:** `Implementation-Plans/10-AI-Features.md`  
 **Status:** Approved Implementation Plan  
-**Phase Sequence:** Phase 10 of 12  
+**Phase Sequence:** Phase 10 of 16  
+**Phase Classification:** Full-Stack (Backend AI Commands & Queries + Frontend OCR Review UI, Badges & Charts)  
 **Prerequisites:** Phase 09 AI Integration Infrastructure Approved  
+**Global Frontend Dependency:** Mandatory adherence to `Global-Frontend-UI-UX-Design-System.md`, split-screen responsive layout, and shared component catalog  
 **Strict Safety Invariant:** Mandatory Human Verification Workflow; OCR Never Directly Confirms Invoices or Alters Inventory; External AI Service Executes Models  
 
 ---
@@ -193,23 +195,63 @@ CREATE INDEX IX_AiExtractedInvoices_TenantId_Status ON AiExtractedInvoices(Tenan
 
 ## 7. Frontend Implementation
 
-### 7.1 Angular Split-Screen Review Component
+### 7.1 Angular Split-Screen Review Component & Design System Standards
 Location: `Frontend/src/app/features/purchases/ai-invoice-review/ai-invoice-review.component.ts`:
-- **Layout:** Responsive 50/50 split viewport (collapsible on mobile).
+- **Shell & Layout:**
+  - Mounts within `AppShellComponent` inside `PageContainerComponent` with standardized `PageHeaderComponent`.
+  - Responsive 50/50 split viewport on desktop (`>= 1024px`), smoothly collapsing on tablet/mobile (`< 1024px`) to sub-view tabs using `PillTabsComponent` ("عرض المستند", "بيانات الفاتورة").
 - **Left Panel (Document Viewport):**
+  - Encapsulated within a rounded 24px container (`bg-surface-card border border-border-subtle`).
   - Renders uploaded PDF or image using canvas/embedded viewer.
-  - Controls: Zoom In, Zoom Out, Rotate, Page Navigation.
+  - Floating zoom/pan controls using `IconButtonComponent` (44px touch targets).
 - **Right Panel (Editable Invoice Form):**
-  - Header Fields: Supplier Autocomplete (matches existing suppliers), Invoice Number, Invoice Date.
-  - Line Items Table: Product Search / Autocomplete, Quantity input, Unit Price input, Total.
-  - Visual Confidence Chips: Renders confidence percentages returned by the external service.
-  - Action Bar:
-    - Button: "Confirm & Create Purchase Invoice" (Primary).
-    - Button: "Discard Proposal" (Destructive outline).
+  - Form inputs consume `AppInputComponent` (44px height, 12px-14px radii).
+  - Supplier autocomplete consumes `AppSelectComponent` / product search patterns.
+  - Line Items Table consumes `AppTableComponent` with soft mint sticky headers (`bg-surface-secondary`), editable quantity and price cells.
+  - **Visual Confidence Badges:** Reuses `AppBadgeComponent` with full pill geometry (`rounded-full`):
+    - High Confidence (> 90%): Success pill (`#ECFDF5`, text `#065F46`, border `#A7F3D0`).
+    - Medium Confidence (70% - 90%): Warning pill (`#FFFBEB`, text `#92400E`, border `#FDE68A`).
+    - Low Confidence (< 70%): Danger pill (`#FEF2F2`, text `#991B1B`, border `#FECACA`).
+  - Scan Summary: Employs `HighlightCardComponent` for high-level extraction confidence overview.
+  - **Action Bar:**
+    - Full pill geometry buttons using `AppButtonComponent`:
+      - Primary Action: Electric Lime (`bg-accent-lime text-text-primary rounded-full px-6 h-11`) for "تأكيد وإنشاء مسودة فاتورة شراء".
+      - Destructive Action: Neutral/Danger outline (`bg-transparent text-status-danger border border-status-danger rounded-full px-5 h-11`) for "تجاهل المسودة".
 
 ### 7.2 Stockout Alert Badge in Inventory
 In `Frontend/src/app/features/inventory/inventory-list.component.ts`:
-- Displays visual indicator badge for products predicted by AI to stock out within 7 days.
+- Consumes `AppBadgeComponent` (Warning/Danger pill variants) to display visual replenishment warnings (e.g. "تنبيه: متبقي 3 أيام على نفاد الكمية").
+
+### 7.3 Predictive Demand Visualizations in Reports
+In `Frontend/src/app/features/reports/`:
+- KPI forecasting cards consume `MetricCardComponent` (rounded 24px white card, monospace numbers, trend badge).
+- Predictive demand charts adhere strictly to the Finzone color tokens (Mint surfaces, Lime accents, Charcoal markers).
+- Western Arabic numerals (`0-9`) exclusively for all dates, forecast quantities, and revenue estimates.
+
+```markdown
+> ### MANDATORY GLOBAL FRONTEND DESIGN STANDARD
+> Before implementing any frontend page, component, workflow, or UI modification, read and follow:
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md`
+>
+> Also inspect the existing implemented shared design-system components in `Frontend/src/app/shared/components/` and tokens in `Frontend/src/assets/styles/tokens.scss`.
+>
+> All frontend work must reuse and comply with the global Finzone visual identity:
+> - Outer Sage Green canvas (`#AAB8AF`).
+> - Floating off-white application container (`#F3F5F3`, radius 28px).
+> - Floating collapsible charcoal navigation sidebar (`#17191C`, collapsed by default on desktop).
+> - Electric Lime accent (`#E9FF78`) for primary CTAs and active route indicators.
+> - Soft Mint surfaces (`#E9EFEB`) and pure white cards (`#FFFFFF`).
+> - Rounded pill action buttons and horizontal pill tabs (`rounded-full`).
+> - Minimal outline icons (`@lucide/angular`) with 44px minimum touch targets.
+> - Standard Western Arabic digits (`0-9`) for all financial amounts, stock balances, and barcodes.
+>
+> Do not introduce a separate visual design system, rogue UI libraries, or conflicting component styles.
+> If a new UI pattern is required, extend the global design system centrally and document the extension.
+```
 
 ---
 
@@ -232,7 +274,7 @@ In `Frontend/src/app/features/inventory/inventory-list.component.ts`:
 | `Backend/src/PosSystem.Application/Features/AI/Queries/GetSalesForecastQuery.cs` | Create | AI / Reports | Query | Dispatches sales data to external forecasting endpoint | Low |
 | `Backend/src/PosSystem.Application/Features/AI/Queries/GetStockoutPredictionsQuery.cs` | Create | AI / Inventory | Query | Dispatches inventory velocity to external prediction endpoint | Low |
 | `Backend/src/PosSystem.Api/Controllers/AiFeaturesController.cs` | Create | Api | Controller | REST endpoints for AI feature workflows | Low |
-| `Frontend/src/app/features/purchases/ai-invoice-review/ai-invoice-review.component.ts` | Create | Frontend Feature | Review UI | Side-by-side inspection and verification screen | Medium |
+| `Frontend/src/app/features/purchases/ai-invoice-review/ai-invoice-review.component.ts` | Create | Frontend Feature | Review UI | Side-by-side verification screen consuming AppTableComponent, AppBadgeComponent, and AppButtonComponent | Medium |
 | `Frontend/src/app/features/purchases/purchases.routes.ts` | Modify | Frontend Purchases | Routing | Adds route for `/purchases/ai-review/:id` | Low |
 
 ---
@@ -244,7 +286,7 @@ In `Frontend/src/app/features/inventory/inventory-list.component.ts`:
 - **Task 10.3:** Implement `ConfirmExtractedInvoiceCommand` creating `PurchaseInvoice` in `Draft` status.
 - **Task 10.4:** Implement `GetSalesForecastQuery` and `GetStockoutPredictionsQuery`.
 - **Task 10.5:** Implement `AiFeaturesController` exposing endpoints.
-- **Task 10.6:** Build Angular split-screen document review component with editable inputs and confidence badges.
+- **Task 10.6:** Build Angular split-screen document review component with editable inputs, confidence badges, and pill action buttons adhering to the Global UI/UX Design System.
 - **Task 10.7:** Integrate AI stockout risk badges into the Angular inventory view.
 - **Task 10.8:** Author automated integration tests verifying that OCR scans never alter inventory and human confirmation is strictly required.
 

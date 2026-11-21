@@ -3,8 +3,10 @@
 **Document:** `12-Production-Readiness-Certification.md`  
 **Location:** `Implementation-Plans/12-Production-Readiness-Certification.md`  
 **Status:** Approved Implementation Plan  
-**Phase Sequence:** Phase 12 of 12 (Final Certification)  
+**Phase Sequence:** Phase 12 of 16 (Cloud Production Certification Gate)  
+**Phase Classification:** Full-Stack / Platform-Wide Certification (Backend + Frontend + Infrastructure)  
 **Prerequisites:** All Prior Phases (01 through 11) Approved and Verified  
+**Global Frontend Dependency:** Mandatory execution of Global Frontend UI/UX Design System Certification (Responsive, A11y WCAG AA/AAA, and Visual Regression)  
 **Execution Objective:** Commercial Launch Gate & Multi-Tenant SaaS Production Certification  
 
 ---
@@ -62,10 +64,15 @@ graph TD
     Gate --> P7
 ```
 
-### 3.1 Pillar 1: Automated Regression Testing
-- Execution of 100% of automated test suites across Backend and Frontend.
+### 3.1 Pillar 1: Automated Regression & Frontend Design System Certification
+- Execution of 100% of automated test suites across Backend (.NET Unit, Integration, SqlServer) and Frontend (Karma/Jasmine unit tests, Playwright E2E suites).
 - Strict requirement: Zero skipped tests, zero failed tests.
 - Re-certification of 10 mandatory POS business rules (negative stock sales, draft non-deduction, purchase cancellation guards, historical cost freezing, customer balance independence).
+- **Mandatory Global Frontend UI/UX Design System Certification:**
+  1. *Visual Regression Certification (Stage 13):* Run Playwright automated screenshot comparison suites across all views (Dashboard, POS Register, Invoices, Products, Purchases/OCR, Settings, Platform Admin), certifying 100% pixel parity with the Finzone reference visual identity (Sage canvas `#AAB8AF`, floating off-white container `#F3F5F3`, floating charcoal sidebar `#17191C`, Lime accents `#E9FF78`, full pill buttons `rounded-full`).
+  2. *Web Accessibility (WCAG 2.1 AA/AAA) Certification (Stage 11):* Automated `axe-core` scan certifying zero critical or serious accessibility violations; verify 2px Lime focus rings on all interactive controls; verify screen reader landmarks and ARIA live announcements.
+  3. *Multi-Device Responsive Ergonomics Certification (Stage 10):* Audit Desktop (1024px-1536px), Tablet (768px-1023px), and Mobile (<768px) viewports; certify zero horizontal layout overflow, automatic table-to-card transformations, and >= 44px touch targets.
+  4. *Thermal Print Isolation Certification:* Verify `@media print` rules ensure 80mm continuous receipt printing is 100% isolated, with zero UI leakage from headers, sidebars, or page containers.
 
 ### 3.2 Pillar 2: Security & Tenant Isolation Testing
 - Cross-Tenant Data Access Penetration: Verify that no forged JWT, manipulated query parameter, or modified route permits reading or writing another tenant's records.
@@ -165,6 +172,7 @@ graph TD
 ## 8. Implementation Task Breakdown
 
 - **Task 12.1:** Execute full automated test suite (.NET Unit, Integration, SqlServer, and Playwright E2E).
+- **Task 12.1a:** Execute Global Frontend UI/UX Design System Certification Battery (Playwright visual regressions, axe-core WCAG AA/AAA audit, responsive breakpoint tests, thermal print CSS isolation).
 - **Task 12.2:** Execute automated security penetration test suite (Spoofing, PIN lockout, Entitlements).
 - **Task 12.3:** Execute 100-concurrent-cashier load test using k6/Locust; capture latency metrics.
 - **Task 12.4:** Execute backup and disaster recovery drill on staging database; certify data integrity.
@@ -194,9 +202,10 @@ A **GO** decision for commercial launch requires meeting all of the following co
 2. **Zero High/Critical Vulnerabilities:** Multi-tenant isolation verified across all API endpoints.
 3. **Performance Verified:** 100 concurrent cashiers sustained with zero deadlocks and p95 latency < 200ms.
 4. **Mandatory POS Rules Certified:** 100% preservation of all 10 approved POS business rules verified.
-5. **Backup Restoration Certified:** Point-in-time recovery demonstrated with 100% data consistency.
-6. **Cloud Sync Idempotency Verified:** Zero duplicate invoices or duplicate inventory deductions during simulated network failures.
-7. **Executive Sign-off:** Production Readiness Certificate signed by Solutions Architect, Lead Security Engineer, and Platform Owner.
+5. **Global UI/UX Design System Certified:** 100% pass on visual regression snapshots, WCAG 2.1 Level AA/AAA accessibility audit (0 critical violations), and zero horizontal overflow on mobile/tablet viewports.
+6. **Backup Restoration Certified:** Point-in-time recovery demonstrated with 100% data consistency.
+7. **Cloud Sync Idempotency Verified:** Zero duplicate invoices or duplicate inventory deductions during simulated network failures.
+8. **Executive Sign-off:** Production Readiness Certificate signed by Solutions Architect, Lead Security Engineer, and Platform Owner.
 
 ---
 

@@ -26,9 +26,11 @@ export interface NavSection {
 
 /**
  * Global Navigation Sidebar Component
- * Implements organized navigation sections in Dark Purple (#1C1426) with Golden Yellow (#F2BE45)
- * active indicators, collapsible width with smooth transition, top toggle button matching Navbar height (h-16),
- * prominent brand typography "FINZONE", and coarse-grained section-based authorization filtering.
+ * Conforms to Global-Frontend-UI-UX-Design-System.md & Global-Frontend-Layout-and-Navigation.md:
+ * - Detached vertical pill (#17191C in Light Mode, #111315 in Dark Mode, 24px radius).
+ * - Collapsed by default on desktop (60px–64px width with tooltip bubbles).
+ * - Active item indicator with elevated rounded tile (#2C3036) and Electric Lime dot (#E9FF78).
+ * - 44px min touch target buttons, bilingual RTL layout.
  */
 @Component({
   selector: 'app-sidebar',
@@ -38,19 +40,19 @@ export interface NavSection {
   template: `
     <aside
       [ngClass]="[
-        'h-screen flex flex-col justify-between bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] select-none z-30',
-        isMobileDrawer() ? 'w-full h-full border-l-0' : (collapsed() ? 'w-20' : 'w-56 xl:w-64')
+        'h-full flex flex-col justify-between bg-[#17191C] dark:bg-[#111315] border border-transparent dark:border-[#2A2E33] text-[#F3F5F3] select-none z-30 transition-all duration-200',
+        isMobileDrawer() ? 'w-full h-full border-l-0 rounded-none' : (collapsed() ? 'w-16 rounded-[24px]' : 'w-56 xl:w-64 rounded-[24px]')
       ]"
     >
       <!-- Top Brand Identity Header & Toggle Button (Strictly h-16 matching Top Navbar) -->
       <div
-        class="h-16 px-3 sm:px-4 border-b border-[#453157] bg-[#171020]/90 flex items-center justify-between flex-shrink-0 select-none"
+        class="h-16 px-3 sm:px-4 border-b border-[#24272C] dark:border-[#2A2E33] bg-[#111315]/90 flex items-center justify-between flex-shrink-0 select-none"
       >
         @if (isMobileDrawer() || !collapsed()) {
           <!-- Expanded or Mobile Header: Bold Brand 'FINZONE' with Icon -->
           <div class="flex items-center gap-2.5 overflow-hidden">
-            <div class="w-9 h-9 rounded-xl bg-[#F2BE45] p-0.5 flex items-center justify-center flex-shrink-0">
-              <div class="w-full h-full bg-[#1C1426] rounded-[10px] flex items-center justify-center text-[#F2BE45]">
+            <div class="w-9 h-9 rounded-xl bg-[#E9FF78] p-0.5 flex items-center justify-center flex-shrink-0">
+              <div class="w-full h-full bg-[#17191C] rounded-[10px] flex items-center justify-center text-[#E9FF78]">
                 <img
                   src="assets/images/finzone-logo.png"
                   alt="شعار FINZONE"
@@ -59,7 +61,7 @@ export interface NavSection {
               </div>
             </div>
             <div class="overflow-hidden">
-              <h1 class="text-2xl font-black text-[#F2BE45] leading-none tracking-wide truncate drop-shadow-sm font-sans">
+              <h1 class="text-2xl font-black text-[#E9FF78] leading-none tracking-wide truncate drop-shadow-sm font-sans">
                 FINZONE
               </h1>
             </div>
@@ -69,7 +71,7 @@ export interface NavSection {
           <button
             type="button"
             (click)="toggleCollapse.emit()"
-            class="min-w-[44px] min-h-[44px] p-2.5 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center flex-shrink-0 cursor-pointer"
+            class="min-w-[44px] min-h-[44px] p-2.5 rounded-full bg-[#24272C] border border-[#2D3339] text-[#8B9690] hover:text-[#E9FF78] hover:bg-[#2C3036] focus:outline-none focus:ring-1 focus:ring-[#E9FF78] flex items-center justify-center flex-shrink-0 cursor-pointer"
             [title]="isMobileDrawer() ? 'إغلاق القائمة' : 'طي القائمة الجانبية'"
             [attr.aria-label]="isMobileDrawer() ? 'إغلاق القائمة' : 'طي القائمة الجانبية'"
           >
@@ -84,12 +86,12 @@ export interface NavSection {
             }
           </button>
         } @else {
-          <!-- Collapsed Header: Centered Expand Toggle Button inside collapsed sidebar (80px width) -->
+          <!-- Collapsed Header: Centered Expand Toggle Button inside collapsed sidebar (64px width) -->
           <div class="w-full h-full flex items-center justify-center">
             <button
               type="button"
               (click)="toggleCollapse.emit()"
-              class="w-11 h-11 min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center cursor-pointer shadow-sm"
+              class="w-11 h-11 min-w-[44px] min-h-[44px] p-2.5 rounded-full bg-[#24272C] border border-[#2D3339] text-[#8B9690] hover:text-[#E9FF78] hover:bg-[#2C3036] focus:outline-none focus:ring-1 focus:ring-[#E9FF78] flex items-center justify-center cursor-pointer shadow-sm"
               title="توسيع القائمة الجانبية"
               aria-label="توسيع القائمة الجانبية"
             >
@@ -102,18 +104,18 @@ export interface NavSection {
       </div>
 
       <!-- Scrollable Navigation Links Grouped into Filtered Arabic Sections -->
-      <nav class="flex-1 overflow-y-auto px-2.5 py-2 pb-6 space-y-2 focus:outline-none touch-scroll hide-scrollbar">
+      <nav class="flex-1 overflow-y-auto px-2 py-2 pb-6 space-y-2 focus:outline-none touch-scroll hide-scrollbar">
         @for (section of visibleSections(); track section.title; let sIdx = $index) {
           <div class="space-y-1">
             <!-- Section Header (Only visible when expanded or mobile drawer) -->
             @if (isMobileDrawer() || !collapsed()) {
-              <div class="px-3 pt-2.5 pb-1 text-[11px] font-bold text-[#D99B32] uppercase tracking-wider flex items-center gap-1.5 select-none">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#D99B32]/80"></span>
+              <div class="px-3 pt-2.5 pb-1 text-[11px] font-bold text-[#8B9690] uppercase tracking-wider flex items-center gap-1.5 select-none">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#E9FF78]/80"></span>
                 <span>{{ section.title }}</span>
               </div>
             } @else {
               @if (sIdx > 0) {
-                <div class="my-1.5 mx-2 border-t border-[#453157]/40"></div>
+                <div class="my-1.5 mx-2 border-t border-[#24272C]"></div>
               }
             }
 
@@ -127,19 +129,22 @@ export interface NavSection {
                 [attr.title]="item.label"
                 [attr.aria-label]="item.label"
                 [ngClass]="[
-                  'group flex items-center rounded-xl font-medium text-[#B9AFC2] hover:bg-[#30213D] hover:text-[#F4EFF8] min-h-[44px]',
+                  'group flex items-center rounded-xl font-medium text-[#8B9690] hover:bg-[#24272C] hover:text-[#FFFFFF] min-h-[44px] transition-colors',
                   !isMobileDrawer() && collapsed() ? 'justify-center p-2.5 text-xs' : 'gap-3 px-3 py-2.5 text-xs sm:text-sm'
                 ]"
               >
-                <!-- Nav Icon with Preserved Colors & Clean Hover Highlight -->
+                <!-- Nav Icon with Clean Active Highlight -->
                 <span
-                  class="w-5 h-5 flex items-center justify-center flex-shrink-0 text-[#B9AFC2] group-hover:text-[#F2BE45]"
+                  class="w-5 h-5 flex items-center justify-center flex-shrink-0 text-[#8B9690] group-hover:text-[#FFFFFF]"
                   [innerHTML]="item.safeIconSvg || getSafeSvg(item.iconSvg)"
                 ></span>
 
                 @if (isMobileDrawer() || !collapsed()) {
                   <div class="flex-1 flex items-center justify-between overflow-hidden">
                     <span class="truncate font-semibold">{{ item.label }}</span>
+                    @if (isRouteActive(item.route)) {
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#E9FF78] flex-shrink-0 mr-1.5"></span>
+                    }
                     @if (item.badge) {
                       <span
                         [ngClass]="getBadgeClass(item.badgeVariant)"
@@ -163,17 +168,17 @@ export interface NavSection {
               (click)="pwa.promptInstall()"
               [title]="!isMobileDrawer() && collapsed() ? 'تثبيت التطبيق على جهازك' : ''"
               [ngClass]="[
-                'w-full group flex items-center rounded-xl font-medium bg-[#F2BE45]/15 hover:bg-[#F2BE45]/25 border border-[#F2BE45]/30 text-[#F2BE45] min-h-[44px]',
+                'w-full group flex items-center rounded-xl font-medium bg-[#E9FF78]/15 hover:bg-[#E9FF78]/25 border border-[#E9FF78]/30 text-[#E9FF78] min-h-[44px] transition-colors',
                 !isMobileDrawer() && collapsed() ? 'justify-center p-2.5 text-xs' : 'gap-3 px-3.5 py-2.5 text-xs sm:text-sm'
               ]"
             >
-              <svg class="w-5 h-5 flex-shrink-0 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 flex-shrink-0 text-[#E9FF78]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
               @if (isMobileDrawer() || !collapsed()) {
                 <div class="flex-1 flex items-center justify-between overflow-hidden text-right">
                   <span class="truncate font-semibold">تثبيت التطبيق</span>
-                  <span class="text-[9px] px-1.5 py-0.5 rounded bg-[#F2BE45] text-[#1C1426] font-bold">PWA</span>
+                  <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-[#E9FF78] text-[#17191C] font-bold">PWA</span>
                 </div>
               }
             </button>
@@ -184,16 +189,16 @@ export interface NavSection {
   `,
   styles: [`
     .active-nav-item {
-      background-color: #F2BE45 !important;
-      color: #1C1426 !important;
+      background-color: #2C3036 !important;
+      color: #FFFFFF !important;
       font-weight: 700 !important;
       box-shadow: none !important;
     }
     .active-nav-item span {
-      color: #1C1426 !important;
+      color: #FFFFFF !important;
     }
     .active-nav-item svg {
-      stroke: #1C1426 !important;
+      stroke: #E9FF78 !important;
     }
   `]
 })
@@ -414,8 +419,6 @@ export class SidebarComponent {
   }
 
   getRouterLinkActiveOptions(route: string): { exact: boolean } {
-    // If another nav item has a path that starts with this route + '/', this route must use exact matching
-    // to prevent both parent hub (e.g. /settings) and child hub (e.g. /settings/users) from activating simultaneously.
     const isPrefixOfAnother = this.allNavSections.some(sec =>
       sec.items.some(item => item.route !== route && item.route.startsWith(route + '/'))
     );
@@ -428,12 +431,12 @@ export class SidebarComponent {
   getBadgeClass(variant?: 'warning' | 'danger' | 'info'): string {
     switch (variant) {
       case 'warning':
-        return 'bg-[#78350F] text-[#FCD34D] border border-[#F59E0B]';
+        return 'bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]';
       case 'danger':
-        return 'bg-[#7F1D1D] text-[#FCA5A5] border border-[#EF4444]';
+        return 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]';
       case 'info':
       default:
-        return 'bg-[#30213D] text-[#F2BE45] border border-[#D99B32]';
+        return 'bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]';
     }
   }
 }

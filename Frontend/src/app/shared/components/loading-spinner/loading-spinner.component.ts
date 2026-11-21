@@ -2,7 +2,7 @@ import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 /**
- * Luxury Gold Radial Spinner
+ * Global UI/UX Radial Spinner
  */
 @Component({
   selector: 'app-loading-spinner',
@@ -13,7 +13,7 @@ import { CommonModule } from '@angular/common';
     <div class="flex flex-col items-center justify-center p-6 gap-3">
       <svg
         [ngClass]="sizeClasses"
-        class="animate-spin text-[#F2BE45]"
+        class="animate-spin text-[#111315] dark:text-[#E9FF78]"
         fill="none"
         viewBox="0 0 24 24"
       >
@@ -21,7 +21,7 @@ import { CommonModule } from '@angular/common';
         <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
       </svg>
       @if (message()) {
-        <span class="text-xs text-[#B9AFC2] font-medium">{{ message() }}</span>
+        <span class="text-xs text-[#5A6860] dark:text-[#9BAAA0] font-medium">{{ message() }}</span>
       }
     </div>
   `

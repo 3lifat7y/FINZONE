@@ -3,7 +3,9 @@
 **Document:** `09-AI-Infrastructure-Integration.md`  
 **Location:** `Implementation-Plans/09-AI-Infrastructure-Integration.md`  
 **Status:** Approved Implementation Plan  
-**Phase Sequence:** Phase 09 of 12  
+**Phase Sequence:** Phase 09 of 16  
+**Phase Classification:** Backend-Only (.NET AI Integration Module, External Client, Security Validators, Handover Spec)  
+**Frontend Scope:** Zero Direct Frontend Changes (Establishes the API Contracts, Quotas, and Error Formats Consumed by Phase 10 Frontend)  
 **Prerequisites:** Phase 08 Existing POS Integration Approved  
 **Architectural Invariant:** Finzone Consumes an External AI Service; Finzone Does Not Develop or Host AI Models Internally; Zero Direct Database Access for External Service  
 

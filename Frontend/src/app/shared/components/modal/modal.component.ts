@@ -2,10 +2,12 @@ import { Component, input, output, HostListener, ChangeDetectionStrategy } from 
 import { CommonModule } from '@angular/common';
 
 /**
- * Luxury Accessible Modal Dialog Primitive
- * Fully mobile responsive with edge-to-edge mobile fitting, 44px close target, and hidden scrollbars.
- * Adapts between Dark Purple in Dark Mode and Warm Cream in Light Mode.
- * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/SHARED-COMPONENTS-PLAN.md
+ * Global Accessible Modal Dialog Primitive
+ * Conforms to Global-Frontend-UI-UX-Design-System.md & Global-Frontend-Component-Catalog.md:
+ * - Shell: 28px border-radius standard (rounded-[28px]).
+ * - Dimmed backdrop: #17191C/65 without GPU blur.
+ * - Header/Footer: Clean Soft Mint / Charcoal surfaces with subtle border dividers.
+ * - Minimum 44px touch targets on close button.
  */
 @Component({
   selector: 'app-modal',
@@ -15,23 +17,24 @@ import { CommonModule } from '@angular/common';
   template: `
     @if (isOpen()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-[#100B18]/80 modal-backdrop"
+        class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-[#17191C]/65 modal-backdrop"
         (click)="handleBackdropClick($event)"
         role="dialog"
         aria-modal="true"
+        dir="rtl"
       >
         <div
           [ngClass]="sizeClasses"
-          class="relative w-full rounded-2xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] shadow-md overflow-hidden my-auto sm:my-8 modal-content-panel"
+          class="relative w-full rounded-[28px] bg-[#FFFFFF] dark:bg-[#1C1F23] border border-[#E2E8E3] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] shadow-2xl overflow-hidden my-auto sm:my-8 modal-content-panel"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
-          <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#453157] bg-[#1C1426]/50 modal-header-bar">
-            <h2 class="text-base sm:text-lg font-bold text-[#F4EFF8] tracking-wide truncate modal-title">{{ title() }}</h2>
+          <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#E2E8E3] dark:border-[#2D3339] bg-[#F3F5F3] dark:bg-[#17191C] modal-header-bar">
+            <h2 class="text-base sm:text-lg font-bold text-[#111315] dark:text-[#F3F5F3] tracking-tight truncate modal-title">{{ title() }}</h2>
             <button
               type="button"
               (click)="closeModal()"
-              class="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#B9AFC2] hover:text-[#F2BE45] p-2 rounded-xl hover:bg-[#30213D] focus:outline-none focus:ring-2 focus:ring-[#D99B32] cursor-pointer modal-close-btn"
+              class="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5A6860] dark:text-[#8B9690] hover:text-[#111315] dark:hover:text-[#F3F5F3] p-2 rounded-full hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] focus:outline-none focus:ring-2 focus:ring-[#E9FF78] cursor-pointer modal-close-btn"
               title="إغلاق (Esc)"
               aria-label="إغلاق"
             >
@@ -42,13 +45,13 @@ import { CommonModule } from '@angular/common';
           </div>
 
           <!-- Body -->
-          <div class="px-4 sm:px-6 py-4 sm:py-5 max-h-[calc(100dvh-140px)] overflow-y-auto touch-scroll modal-body">
+          <div class="px-5 sm:px-6 py-5 max-h-[calc(100dvh-140px)] overflow-y-auto touch-scroll modal-body">
             <ng-content></ng-content>
           </div>
 
           <!-- Footer (Optional) -->
           @if (hasFooter()) {
-            <div class="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 px-4 sm:px-6 py-3 sm:py-4 border-t border-[#453157] bg-[#1C1426]/50 modal-footer-bar">
+            <div class="flex flex-wrap items-center justify-end gap-3 px-5 sm:px-6 py-4 border-t border-[#E2E8E3] dark:border-[#2D3339] bg-[#F3F5F3]/50 dark:bg-[#17191C]/50 modal-footer-bar">
               <ng-content select="[modal-footer]"></ng-content>
             </div>
           }
@@ -57,31 +60,8 @@ import { CommonModule } from '@angular/common';
     }
   `,
   styles: [`
-    :host-context([data-theme="light"]) {
-      .modal-backdrop {
-        background-color: rgba(41, 34, 27, 0.45) !important;
-      }
-      .modal-content-panel {
-        background-color: var(--surface-card, #FFFFFF) !important;
-        border-color: var(--border-default, #E7E3DA) !important;
-        color: var(--text-primary, #29221B) !important;
-        box-shadow: var(--overlay-shadow, 0 10px 32px rgba(41, 34, 27, 0.14)) !important;
-      }
-      .modal-header-bar,
-      .modal-footer-bar {
-        background-color: var(--surface-secondary, #F5F3EE) !important;
-        border-color: var(--border-default, #E7E3DA) !important;
-      }
-      .modal-title {
-        color: var(--text-primary, #29221B) !important;
-      }
-      .modal-close-btn {
-        color: var(--text-secondary, #625B52) !important;
-      }
-      .modal-close-btn:hover {
-        color: var(--accent-gold-hover, #A66A16) !important;
-        background-color: var(--surface-hover, #EFECE5) !important;
-      }
+    :host {
+      display: block;
     }
   `]
 })
@@ -120,7 +100,7 @@ export class ModalComponent {
   }
 
   handleBackdropClick(event: MouseEvent): void {
-    if (this.closeOnBackdrop()) {
+    if (this.closeOnBackdrop() && (event.target as HTMLElement).classList.contains('modal-backdrop')) {
       this.closeModal();
     }
   }

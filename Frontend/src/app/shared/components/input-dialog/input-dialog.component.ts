@@ -17,7 +17,7 @@ import { DialogService } from '../../../core/services/dialog.service';
   template: `
     @if (dialogService.activePrompt(); as prompt) {
       <div
-        class="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-[#100B18]/80 backdrop-blur-sm prompt-backdrop"
+        class="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-[#17191C]/65 backdrop-blur-[2px] prompt-backdrop"
         (click)="handleBackdropClick(prompt.closeOnBackdrop)"
         role="dialog"
         aria-modal="true"
@@ -25,19 +25,19 @@ import { DialogService } from '../../../core/services/dialog.service';
         dir="rtl"
       >
         <div
-          class="relative w-full max-w-md rounded-2xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] shadow-2xl overflow-hidden my-auto prompt-panel animate-scale-up"
+          class="relative w-full max-w-md rounded-[28px] bg-[#FFFFFF] dark:bg-[#1C1F23] border border-[#E2E8E3] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] shadow-2xl overflow-hidden my-auto prompt-panel animate-scale-up"
           (click)="$event.stopPropagation()"
         >
           <!-- Header Bar -->
-          <div class="flex items-center justify-between px-5 py-4 border-b border-[#453157] bg-[#1C1426]/60 prompt-header">
-            <h2 [id]="'prompt-title-' + prompt.id" class="text-base font-bold text-[#F4EFF8] truncate prompt-title">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-[#E2E8E3] dark:border-[#2D3339] bg-[#F3F5F3] dark:bg-[#17191C] prompt-header">
+            <h2 [id]="'prompt-title-' + prompt.id" class="text-base font-bold text-[#111315] dark:text-[#F3F5F3] truncate prompt-title">
               {{ prompt.title }}
             </h2>
 
             <button
               type="button"
               (click)="onCancel()"
-              class="w-8 h-8 flex items-center justify-center text-[#B9AFC2] hover:text-[#F4EFF8] rounded-lg hover:bg-[#453157]/50 focus:outline-none focus:ring-2 focus:ring-[#D99B32] cursor-pointer prompt-close-btn"
+              class="w-9 h-9 flex items-center justify-center text-[#5A6860] dark:text-[#9BAAA0] hover:text-[#111315] dark:hover:text-[#F3F5F3] rounded-full hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] focus:outline-none cursor-pointer prompt-close-btn"
               title="إغلاق (Esc)"
               aria-label="إلغاء وإغلاق"
             >
@@ -50,7 +50,7 @@ import { DialogService } from '../../../core/services/dialog.service';
           <!-- Body Form -->
           <div class="p-5 space-y-4 prompt-body">
             @if (prompt.message) {
-              <p class="text-xs sm:text-sm text-[#B9AFC2] leading-relaxed prompt-message">
+              <p class="text-xs sm:text-sm text-[#5A6860] dark:text-[#9BAAA0] leading-relaxed prompt-message">
                 {{ prompt.message }}
               </p>
             }
@@ -65,11 +65,11 @@ import { DialogService } from '../../../core/services/dialog.service';
                 (keydown.enter)="onSubmit()"
                 [attr.maxlength]="prompt.maxLength || null"
                 [attr.minlength]="prompt.minLength || null"
-                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#1C1426] border border-[#453157] text-sm text-[#F4EFF8] placeholder-[#B9AFC2]/50 focus:outline-none focus:border-[#F2BE45] focus:ring-1 focus:ring-[#F2BE45] transition-all prompt-input"
+                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F3F5F3] dark:bg-[#121417] border border-[#D0DCD2] dark:border-[#2D3339] text-sm text-[#111315] dark:text-[#F3F5F3] placeholder-[#8B9690] focus:outline-none focus:border-[#17191C] dark:focus:border-[#E9FF78] transition-colors prompt-input"
               />
 
               @if (validationError()) {
-                <p class="text-xs text-[#EF4444] mt-1.5 flex items-center gap-1 prompt-error animate-fade-in">
+                <p class="text-xs text-[#EF4444] mt-1.5 flex items-center gap-1 prompt-error animate-fade-in font-medium">
                   <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
@@ -80,11 +80,11 @@ import { DialogService } from '../../../core/services/dialog.service';
           </div>
 
           <!-- Footer Actions -->
-          <div class="flex items-center justify-end gap-3 px-5 py-4 border-t border-[#453157] bg-[#1C1426]/60 prompt-footer">
+          <div class="flex items-center justify-end gap-3 px-5 py-4 border-t border-[#E2E8E3] dark:border-[#2D3339] bg-[#F3F5F3] dark:bg-[#17191C] prompt-footer">
             <button
               type="button"
               (click)="onCancel()"
-              class="min-h-[40px] px-4 py-2 rounded-xl border border-[#453157] bg-transparent hover:bg-[#453157]/40 text-[#F4EFF8] text-xs font-semibold transition-colors cursor-pointer prompt-btn-cancel"
+              class="min-h-[44px] px-5 py-2 rounded-full border border-[#D0DCD2] dark:border-[#2D3339] bg-transparent hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] text-[#111315] dark:text-[#F3F5F3] text-xs font-semibold transition-colors cursor-pointer prompt-btn-cancel"
             >
               {{ prompt.cancelText }}
             </button>
@@ -92,7 +92,7 @@ import { DialogService } from '../../../core/services/dialog.service';
             <button
               type="button"
               (click)="onSubmit()"
-              class="min-h-[40px] px-5 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all shadow-md cursor-pointer prompt-btn-submit"
+              class="min-h-[44px] px-6 py-2 rounded-full bg-[#E9FF78] hover:bg-[#D7EE58] text-[#111315] text-xs font-bold transition-all shadow-md cursor-pointer prompt-btn-submit"
             >
               {{ prompt.confirmText }}
             </button>

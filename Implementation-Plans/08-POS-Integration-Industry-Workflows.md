@@ -3,8 +3,10 @@
 **Document:** `08-POS-Integration-Industry-Workflows.md`  
 **Location:** `Implementation-Plans/08-POS-Integration-Industry-Workflows.md`  
 **Status:** Approved Implementation Plan  
-**Phase Sequence:** Phase 08 of 12  
+**Phase Sequence:** Phase 08 of 16  
+**Phase Classification:** Full-Stack (Backend POS Core Multi-Tenancy & Rules + Frontend Cashier Register & Extensions)  
 **Prerequisites:** Phase 07 Store Branding & Settings Approved  
+**Global Frontend Dependency:** Mandatory adherence to `Global-Frontend-UI-UX-Design-System.md`, collapsed sidebar standard, and cashier ergonomics preservation  
 **Architectural Invariant:** 100% POS Business Logic Preservation Certified via POS Regression Testing; Target: Zero Retail Regressions  
 
 ---
@@ -230,6 +232,51 @@ To guarantee that the exact same Angular POS frontend is 100% reusable within th
 4. **Preservation of 10 Mandatory POS Rules in Both Online and Offline Contexts:**
    - Every rule (negative stock sales, draft non-deduction, historical cost freezing, code 128 sequences, customer balance decoupling) must be enforced identically by the local offline engine as on the central cloud backend. Zero divergence is tolerated.
 
+### 7.3 Global UI/UX Design System Integration & Cashier Ergonomics
+The POS cashier interface must strictly adhere to the Global UI/UX Design System standard (`Global-Frontend-UI-UX-Design-System.md`):
+
+1. **Floating Application Shell & Collapsed Sidebar:**
+   - The POS register workspace mounts inside `AppShellComponent`.
+   - On desktop viewports (`>= 1024px`), the `FloatingSidebarComponent` is **collapsed by default (64px)** to maximize horizontal screen real estate for the cart and product grid.
+   - Expanding the sidebar occurs on-demand via toggle button or shortcut (`Ctrl + \`), floating smoothly over the content without shifting layout or causing dropped keystrokes.
+2. **Category & Product Navigation:**
+   - Sub-category navigation uses `PillTabsComponent` with horizontal scroll support and smooth active pill indicators (`rounded-full`).
+   - Product browsing grid consumes `ResponsiveGridComponent` with high-contrast cards, thumbnail images, product name, and monospace price tag.
+3. **Modal Dialogs & Drawers:**
+   - Variant Selection: `VariantSelectorModalComponent` wraps `AppModalComponent` (`rounded-3xl`, deep charcoal overlay `bg-[#17191C]/60`, focus trap, Escape key close).
+   - Active Drafts Drawer: Reuses `DrawerComponent` sliding smoothly from trailing edge (`F7`/`F9`), listing suspended tickets with time elapsed and total.
+   - Settlement / Split Payment Modal: Reuses `AppModalComponent` with large monospace balance remaining and full pill payment triggers (`AppButtonComponent`).
+4. **Ergonomics & Performance Invariants:**
+   - **Zero GPU Blur Filters:** In accordance with the design system, `backdrop-blur-*` filters are completely omitted to ensure 60fps responsiveness on low-power all-in-one touch POS terminals.
+   - **Strict Western Digits:** All item prices, line totals, barcode sequences, cash tender inputs, and change balances must display standard Western Arabic numerals (`0-9`).
+   - **Full Pill Buttons:** All action buttons (`F2` Complete Sale, `F4` Discount, `F9` Drafts) use `rounded-full` geometry with Electric Lime (`#E9FF78`) for primary completion.
+   - **Keyboard & Scanner Focus Integrity:** Barcode scanner keystroke burst listeners and function key shortcuts remain 100% active and uninhibited by design system components.
+
+```markdown
+> ### MANDATORY GLOBAL FRONTEND DESIGN STANDARD
+> Before implementing any frontend page, component, workflow, or UI modification, read and follow:
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md`
+>
+> Also inspect the existing implemented shared design-system components in `Frontend/src/app/shared/components/` and tokens in `Frontend/src/assets/styles/tokens.scss`.
+>
+> All frontend work must reuse and comply with the global Finzone visual identity:
+> - Outer Sage Green canvas (`#AAB8AF`).
+> - Floating off-white application container (`#F3F5F3`, radius 28px).
+> - Floating collapsible charcoal navigation sidebar (`#17191C`, collapsed by default on desktop).
+> - Electric Lime accent (`#E9FF78`) for primary CTAs and active route indicators.
+> - Soft Mint surfaces (`#E9EFEB`) and pure white cards (`#FFFFFF`).
+> - Rounded pill action buttons and horizontal pill tabs (`rounded-full`).
+> - Minimal outline icons (`@lucide/angular`) with 44px minimum touch targets.
+> - Standard Western Arabic digits (`0-9`) for all financial amounts, stock balances, and barcodes.
+>
+> Do not introduce a separate visual design system, rogue UI libraries, or conflicting component styles.
+> If a new UI pattern is required, extend the global design system centrally and document the extension.
+```
+
 ---
 
 ## 8. Industry Impact & Prioritized Groups
@@ -254,7 +301,7 @@ To guarantee that the exact same Angular POS frontend is 100% reusable within th
 | `Backend/src/PosSystem.Application/Features/Barcodes/Services/BarcodeGeneratorService.cs` | Modify | POS Core | Multi-tenancy | Scopes sequence to TenantBarcodeCounter (100001) | High |
 | `Backend/src/PosSystem.Infrastructure/Services/InventoryService.cs` | Modify | POS Core | Concurrency & Tenant | Updates raw SQL to include TenantId parameter | High |
 | `Frontend/src/app/features/pos/pos.component.ts` | Modify | Frontend POS | Integration | Connects dynamic tenant branding and variant modal | Medium |
-| `Frontend/src/app/features/pos/components/variant-selector-modal.component.ts` | Create | Frontend POS | Specialized UI | Variant selection for Beauty/Fashion products | Low |
+| `Frontend/src/app/features/pos/components/variant-selector-modal.component.ts` | Create | Frontend POS | Specialized UI | Variant selection reusing AppModalComponent and pill design tokens | Low |
 
 ---
 
@@ -265,7 +312,7 @@ To guarantee that the exact same Angular POS frontend is 100% reusable within th
 - **Task 08.3:** Implement Rule 6 Historical Purchase Cost Freezing in `CreateSalesInvoiceCommandHandler`.
 - **Task 08.4:** Refactor Barcode Generator to use tenant counter starting at `100001`.
 - **Task 08.5:** Implement `ProductVariant` entity and Beauty Retail extension.
-- **Task 08.6:** Integrate Variant Selector modal into Angular POS cashier page.
+- **Task 08.6:** Integrate Variant Selector modal into Angular POS cashier page conforming to `AppModalComponent` and Global UI/UX pill button styling.
 - **Task 08.7:** Execute full POS regression suite and Playwright E2E tests.
 
 ---

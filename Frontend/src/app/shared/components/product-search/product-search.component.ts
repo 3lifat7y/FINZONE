@@ -63,17 +63,17 @@ export interface ProductSelectEvent {
     <div class="relative w-full select-none" dir="rtl" #containerRef>
       <!-- Unified Input Container -->
       <div
-        class="relative flex items-center w-full rounded-xl bg-[#30213D] border transition-all duration-200 shadow-sm"
+        class="relative flex items-center w-full rounded-full bg-[#FFFFFF] dark:bg-[#1C1F23] border transition-all duration-200 shadow-sm"
         [ngClass]="{
-          'border-[#F2BE45] ring-2 ring-[#F2BE45]/30': isFocused() || isOpen(),
+          'border-[#17191C] dark:border-[#E9FF78] ring-2 ring-[#E9FF78]/30': isFocused() || isOpen(),
           'border-[#EF4444] ring-2 ring-[#EF4444]/30': unknownBarcodeError(),
-          'border-[#453157] hover:border-[#F2BE45]/60': !isFocused() && !isOpen() && !unknownBarcodeError()
+          'border-[#D0DCD2] dark:border-[#2D3339] hover:border-[#17191C]/60 dark:hover:border-[#E9FF78]/60': !isFocused() && !isOpen() && !unknownBarcodeError()
         }"
       >
         <!-- Barcode / Search Leading Icon -->
-        <div class="pr-3.5 pl-2 flex items-center justify-center pointer-events-none text-[#F2BE45] flex-shrink-0">
+        <div class="pr-3.5 pl-2 flex items-center justify-center pointer-events-none text-[#111315] dark:text-[#E9FF78] flex-shrink-0">
           @if (isLoading()) {
-            <svg class="animate-spin w-4 h-4 text-[#F2BE45]" fill="none" viewBox="0 0 24 24">
+            <svg class="animate-spin w-4 h-4 text-[#111315] dark:text-[#E9FF78]" fill="none" viewBox="0 0 24 24">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
@@ -93,7 +93,7 @@ export interface ProductSelectEvent {
           (blur)="onInputBlur()"
           [placeholder]="placeholder"
           [disabled]="disabled"
-          class="w-full bg-transparent text-[#F4EFF8] placeholder-[#8E829B] py-2.5 px-1 text-xs sm:text-sm focus:outline-none font-sans"
+          class="w-full bg-transparent text-[#111315] dark:text-[#F3F5F3] placeholder-[#8B9690] py-2.5 px-1 text-xs sm:text-sm focus:outline-none font-sans"
           [ngClass]="{ 'font-mono': isNumericQuery() }"
           autocomplete="off"
           spellcheck="false"
@@ -104,7 +104,7 @@ export interface ProductSelectEvent {
           <button
             type="button"
             (click)="clearSearch()"
-            class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 text-[#B9AFC2] hover:text-[#EF4444] transition-colors focus:outline-none flex-shrink-0 cursor-pointer"
+            class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 text-[#5A6860] dark:text-[#9BAAA0] hover:text-[#EF4444] transition-colors focus:outline-none flex-shrink-0 cursor-pointer"
             title="مسح البحث"
             aria-label="مسح البحث"
           >
@@ -119,7 +119,7 @@ export interface ProductSelectEvent {
           <button
             type="button"
             (click)="openCameraScanner($event)"
-            class="camera-scanner-btn inline-flex md:hidden items-center justify-center min-w-[36px] min-h-[36px] p-2 text-[#F2BE45] hover:text-[#F6D075] hover:bg-[#453157]/50 active:scale-95 rounded-lg transition-all flex-shrink-0 cursor-pointer ml-1.5"
+            class="camera-scanner-btn inline-flex md:hidden items-center justify-center min-w-[36px] min-h-[36px] p-2 text-[#111315] dark:text-[#E9FF78] hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] active:scale-95 rounded-full transition-all flex-shrink-0 cursor-pointer ml-1.5"
             title="مسح الباركود بكاميرا الهاتف"
             aria-label="مسح الباركود بكاميرا الهاتف"
             [disabled]="disabled"
@@ -142,17 +142,17 @@ export interface ProductSelectEvent {
 
       <!-- Unknown Barcode Error Notification Banner -->
       @if (unknownBarcodeError(); as errCode) {
-        <div class="absolute top-full right-0 left-0 mt-1.5 p-2.5 rounded-xl bg-[#7F1D1D]/90 border border-[#EF4444] text-xs text-[#FCA5A5] shadow-xl z-50 flex items-center justify-between animate-fade-in">
+        <div class="absolute top-full right-0 left-0 mt-1.5 p-2.5 rounded-xl bg-[#FEF2F2] dark:bg-[#7F1D1D]/90 border border-[#EF4444] text-xs text-[#991B1B] dark:text-[#FCA5A5] shadow-xl z-50 flex items-center justify-between animate-fade-in">
           <div class="flex items-center gap-2">
             <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
-            <span>الباركود <strong class="font-mono text-white">[{{ errCode }}]</strong> غير مسجل في النظام.</span>
+            <span>الباركود <strong class="font-mono text-[#111315] dark:text-white">[{{ errCode }}]</strong> غير مسجل في النظام.</span>
           </div>
           <button
             type="button"
             (click)="unknownBarcodeError.set(null)"
-            class="min-h-[28px] text-[11px] text-white/80 hover:text-white px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 transition-colors cursor-pointer"
+            class="min-h-[28px] text-[11px] text-[#5A6860] dark:text-white/80 hover:text-[#111315] dark:hover:text-white px-2.5 py-1 rounded-full bg-[#E9EFEB] dark:bg-black/20 hover:bg-[#D0DCD2] dark:hover:bg-black/30 transition-colors cursor-pointer"
           >
             إغلاق
           </button>
@@ -162,25 +162,25 @@ export interface ProductSelectEvent {
       <!-- Autocomplete Results Dropdown -->
       @if (isOpen() && !unknownBarcodeError()) {
         <div
-          class="absolute top-full right-0 left-0 mt-1.5 bg-[#1C1426] border border-[#F2BE45]/50 rounded-xl shadow-2xl z-50 overflow-hidden max-h-72 flex flex-col animate-fade-in"
+          class="absolute top-full right-0 left-0 mt-1.5 bg-[#FFFFFF] dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] rounded-[24px] shadow-2xl z-50 overflow-hidden max-h-72 flex flex-col animate-fade-in"
         >
           <!-- Results Header -->
-          <div class="px-3 py-1.5 bg-[#171020] border-b border-[#453157] flex items-center justify-between text-[11px] text-[#B9AFC2] flex-shrink-0">
+          <div class="px-4 py-2 bg-[#F3F5F3] dark:bg-[#17191C] border-b border-[#E2E8E3] dark:border-[#2D3339] flex items-center justify-between text-[11px] text-[#5A6860] dark:text-[#9BAAA0] flex-shrink-0">
             <span>نتائج البحث ({{ searchResults().length }} صنف)</span>
-            <span class="text-[10px] text-[#8E829B]">استخدم [↑ / ↓] للتنقل و [Enter] للاختيار</span>
+            <span class="text-[10px] text-[#8B9690]">استخدم [↑ / ↓] للتنقل و [Enter] للاختيار</span>
           </div>
 
           <!-- Results List -->
           @if (searchResults().length > 0) {
-            <div class="overflow-y-auto divide-y divide-[#453157]/40 flex-1 hide-scrollbar">
+            <div class="overflow-y-auto divide-y divide-[#E2E8E3] dark:divide-[#2D3339] flex-1 hide-scrollbar">
               @for (item of searchResults(); track item.id; let idx = $index) {
                 <div
                   (click)="selectProduct(item, 'manual')"
                   (mouseenter)="activeIndex.set(idx)"
-                  class="p-2.5 flex items-center justify-between transition-colors cursor-pointer"
+                  class="p-3 flex items-center justify-between transition-colors cursor-pointer"
                   [ngClass]="{
-                    'bg-[#30213D] border-r-4 border-[#F2BE45] text-[#F4EFF8]': activeIndex() === idx,
-                    'hover:bg-[#30213D]/70 text-[#E5DEEC]': activeIndex() !== idx
+                    'bg-[#E9EFEB] dark:bg-[#24272C] border-r-4 border-[#17191C] dark:border-[#E9FF78] text-[#111315] dark:text-[#F3F5F3]': activeIndex() === idx,
+                    'hover:bg-[#F3F5F3] dark:hover:bg-[#24272C]/70 text-[#111315] dark:text-[#F3F5F3]': activeIndex() !== idx
                   }"
                 >
                   <!-- Product Identity Info -->
@@ -188,14 +188,14 @@ export interface ProductSelectEvent {
                     <div class="flex items-center gap-2">
                       <span class="font-bold text-xs sm:text-sm truncate">{{ item.name }}</span>
                       @if (item.barcodeNumber) {
-                        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#1C1426] border border-[#F2BE45]/40 text-[#F2BE45] flex-shrink-0">
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#E9EFEB] dark:bg-[#2C3036] border border-[#D0DCD2] dark:border-[#3E454E] text-[#111315] dark:text-[#E9FF78] flex-shrink-0">
                           {{ item.barcodeNumber }}
                         </span>
                       }
                     </div>
-                    <div class="flex items-center gap-2 text-[10px] text-[#B9AFC2]">
+                    <div class="flex items-center gap-2 text-[10px] text-[#5A6860] dark:text-[#9BAAA0]">
                       @if (item.categoryName) {
-                        <span>التصنيف: <strong class="text-[#D99B32]">{{ item.categoryName }}</strong></span>
+                        <span>التصنيف: <strong class="text-[#111315] dark:text-[#E9FF78]">{{ item.categoryName }}</strong></span>
                       }
                       @if (item.supplierName) {
                         <span>• المورد: <strong>{{ item.supplierName }}</strong></span>
@@ -206,15 +206,15 @@ export interface ProductSelectEvent {
                   <!-- Price Display -->
                   <div class="text-left flex-shrink-0 pl-1">
                     @if (priceType === 'purchase') {
-                      <div class="text-xs font-mono font-bold text-[#D99B32]">
+                      <div class="text-xs font-mono font-bold text-[#5A6860] dark:text-[#9BAAA0]">
                         {{ item.defaultPurchasePrice | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
                       </div>
-                      <span class="text-[9px] text-[#8E829B]">سعر الشراء</span>
+                      <span class="text-[9px] text-[#8B9690]">سعر الشراء</span>
                     } @else if (priceType === 'selling') {
-                      <div class="text-xs sm:text-sm font-mono font-black text-[#F2BE45]">
+                      <div class="text-xs sm:text-sm font-mono font-black text-[#111315] dark:text-[#E9FF78]">
                         {{ item.sellingPrice | number:'1.2-2' }} <span class="text-[10px] font-normal">ج.م</span>
                       </div>
-                      <span class="text-[9px] text-[#8E829B]">سعر البيع</span>
+                      <span class="text-[9px] text-[#8B9690]">سعر البيع</span>
                     }
                   </div>
                 </div>

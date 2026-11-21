@@ -4,7 +4,9 @@
 **Location:** `Implementation-Plans/14-Offline-POS-Engine.md`  
 **Status:** Proposed Implementation Plan  
 **Phase Sequence:** Phase 14 of 16  
+**Phase Classification:** Full-Stack (Backend Desktop Host SQLite/Catalog Sync/Local POS + Frontend Offline Cashier Workflows)  
 **Prerequisites:** Phase 13 (Windows Desktop Foundation) Approved and Verified  
+**Global Frontend Dependency:** Mandatory adherence to `Global-Frontend-UI-UX-Design-System.md`, offline return dialogs, and shared component reuse  
 **Execution Objective:** Implement Local SQLite Database, Full Product Catalog Download, Local Image Cache, durable offline sales and owner-approved returns, local inventory projections, and local ESC/POS thermal printing
 
 ---
@@ -368,6 +370,49 @@ Every offline operation processed by `PosSystem.DesktopHost` must strictly enfor
   - Implement `LocalPrintService` formatting 80mm continuous thermal receipts according to DEC-07 (Store Name, Invoice Number, Date/Time, Items, Quantities, Unit Prices, Line Totals, Total Amount, Footer).
   - Dispatch raw byte stream to Windows default receipt printer via Win32 `winspool.drv`.
 
+### 6.1 Global UI/UX Design System Integration during Offline Cashier Operations
+Offline POS cashier workflows must strictly conform to the Global UI/UX Design System standard (`Global-Frontend-UI-UX-Design-System.md`):
+
+1. **Workspace & Navigation Invariants:**
+   - Cashier register workspace continues to mount inside `AppShellComponent`.
+   - `FloatingSidebarComponent` remains **collapsed (64px)** on desktop to ensure maximum invoice table space.
+   - Offline queue badge in operational header displays pending sync count using `AppBadgeComponent` (`rounded-full`, Warning variant).
+2. **Offline Return Modal (`LocalReturnModalComponent`):**
+   - Reuses `AppModalComponent` (`rounded-3xl` dialog shell, deep charcoal overlay `bg-[#17191C]/60`, focus trap, Escape dismissal).
+   - Return items list consumes `AppTableComponent` with original quantity, already returned count, and return quantity inputs.
+   - Refund method triggers consume `AppButtonComponent` with full pill geometry (`rounded-full`).
+   - Audit disclaimer banner consumes `HighlightCardComponent` (Warning tint surface `#FFFBEB`, text `#92400E`, reminding cashier that offline returns are audited upon synchronization per DEC-16).
+3. **Typography & Numeric Standard:**
+   - Standard monospace font (`font-mono`) and Western Arabic digits (`0-9`) for all offline invoice identifiers (`OFF-{DeviceId}-{Sequence}`), line totals, quantities, and cash tendered amounts.
+4. **Performance & Touch Standards:**
+   - Zero GPU blur filters (`backdrop-blur-none`) preserving instant barcode scan reaction.
+   - All interactive touch targets maintain >= 44px x 44px boundaries.
+
+```markdown
+> ### MANDATORY GLOBAL FRONTEND DESIGN STANDARD
+> Before implementing any frontend page, component, workflow, or UI modification, read and follow:
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md`
+>
+> Also inspect the existing implemented shared design-system components in `Frontend/src/app/shared/components/` and tokens in `Frontend/src/assets/styles/tokens.scss`.
+>
+> All frontend work must reuse and comply with the global Finzone visual identity:
+> - Outer Sage Green canvas (`#AAB8AF`).
+> - Floating off-white application container (`#F3F5F3`, radius 28px).
+> - Floating collapsible charcoal navigation sidebar (`#17191C`, collapsed by default on desktop).
+> - Electric Lime accent (`#E9FF78`) for primary CTAs and active route indicators.
+> - Soft Mint surfaces (`#E9EFEB`) and pure white cards (`#FFFFFF`).
+> - Rounded pill action buttons and horizontal pill tabs (`rounded-full`).
+> - Minimal outline icons (`@lucide/angular`) with 44px minimum touch targets.
+> - Standard Western Arabic digits (`0-9`) for all financial amounts, stock balances, and barcodes.
+>
+> Do not introduce a separate visual design system, rogue UI libraries, or conflicting component styles.
+> If a new UI pattern is required, extend the global design system centrally and document the extension.
+```
+
 ---
 
 ## 7. File Change Matrix
@@ -382,6 +427,7 @@ Every offline operation processed by `PosSystem.DesktopHost` must strictly enfor
 | `Backend/src/PosSystem.DesktopHost/Services/LocalPrintService.cs` | Create | Desktop Printing | Direct ESC/POS thermal printing | Medium |
 | `Backend/src/PosSystem.DesktopHost/Controllers/LocalPosController.cs` | Create | Desktop Controller | Localhost API endpoints for Angular UI | Medium |
 | `Frontend/src/app/core/services/pos.service.ts` | Modify | Frontend Core | Route requests to LocalPosController when offline | Medium |
+| `Frontend/src/app/features/pos/components/local-return-modal.component.ts` | Create | Frontend POS | Offline Return UI | Offline return dialog reusing AppModalComponent and pill design tokens | Low |
 
 ---
 

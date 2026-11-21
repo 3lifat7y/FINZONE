@@ -4,7 +4,9 @@
 **Location:** `Implementation-Plans/13-Desktop-Foundation.md`  
 **Status:** Proposed Implementation Plan  
 **Phase Sequence:** Phase 13 of 16  
+**Phase Classification:** Full-Stack (Backend Desktop Host WPF/.NET 10 + Frontend Bridge & Telemetry Header Banner)  
 **Prerequisites:** Phase 08 (POS Integration) and Phase 12 (Production Readiness) Verified  
+**Global Frontend Dependency:** Mandatory adherence to `Global-Frontend-UI-UX-Design-System.md`, embedded WebView2 styling standards, and header status telemetry  
 **Execution Objective:** Establish Native Windows Desktop Host (WPF + WebView2), Local .NET 10 Runtime, Device Registration Protocol, and Windows DPAPI Security Foundation  
 
 ---
@@ -203,6 +205,46 @@ public class TenantDevice : AuditableEntity, IMustHaveTenant
   - In `Frontend/src/app/core/services/pos.service.ts`, detect runtime environment (Web vs Desktop WebView2 bridge).
   - Update base URL dynamically when running inside the desktop host.
 
+### 6.1 Global UI/UX Design System Integration & Desktop Telemetry
+The desktop host packages and executes the exact same Angular POS client with full fidelity:
+
+1. **Embedded WebView2 Styling:**
+   - The Angular application renders inside Microsoft Edge WebView2, maintaining 100% visual parity with the web client.
+   - Preserves Outer Sage frame (`#AAB8AF`), Floating Application Container (`#F3F5F3`, radius 28px), and Floating Collapsible Sidebar (`#17191C`).
+2. **Network Connectivity Telemetry & Header Banner:**
+   - In `Frontend/src/app/layout/topbar/header.component.ts`:
+     - Online state: Displays subtle network status indicator dot (`#10B981`).
+     - Offline state: Renders prominent Warning status pill using `AppBadgeComponent` (`rounded-full`, bg `#FFFBEB`, text `#92400E`, border `#FDE68A`, with Lucide `wifi-off` outline icon).
+   - Container Offline Warning Banner: Placed at the top of the operational viewport inside the floating container (`p-3 rounded-xl bg-status-warning-bg border border-status-warning-border text-status-warning-text text-xs font-semibold flex items-center justify-between`).
+3. **Kiosk & Fullscreen Ergonomics:**
+   - Window controls in custom WPF title bar conform to the charcoal and sage color palette.
+   - Borderless fullscreen mode preserves all cashier keyboard shortcuts (`F2`, `F7`, `F9`, `Ctrl + \`).
+
+```markdown
+> ### MANDATORY GLOBAL FRONTEND DESIGN STANDARD
+> Before implementing any frontend page, component, workflow, or UI modification, read and follow:
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-UI-UX-Design-System.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Design-Tokens.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Component-Catalog.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Layout-and-Navigation.md`
+> - `Implementation-Plans/Global-Frontend-UI-UX/Global-Frontend-Responsive-and-Accessibility.md`
+>
+> Also inspect the existing implemented shared design-system components in `Frontend/src/app/shared/components/` and tokens in `Frontend/src/assets/styles/tokens.scss`.
+>
+> All frontend work must reuse and comply with the global Finzone visual identity:
+> - Outer Sage Green canvas (`#AAB8AF`).
+> - Floating off-white application container (`#F3F5F3`, radius 28px).
+> - Floating collapsible charcoal navigation sidebar (`#17191C`, collapsed by default on desktop).
+> - Electric Lime accent (`#E9FF78`) for primary CTAs and active route indicators.
+> - Soft Mint surfaces (`#E9EFEB`) and pure white cards (`#FFFFFF`).
+> - Rounded pill action buttons and horizontal pill tabs (`rounded-full`).
+> - Minimal outline icons (`@lucide/angular`) with 44px minimum touch targets.
+> - Standard Western Arabic digits (`0-9`) for all financial amounts, stock balances, and barcodes.
+>
+> Do not introduce a separate visual design system, rogue UI libraries, or conflicting component styles.
+> If a new UI pattern is required, extend the global design system centrally and document the extension.
+```
+
 ---
 
 ## 7. File Change Matrix
@@ -218,7 +260,7 @@ public class TenantDevice : AuditableEntity, IMustHaveTenant
 | `Backend/src/PosSystem.Infrastructure/Persistence/Configurations/TenantDeviceConfiguration.cs` | Create | Infrastructure | EF Core relational mapping | Low |
 | `Backend/src/PosSystem.Api/Controllers/DevicesController.cs` | Create | Cloud API | Device registration & revocation | High |
 | `Frontend/src/app/core/services/desktop-bridge.service.ts` | Create | Frontend Core | Bridge communication with WebView2 host | Low |
-| `Frontend/src/app/layout/topbar/header.component.ts` | Modify | Frontend Layout | Display Online/Offline status banner | Low |
+| `Frontend/src/app/layout/topbar/header.component.ts` | Modify | Frontend Layout | Display Online/Offline status pill banner using AppBadgeComponent and design tokens | Low |
 
 ---
 

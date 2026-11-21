@@ -15,12 +15,11 @@ import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-mod
 
 /**
  * Application Shell Component
- * Master authenticated layout shell housing the Sidebar, Header,
- * isolated scrollable Main Viewport (Deep Plum #100B18), and Toast container.
- * Seamlessly adapts layout width when the desktop sidebar collapses/expands.
- * Provides mobile slide-out drawer overlay navigation that auto-closes on route changes,
- * backdrop tap, or Escape key, without causing unwanted layout shifts or empty spaces.
- * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/APPLICATION-SHELL-PLAN.md
+ * Master authenticated layout shell adhering strictly to Global-Frontend-UI-UX-Design-System.md:
+ * - Layer 1: Viewport Outer Sage Frame (Deep Warm Sage #AAB8AF / Onyx Slate #0F1113).
+ * - Layer 2: Floating Main Application Container (Warm Off-White #F3F5F3 / Dark Charcoal #1C1F23, Radius 28px).
+ * - Layer 3: Floating Collapsible Sidebar (Deep Charcoal #17191C, Radius 24px, 64px collapsed default).
+ * - Layer 4: Operational Content Viewport with header, responsive tables, drawers, and modal overlays.
  */
 @Component({
   selector: 'app-shell',
@@ -37,82 +36,89 @@ import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-mod
     TerminalLockModalComponent
   ],
   template: `
-    <div class="h-full min-h-screen h-[100dvh] w-full bg-[#100B18] text-[#F4EFF8] flex overflow-hidden select-none" dir="rtl">
-      <!-- Persistent Desktop Sidebar -->
-      <div class="hidden lg:flex flex-shrink-0">
-        <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
-      </div>
+    <!-- Layer 1: Viewport Outer Sage Green Canvas -->
+    <div class="h-full min-h-screen h-[100dvh] w-full bg-[#AAB8AF] dark:bg-[#0F1113] text-[#111315] dark:text-[#F3F5F3] p-1 sm:p-2.5 lg:p-3 xl:p-4 flex flex-col justify-center items-center overflow-hidden select-none" dir="rtl">
+      
+      <!-- Layer 2: Floating Application Container (Radius 28px, Warm Off-White Canvas) -->
+      <div class="w-full h-full rounded-[24px] sm:rounded-[28px] bg-[#F3F5F3] dark:bg-[#1C1F23] border border-[#E2E8E3] dark:border-[#2D3339] shadow-2xl flex overflow-hidden relative">
 
-      <!-- Mobile / Tablet Slide-out Drawer Sidebar (Overlay above content, no layout shift or reserved width) -->
-      @if (mobileMenuOpen()) {
-        <div
-          class="fixed inset-0 z-50 lg:hidden bg-[#100B18]/80"
-          (click)="closeMobileMenu()"
-          role="dialog"
-          aria-modal="true"
-          aria-label="قائمة التنقل الجانبية"
-        >
-          <div
-            class="fixed inset-y-0 right-0 w-64 max-w-[85vw] bg-[#1C1426] border-l border-[#453157] z-50 shadow-md flex flex-col justify-between"
-            (click)="$event.stopPropagation()"
-          >
-            <app-sidebar
-              [collapsed]="false"
-              [isMobileDrawer]="true"
-              (toggleCollapse)="closeMobileMenu()"
-              (navItemClick)="closeMobileMenu()"
-            />
-          </div>
+        <!-- Layer 3: Persistent Desktop Floating Sidebar (Collapsed by default on desktop) -->
+        <div class="hidden lg:flex flex-shrink-0 my-2.5 mr-2.5 lg:my-3 lg:mr-3">
+          <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
         </div>
-      }
 
-      <!-- Main Operational Area (Header + Main Viewport Canvas - Adjusts automatically to sidebar width) -->
-      <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        <!-- Persistent Topbar Header with Centered Date/Time & Mobile Hamburger -->
-        <app-header
-          (menuToggle)="toggleMobileMenu()"
-          (draftsClick)="openDraftsDrawer()"
-        />
-
-        <!-- Global Offline Warning Banner -->
-        @if (!pwa.isOnline()) {
-          <div class="bg-[#EF4444] text-white px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-md z-40 transition-all" role="alert">
-            <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 4.243a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.121-5.658m12.728 0a9 9 0 00-2.121-5.658M3 3l18 18" />
-              </svg>
-              <span>وضع عدم الاتصال بالإنترنت (Offline): يتم عرض واجهة النظام، بينما تتطلب العمليات المالية والمبيعات اتصالاً نشطاً.</span>
-            </div>
-            <span class="text-[10px] sm:text-xs bg-white/20 px-2 py-0.5 rounded font-mono">غير متصل</span>
-          </div>
-        }
-
-        <!-- PWA Service Worker Update Banner -->
-        @if (pwa.updateAvailable()) {
-          <div class="bg-[#F2BE45] text-[#1C1426] px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-sm z-40 animate-fade-in">
-            <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              <span>تحديث جديد متوفر لنظام FINZONE POS! يرجى إعادة التحميل لتطبيق أحدث الميزات.</span>
-            </div>
-            <button
-              type="button"
-              (click)="pwa.activateUpdate()"
-              class="px-3 py-1 bg-[#1C1426] text-[#F2BE45] hover:bg-[#30213D] rounded-lg text-xs font-bold transition-all shadow-sm"
+        <!-- Mobile / Tablet Slide-out Drawer Sidebar (Overlay above content) -->
+        @if (mobileMenuOpen()) {
+          <div
+            class="fixed inset-0 z-50 lg:hidden bg-[#17191C]/80"
+            (click)="closeMobileMenu()"
+            role="dialog"
+            aria-modal="true"
+            aria-label="قائمة التنقل الجانبية"
+          >
+            <div
+              class="fixed inset-y-0 right-0 w-64 max-w-[85vw] bg-[#17191C] dark:bg-[#111315] border-l border-[#2D3339] z-50 shadow-2xl flex flex-col justify-between"
+              (click)="$event.stopPropagation()"
             >
-              تحديث الآن
-            </button>
+              <app-sidebar
+                [collapsed]="false"
+                [isMobileDrawer]="true"
+                (toggleCollapse)="closeMobileMenu()"
+                (navItemClick)="closeMobileMenu()"
+              />
+            </div>
           </div>
         }
 
-        <!-- Main Viewport Canvas (Deep Plum #100B18 with fluid touch scrolling and luxury desktop scrollbars) -->
-        <main #mainViewport class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-[#100B18] focus:outline-none touch-scroll safe-bottom relative">
-          <!-- Mobile & PWA Pull-to-Refresh Indicator -->
-          <app-pull-to-refresh-indicator />
+        <!-- Layer 4: Main Operational Area (Header + Main Viewport Canvas) -->
+        <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+          <!-- Persistent Topbar Header with Centered Cairo Clock & Mobile Hamburger -->
+          <app-header
+            (menuToggle)="toggleMobileMenu()"
+            (draftsClick)="openDraftsDrawer()"
+          />
 
-          <router-outlet />
-        </main>
+          <!-- Global Offline Warning Banner -->
+          @if (!pwa.isOnline()) {
+            <div class="bg-[#EF4444] text-white px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-md z-40 transition-all" role="alert">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 4.243a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.121-5.658m12.728 0a9 9 0 00-2.121-5.658M3 3l18 18" />
+                </svg>
+                <span>وضع عدم الاتصال بالإنترنت (Offline): يتم عرض واجهة النظام، بينما تتطلب العمليات المالية والمبيعات اتصالاً نشطاً.</span>
+              </div>
+              <span class="text-[10px] sm:text-xs bg-white/20 px-2 py-0.5 rounded-full font-mono">غير متصل</span>
+            </div>
+          }
+
+          <!-- PWA Service Worker Update Banner -->
+          @if (pwa.updateAvailable()) {
+            <div class="bg-[#E9FF78] text-[#111315] px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-sm z-40 animate-fade-in">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>تحديث جديد متوفر لنظام FINZONE POS! يرجى إعادة التحميل لتطبيق أحدث الميزات.</span>
+              </div>
+              <button
+                type="button"
+                (click)="pwa.activateUpdate()"
+                class="px-4 py-1 bg-[#17191C] text-[#E9FF78] hover:bg-[#2A2E33] rounded-full text-xs font-bold transition-all shadow-sm"
+              >
+                تحديث الآن
+              </button>
+            </div>
+          }
+
+          <!-- Main Viewport Canvas (Fluid touch scrolling and responsive padding) -->
+          <main #mainViewport class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-transparent focus:outline-none touch-scroll safe-bottom relative">
+            <!-- Mobile & PWA Pull-to-Refresh Indicator -->
+            <app-pull-to-refresh-indicator />
+
+            <router-outlet />
+          </main>
+        </div>
+
       </div>
 
       <!-- Active Drafts Drawer Shell (F7) — Only rendered for operators with Sales permission -->
@@ -123,7 +129,6 @@ import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-mod
           (selectDraft)="onResumeDraft($event)"
         />
       }
-      
 
       <!-- iOS Add to Home Screen Instructions Modal -->
       <app-ios-install-modal
@@ -143,7 +148,8 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
   readonly authService = inject(AuthService);
   private readonly ngZone = inject(NgZone);
 
-  readonly sidebarCollapsed = signal<boolean>(false);
+  // Default to collapsed 64px on desktop as mandated by Global UI/UX Layout Standard
+  readonly sidebarCollapsed = signal<boolean>(true);
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly draftsDrawerOpen = signal<boolean>(false);
   readonly mainViewportRef = viewChild<ElementRef<HTMLElement>>('mainViewport');
@@ -170,8 +176,6 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
       this.ptrTeardown = this.ptr.attach(el);
     }
 
-    // Attach high-frequency wheel and touch delegation OUTSIDE Angular Zone
-    // to prevent full application change detection cycles on every scroll tick/touch drag.
     if (typeof window !== 'undefined') {
       this.ngZone.runOutsideAngular(() => {
         const onWheel = (e: WheelEvent) => this.handleGlobalWheel(e);
@@ -226,14 +230,12 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   handleKeyboardShortcuts(event: KeyboardEvent): void {
-    // F7 shortcut toggles active drafts drawer (only for authorized Sales operators)
     if (event.key === 'F7' && this.authService.hasSection('Sales')) {
       event.preventDefault();
       this.draftsDrawerOpen.update(open => !open);
       return;
     }
 
-    // Escape closes mobile drawer or drafts drawer
     if (event.key === 'Escape') {
       if (this.mobileMenuOpen()) {
         this.closeMobileMenu();
@@ -246,23 +248,16 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /**
-   * Global wheel listener ensuring fixed headers, sidebars, and banners
-   * never block normal vertical scrolling of the main operational viewport.
-   * Registered outside Angular zone for high performance.
-   */
   handleGlobalWheel(event: WheelEvent): void {
     if (this.isModalOrDrawerOpen()) return;
 
     const target = event.target as HTMLElement | null;
     if (!target) return;
 
-    // If wheel event occurs inside the main scroll viewport, allow native scroll
     if (target.closest('main')) {
       return;
     }
 
-    // If wheel event occurs over the sidebar
     const sidebarEl = target.closest('app-sidebar');
     if (sidebarEl) {
       const navEl = target.closest('nav');
@@ -270,13 +265,11 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
         const canScrollDown = event.deltaY > 0 && navEl.scrollTop + navEl.clientHeight < navEl.scrollHeight - 1;
         const canScrollUp = event.deltaY < 0 && navEl.scrollTop > 1;
         if (canScrollDown || canScrollUp) {
-          // Allow internal sidebar navigation to scroll
           return;
         }
       }
     }
 
-    // Fixed header, top banners, or non-scrollable sidebar regions: delegate scroll to main viewport
     const mainEl = this.mainViewportRef()?.nativeElement;
     if (mainEl) {
       mainEl.scrollBy({ top: event.deltaY, left: event.deltaX, behavior: 'auto' });
@@ -285,10 +278,6 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
 
   private headerTouchStartY = 0;
 
-  /**
-   * Touch start on fixed header to enable natural touch-drag scrolling of page on mobile.
-   * Registered outside Angular zone for high performance.
-   */
   handleHeaderTouchStart(event: TouchEvent): void {
     if (this.isModalOrDrawerOpen()) return;
     const target = event.target as HTMLElement | null;
@@ -297,10 +286,6 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /**
-   * Touch move on fixed header: smoothly scrolls main viewport so fixed header never blocks touch scrolling.
-   * Registered outside Angular zone for high performance.
-   */
   handleHeaderTouchMove(event: TouchEvent): void {
     if (this.isModalOrDrawerOpen()) return;
     const target = event.target as HTMLElement | null;
