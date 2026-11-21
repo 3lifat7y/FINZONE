@@ -17,10 +17,12 @@ public record GetUsersQuery(
 public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListResponseDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUserService;
 
-    public GetUsersQueryHandler(IApplicationDbContext context)
+    public GetUsersQueryHandler(IApplicationDbContext context, ICurrentUserService currentUserService)
     {
         _context = context;
+        _currentUserService = currentUserService;
     }
 
     public async Task<UserListResponseDto> Handle(GetUsersQuery request, CancellationToken cancellationToken)
@@ -32,6 +34,13 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListRespo
             .AsNoTracking()
             .Include(u => u.SectionPermissions)
             .AsQueryable();
+
+        // Phase 04: If active tenant context exists, scope user roster to members of this store
+        Guid? tenantId = _currentUserService.TenantId;
+        if (tenantId.HasValue && tenantId.Value != Guid.Empty)
+        {
+            query = query.Where(u => _context.TenantMemberships.Any(m => m.TenantId == tenantId.Value && m.UserId == u.Id && m.IsActive));
+        }
 
         if (request.IsActive.HasValue)
         {
@@ -58,18 +67,36 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListRespo
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        var items = users.Select(u => new UserSummaryDto(
-            u.Id,
-            u.FullName,
-            u.PhoneNumber,
-            u.Role,
-            u.IsActive,
-            u.Role == Roles.Admin
+        Dictionary<int, string>? membershipRoles = null;
+        if (tenantId.HasValue && tenantId.Value != Guid.Empty && users.Any())
+        {
+            var userIds = users.Select(u => u.Id).ToList();
+            membershipRoles = await _context.TenantMemberships
+                .Where(m => m.TenantId == tenantId.Value && userIds.Contains(m.UserId) && m.IsActive)
+                .ToDictionaryAsync(m => m.UserId, m => m.Role, cancellationToken);
+        }
+
+        var items = users.Select(u =>
+        {
+            var effectiveRole = (membershipRoles != null && membershipRoles.TryGetValue(u.Id, out var mRole))
+                ? mRole
+                : u.Role;
+
+            var assignedSections = (effectiveRole == Roles.Admin || effectiveRole == StoreRoles.TenantOwner)
                 ? Sections.All.ToList()
-                : u.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList(),
-            u.CreatedAtUtc,
-            u.Username
-        )).ToList();
+                : u.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList();
+
+            return new UserSummaryDto(
+                u.Id,
+                u.FullName,
+                u.PhoneNumber,
+                effectiveRole,
+                u.IsActive,
+                assignedSections,
+                u.CreatedAtUtc,
+                u.Username
+            );
+        }).ToList();
 
         return new UserListResponseDto(totalCount, items, page, pageSize);
     }

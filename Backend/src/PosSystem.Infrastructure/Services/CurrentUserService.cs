@@ -29,5 +29,23 @@ public class CurrentUserService : ICurrentUserService
 
     public string? Role => _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.Role)?.Value;
 
+    public Guid? TenantId
+    {
+        get
+        {
+            var tenantClaim = _httpContextAccessor.HttpContext?.User?.FindFirst("tenant_id")?.Value;
+            return Guid.TryParse(tenantClaim, out var id) ? id : null;
+        }
+    }
+
+    public Guid? SessionId
+    {
+        get
+        {
+            var sessionClaim = _httpContextAccessor.HttpContext?.User?.FindFirst("session_id")?.Value;
+            return Guid.TryParse(sessionClaim, out var id) ? id : null;
+        }
+    }
+
     public bool IsAuthenticated => _httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated ?? false;
 }

@@ -22,6 +22,7 @@ public static class DependencyInjection
         IHostEnvironment environment)
     {
         services.AddHttpContextAccessor();
+        services.AddDistributedMemoryCache();
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
         services.AddSingleton<ITimeZoneService, TimeZoneService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -29,6 +30,12 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IAdminConfiguration, AdminConfiguration>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddSingleton<IPersonalPinService, PersonalPinService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IStoreSwitchLockCoordinator, StoreSwitchLockCoordinator>();
+        services.AddScoped<ITerminalSessionService, TerminalSessionService>();
+        services.AddScoped<ISqlMaintenanceCleanupService, SqlMaintenanceCleanupService>();
+        services.AddHostedService<SecurityOutboxProcessor>();
         services.AddSingleton<IBarcodeService, BarcodeService>();
         services.AddScoped<IBarcodeSequenceGenerator, BarcodeSequenceGenerator>();
         services.AddScoped<IInventoryService, InventoryService>();
@@ -171,11 +178,32 @@ public static class DependencyInjection
 
         services.AddAuthorization(options =>
         {
+            // Phase 04 Core Granular Governance Policies
+            // 1. Mandatory Business Rule: Exclusive Purchase Invoice Cancellation (Decisions 06 & 09)
+            options.AddPolicy("Purchases.CancelReceived", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
+                    context.User.IsInRole(PlatformRoles.SuperAdmin) ||
+                    context.User.IsInRole(Roles.Admin)));
+
+            // 2. User Administration Policy
+            options.AddPolicy("Users.Manage", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
+                    context.User.IsInRole(Roles.Admin)));
+
+            // 3. Platform Administration Policy
+            options.AddPolicy("Platform.AdminOnly", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(PlatformRoles.SuperAdmin) ||
+                    context.User.IsInRole(Roles.Admin)));
+
             // Standard section-based authorization
             foreach (var section in Sections.All)
             {
                 options.AddPolicy($"Section.{section}", policy =>
                     policy.RequireAssertion(context =>
+                        context.User.IsInRole(StoreRoles.TenantOwner) ||
                         context.User.IsInRole(Roles.Admin) ||
                         context.User.HasClaim(c => c.Type == "section" && (c.Value == section ||
                             (section == Sections.Purchases && c.Value == Sections.Suppliers) ||
@@ -185,6 +213,7 @@ public static class DependencyInjection
             // Cross-section lookup and query policies for authorized workflows
             options.AddPolicy("Lookup.Categories", policy =>
                 policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
                     context.User.IsInRole(Roles.Admin) ||
                     context.User.HasClaim(c => c.Type == "section" && (
                         c.Value == Sections.Categories ||
@@ -196,6 +225,7 @@ public static class DependencyInjection
 
             options.AddPolicy("Lookup.Suppliers", policy =>
                 policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
                     context.User.IsInRole(Roles.Admin) ||
                     context.User.HasClaim(c => c.Type == "section" && (
                         c.Value == Sections.Suppliers ||
@@ -206,6 +236,7 @@ public static class DependencyInjection
 
             options.AddPolicy("Query.Products", policy =>
                 policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
                     context.User.IsInRole(Roles.Admin) ||
                     context.User.HasClaim(c => c.Type == "section" && (
                         c.Value == Sections.Products ||
@@ -214,6 +245,7 @@ public static class DependencyInjection
 
             options.AddPolicy("Manage.Categories", policy =>
                 policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
                     context.User.IsInRole(Roles.Admin) ||
                     context.User.HasClaim(c => c.Type == "section" && (
                         c.Value == Sections.Categories ||
@@ -221,6 +253,7 @@ public static class DependencyInjection
 
             options.AddPolicy("Manage.Suppliers", policy =>
                 policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
                     context.User.IsInRole(Roles.Admin) ||
                     context.User.HasClaim(c => c.Type == "section" && (
                         c.Value == Sections.Suppliers ||
@@ -229,6 +262,7 @@ public static class DependencyInjection
 
             options.AddPolicy("Query.ProductStock", policy =>
                 policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
                     context.User.IsInRole(Roles.Admin) ||
                     context.User.HasClaim(c => c.Type == "section" && (
                         c.Value == Sections.Inventory ||

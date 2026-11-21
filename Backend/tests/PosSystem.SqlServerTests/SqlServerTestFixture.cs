@@ -126,11 +126,14 @@ public class TestCurrentUserService : ICurrentUserService
     public int? UserId { get; }
     public string? Username => "test_user";
     public string? Role => Roles.Admin;
+    public Guid? TenantId { get; }
+    public Guid? SessionId => null;
     public bool IsAuthenticated => true;
 
-    public TestCurrentUserService(int? userId)
+    public TestCurrentUserService(int? userId, Guid? tenantId = null)
     {
         UserId = userId;
+        TenantId = tenantId;
     }
 }
 

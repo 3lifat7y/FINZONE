@@ -91,10 +91,10 @@ public class PurchasesController : ApiControllerBase
     }
 
     /// <summary>
-    /// Admin-only cancellation of a received purchase invoice with atomic inventory reversal (Decisions 06 & 09).
+    /// Exclusive cancellation of a received purchase invoice with atomic inventory reversal (Decisions 06 & 09).
     /// </summary>
     [HttpPost("{id:int}/cancel")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = "Purchases.CancelReceived")]
     [ProducesResponseType(typeof(PurchaseInvoiceDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]

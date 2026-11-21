@@ -19,6 +19,7 @@ public class AppUser : AuditableEntity<int>, IAggregateRoot
 
     // Navigation properties
     public virtual ICollection<UserSectionPermission> SectionPermissions { get; private set; } = new List<UserSectionPermission>();
+    public virtual ICollection<TenantMembership> Memberships { get; private set; } = new List<TenantMembership>();
 
     // EF Core parameterless constructor
     protected AppUser() { }

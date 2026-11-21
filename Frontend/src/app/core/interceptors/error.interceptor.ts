@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { TokenStorageService } from '../services/token-storage.service';
+import { LockService } from '../services/lock.service';
 import { ProblemDetails, ParsedApiError } from '../models/problem-details.model';
 
 /**
@@ -58,6 +59,8 @@ export function getFallbackTitleForStatus(status: number): string {
       return 'العنصر المطلوب غير موجود (Not Found)';
     case 409:
       return 'تعارض في بيانات النظام (Conflict)';
+    case 423:
+      return 'الجلسة مقفلة (Locked)';
     case 422:
       return 'خطأ في معالجة البيانات (Unprocessable Entity)';
     case 429:
@@ -99,6 +102,7 @@ export function getFallbackDetailForStatus(status: number): string {
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const tokenStorage = inject(TokenStorageService);
+  const lockService = inject(LockService);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -146,6 +150,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
         case 403:
           // Forbidden - Handled by UI components or route guards
+          break;
+
+        case 423:
+          // Terminal Session Locked (Phase 04 server fence)
+          lockService.lockTerminal('AutoLock');
           break;
 
         default:

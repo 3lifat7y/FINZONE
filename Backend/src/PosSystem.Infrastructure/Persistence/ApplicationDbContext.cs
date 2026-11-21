@@ -8,7 +8,7 @@ namespace PosSystem.Infrastructure.Persistence;
 
 public class ApplicationDbContext : DbContext, IApplicationDbContext
 {
-    private readonly AuditableEntitySaveChangesInterceptor _auditableInterceptor;
+    private readonly AuditableEntitySaveChangesInterceptor? _auditableInterceptor;
     private readonly TenantSaveChangesInterceptor? _tenantInterceptor;
     private readonly ITenantContext? _tenantContext;
 
@@ -17,7 +17,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public ApplicationDbContext(
         DbContextOptions<ApplicationDbContext> options,
-        AuditableEntitySaveChangesInterceptor auditableInterceptor,
+        AuditableEntitySaveChangesInterceptor? auditableInterceptor = null,
         ITenantContext? tenantContext = null,
         TenantSaveChangesInterceptor? tenantInterceptor = null)
         : base(options)
@@ -50,7 +50,13 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<Return> Returns => Set<Return>();
     public DbSet<ReturnItem> ReturnItems => Set<ReturnItem>();
 
-    public Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+    public DbSet<TenantMembership> TenantMemberships => Set<TenantMembership>();
+    public DbSet<TerminalSession> TerminalSessions => Set<TerminalSession>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<StoreSwitchOperation> StoreSwitchOperations => Set<StoreSwitchOperation>();
+    public DbSet<SecurityOutboxMessage> SecurityOutboxMessages => Set<SecurityOutboxMessage>();
+
+    public virtual Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         return Database.BeginTransactionAsync(cancellationToken);
     }
@@ -61,7 +67,10 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         {
             optionsBuilder.AddInterceptors(_tenantInterceptor);
         }
-        optionsBuilder.AddInterceptors(_auditableInterceptor);
+        if (_auditableInterceptor != null)
+        {
+            optionsBuilder.AddInterceptors(_auditableInterceptor);
+        }
         base.OnConfiguring(optionsBuilder);
     }
 

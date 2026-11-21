@@ -35,6 +35,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
     private readonly IApplicationDbContext _context;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly IRefreshTokenService? _refreshTokenService;
     private readonly IAdminConfiguration _adminConfiguration;
     private readonly ILogger<LoginCommandHandler> _logger;
 
@@ -47,12 +48,24 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
         IJwtTokenService jwtTokenService,
         IAdminConfiguration? adminConfiguration = null,
         ILogger<LoginCommandHandler>? logger = null)
+        : this(context, passwordHasher, jwtTokenService, adminConfiguration, logger, null)
+    {
+    }
+
+    public LoginCommandHandler(
+        IApplicationDbContext context,
+        IPasswordHasher passwordHasher,
+        IJwtTokenService jwtTokenService,
+        IAdminConfiguration? adminConfiguration,
+        ILogger<LoginCommandHandler>? logger,
+        IRefreshTokenService? refreshTokenService)
     {
         _context = context;
         _passwordHasher = passwordHasher;
         _jwtTokenService = jwtTokenService;
         _adminConfiguration = adminConfiguration ?? new DefaultNullAdminConfiguration();
         _logger = logger ?? NullLogger<LoginCommandHandler>.Instance;
+        _refreshTokenService = refreshTokenService;
     }
 
     private class DefaultNullAdminConfiguration : IAdminConfiguration
@@ -169,6 +182,55 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
             ? Sections.All.ToList()
             : user.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList();
 
+        // Phase 04: Query user's tenant memberships across stores
+        var memberships = await _context.TenantMemberships
+            .Include(m => m.Tenant)
+            .Where(m => m.UserId == user.Id && m.IsActive)
+            .ToListAsync(cancellationToken);
+
+        var availableStores = memberships.Select(m => new UserStoreDto(
+            m.TenantId,
+            m.Tenant?.Name ?? "متجر",
+            m.Role,
+            m.Status,
+            m.IsActive
+        )).ToList();
+
+        var activeMembership = memberships.FirstOrDefault();
+        bool requiresPinEnrollment = activeMembership != null && activeMembership.Status == MembershipStatus.PendingPinEnrollment;
+
+        // If the user has an active membership with completed PIN enrollment and refresh service is available:
+        if (activeMembership != null && !requiresPinEnrollment && _refreshTokenService != null)
+        {
+            var session = new TerminalSession(activeMembership.TenantId, user.Id, activeMembership.Id, "DefaultDevice");
+            _context.TerminalSessions.Add(session);
+
+            var (rawRt, rtEntity) = _refreshTokenService.CreateRefreshToken(session.Id, user.Id, activeMembership.TenantId);
+            _context.RefreshTokens.Add(rtEntity);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            var (sessionToken, sessionExpiresAt) = _jwtTokenService.GenerateSessionToken(user, activeMembership, session);
+
+            var sections = (activeMembership.Role == StoreRoles.TenantOwner || user.Role == Roles.Admin)
+                ? Sections.All.ToList()
+                : assignedSections;
+
+            return new LoginResponseDto(
+                sessionToken,
+                user.Id,
+                user.FullName,
+                user.PhoneNumber,
+                activeMembership.Role,
+                sections,
+                sessionExpiresAt,
+                user.Username,
+                rawRt,
+                activeMembership.TenantId,
+                session.Id,
+                requiresPinEnrollment,
+                availableStores);
+        }
+
         var (token, expiresAtUtc) = _jwtTokenService.GenerateToken(user, assignedSections);
 
         return new LoginResponseDto(
@@ -179,6 +241,11 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
             user.Role,
             assignedSections,
             expiresAtUtc,
-            user.Username);
+            user.Username,
+            null,
+            activeMembership?.TenantId,
+            null,
+            requiresPinEnrollment,
+            availableStores);
     }
 }

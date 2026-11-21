@@ -8,6 +8,8 @@ import { ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
 
+import { StoreSwitcherComponent } from './store-switcher.component';
+
 /**
  * Topbar / Header Component
  * Persistent operational header displaying Store Identity, centered live Cairo clock
@@ -18,7 +20,7 @@ import { AuthService } from '../../core/services/auth.service';
   selector: 'app-header',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, StoreSwitcherComponent],
   template: `
     <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#1C1426] border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-30 text-[#F4EFF8] select-none" dir="rtl">
       <!-- Right (in RTL): Mobile Menu Toggle & Store Identity -->
@@ -42,6 +44,9 @@ import { AuthService } from '../../core/services/auth.service';
             يونس للعطور ومستحضرات التجميل
           </h2>
         </div>
+
+        <!-- Store Switcher (Phase 04) -->
+        <app-store-switcher />
       </div>
 
       <!-- EXACT HORIZONTAL CENTER: Live Cairo Operational Date & Time (English Numerals 0-9) -->

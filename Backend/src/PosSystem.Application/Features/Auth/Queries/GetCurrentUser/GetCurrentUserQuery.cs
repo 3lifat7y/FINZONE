@@ -42,15 +42,37 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
             throw new UnauthorizedAccessException("تم تعطيل هذا الحساب. يرجى التواصل مع إدارة النظام.");
         }
 
-        var assignedSections = user.Role == Roles.Admin
-            ? Sections.All.ToList()
-            : user.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList();
+        var effectiveRole = user.Role;
+        var assignedSections = new List<string>();
+
+        if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+        {
+            var membership = await _context.TenantMemberships
+                .AsNoTracking()
+                .FirstOrDefaultAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id && m.IsActive, cancellationToken);
+
+            if (membership != null)
+            {
+                effectiveRole = membership.Role;
+                if (membership.Role == StoreRoles.TenantOwner)
+                {
+                    assignedSections = Sections.All.ToList();
+                }
+            }
+        }
+
+        if (!assignedSections.Any())
+        {
+            assignedSections = (effectiveRole == Roles.Admin || effectiveRole == StoreRoles.TenantOwner)
+                ? Sections.All.ToList()
+                : user.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList();
+        }
 
         return new UserProfileDto(
             user.Id,
             string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName,
             user.PhoneNumber,
-            user.Role,
+            effectiveRole,
             user.IsActive,
             assignedSections,
             user.CreatedAtUtc,

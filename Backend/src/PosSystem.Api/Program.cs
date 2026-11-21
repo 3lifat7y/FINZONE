@@ -205,6 +205,7 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseMiddleware<TenantResolutionMiddleware>();
+app.UseMiddleware<TerminalSessionMiddleware>();
 app.UseAuthorization();
 
 // Root endpoint confirming backend online status

@@ -12,10 +12,12 @@ public record ToggleUserStatusCommand(int Id, bool IsActive) : IRequest<Unit>;
 public class ToggleUserStatusCommandHandler : IRequestHandler<ToggleUserStatusCommand, Unit>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUserService;
 
-    public ToggleUserStatusCommandHandler(IApplicationDbContext context)
+    public ToggleUserStatusCommandHandler(IApplicationDbContext context, ICurrentUserService currentUserService)
     {
         _context = context;
+        _currentUserService = currentUserService;
     }
 
     public async Task<Unit> Handle(ToggleUserStatusCommand request, CancellationToken cancellationToken)
@@ -38,6 +40,32 @@ public class ToggleUserStatusCommandHandler : IRequestHandler<ToggleUserStatusCo
                 throw new BusinessRuleValidationException(
                     "CANNOT_DEACTIVATE_LAST_ADMIN",
                     "لا يمكن تعطيل حساب المشرف العام الأخير النشط في النظام.");
+            }
+        }
+
+        // Phase 04: Validate that store does not deactivate its last active TenantOwner
+        if (!request.IsActive && _currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+        {
+            var tenantId = _currentUserService.TenantId.Value;
+            var membership = await _context.TenantMemberships
+                .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == request.Id && m.IsActive, cancellationToken);
+
+            if (membership != null && membership.Role == StoreRoles.TenantOwner)
+            {
+                var otherActiveOwners = await _context.TenantMemberships
+                    .CountAsync(m => m.TenantId == tenantId && m.UserId != request.Id && m.Role == StoreRoles.TenantOwner && m.IsActive, cancellationToken);
+
+                if (otherActiveOwners == 0)
+                {
+                    throw new BusinessRuleValidationException(
+                        "CANNOT_DEACTIVATE_LAST_TENANT_OWNER",
+                        "لا يمكن تعطيل مالك المتجر الأخير في هذا المتجر.");
+                }
+            }
+
+            if (membership != null)
+            {
+                membership.Deactivate();
             }
         }
 

@@ -78,9 +78,9 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserS
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Id == _currentUserService.UserId.Value, cancellationToken);
 
-            if (caller != null && caller.Role != Roles.Admin)
+            if (caller != null && caller.Role != Roles.Admin && _currentUserService.Role != StoreRoles.TenantOwner)
             {
-                throw new UnauthorizedAccessException("غير مصرح لغير المشرفين العامين بتعديل بيانات المستخدمين.");
+                throw new UnauthorizedAccessException("غير مصرح لغير المشرفين أو ملاك المتاجر بتعديل بيانات المستخدمين.");
             }
         }
 

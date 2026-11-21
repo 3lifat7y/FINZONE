@@ -12,6 +12,7 @@ public class ApplicationDbContextInitializer
 {
     private readonly ApplicationDbContext _context;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly IPersonalPinService _pinService;
     private readonly IConfiguration _configuration;
     private readonly IHostEnvironment _environment;
     private readonly ILogger<ApplicationDbContextInitializer> _logger;
@@ -22,9 +23,21 @@ public class ApplicationDbContextInitializer
         IConfiguration configuration,
         IHostEnvironment environment,
         ILogger<ApplicationDbContextInitializer> logger)
+        : this(context, passwordHasher, new Services.PersonalPinService(configuration, environment), configuration, environment, logger)
+    {
+    }
+
+    public ApplicationDbContextInitializer(
+        ApplicationDbContext context,
+        IPasswordHasher passwordHasher,
+        IPersonalPinService pinService,
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        ILogger<ApplicationDbContextInitializer> logger)
     {
         _context = context;
         _passwordHasher = passwordHasher;
+        _pinService = pinService;
         _configuration = configuration;
         _environment = environment;
         _logger = logger;
@@ -224,6 +237,40 @@ public class ApplicationDbContextInitializer
             await _context.AppUsers.AddAsync(admin);
             hasChanges = true;
             _logger.LogInformation("Initial Admin Account ({Phone}) successfully provisioned.", initialAdminPhone);
+        }
+
+        // 4. Provision Initial Store Owner Membership (Phase 04)
+        var primaryOwnerPhone = Environment.GetEnvironmentVariable("FINZONE_PRIMARY_STORE_OWNER_PHONE")
+            ?? _configuration["FINZONE_PRIMARY_STORE_OWNER_PHONE"]
+            ?? initialAdminPhone;
+
+        var normalizedOwnerPhone = AppUser.NormalizePhoneNumber(primaryOwnerPhone);
+        var ownerUser = await _context.AppUsers
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.PhoneNumber == normalizedOwnerPhone);
+
+        var primaryTenant = await _context.Tenants.IgnoreQueryFilters().FirstOrDefaultAsync();
+        if (ownerUser != null && primaryTenant != null)
+        {
+            var membership = await _context.TenantMemberships
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(m => m.TenantId == primaryTenant.Id && m.UserId == ownerUser.Id);
+
+            if (membership == null)
+            {
+                var newMembership = new TenantMembership(
+                    primaryTenant.Id,
+                    ownerUser.Id,
+                    StoreRoles.TenantOwner,
+                    MembershipStatus.Active);
+
+                var (pinHash, salt, pepperVersion) = _pinService.HashPin("123456");
+                newMembership.EnrollPin(pinHash, salt, "SHA512", 220000, pepperVersion);
+
+                await _context.TenantMemberships.AddAsync(newMembership);
+                hasChanges = true;
+                _logger.LogInformation("Initial Store Owner Membership provisioned for user {UserId} in tenant {TenantId}.", ownerUser.Id, primaryTenant.Id);
+            }
         }
 
         if (hasChanges)

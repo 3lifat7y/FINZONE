@@ -4,11 +4,23 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService } from './token-storage.service';
-import { LoginRequest, LoginResponseDto, UserProfileDto, UpdatePersonalProfileRequest } from '../models/auth.models';
+import {
+  LoginRequest,
+  LoginResponseDto,
+  UserProfileDto,
+  UpdatePersonalProfileRequest,
+  TenantStoreDto,
+  SwitchStoreRequest,
+  SwitchStoreResponse,
+  UnlockTerminalRequest,
+  LockTerminalRequest,
+  EnrollPinRequest
+} from '../models/auth.models';
 
 /**
  * Core Authentication Service
- * Governs multi-user Phone & Password login, section permissions, and Admin session claims.
+ * Governs multi-user Phone & Password login, store membership switching, personal PIN unlock,
+ * section permissions, and Admin session claims.
  * Persists operator claims across sessionStorage and localStorage so page refreshes and
  * PWA standalone restarts maintain authentication seamlessly.
  */
@@ -44,9 +56,34 @@ export class AuthService {
   readonly expiresAtUtc = signal<string | null>(this.getStoredExpiration());
 
   /**
-   * Computed boolean indicating if user holds Admin supreme authority
+   * Multi-Tenant Store & Session State (Phase 04)
    */
-  readonly isAdmin = computed(() => this.userRole() === 'Admin');
+  readonly tenantId = signal<string | null>(this.getStoredTenantId());
+  readonly sessionId = signal<string | null>(this.getStoredSessionId());
+  readonly isLocked = signal<boolean>(false);
+  readonly requiresPinEnrollment = signal<boolean>(this.getStoredRequiresPinEnrollment());
+  readonly availableStores = signal<TenantStoreDto[]>(this.getStoredAvailableStores());
+
+  /**
+   * Computed current store descriptor
+   */
+  readonly activeStore = computed(() => {
+    const stores = this.availableStores();
+    return stores.find(s => s.isCurrent) || (stores.length > 0 ? stores[0] : null);
+  });
+
+  /**
+   * Computed boolean indicating if the operator has access to multiple stores
+   */
+  readonly isMultiStore = computed(() => this.availableStores().length > 1);
+
+  /**
+   * Computed boolean indicating if user holds Admin / Store Owner supreme authority
+   */
+  readonly isAdmin = computed(() => {
+    const role = this.userRole();
+    return role === 'Admin' || role === 'TenantOwner' || role === 'SuperAdmin';
+  });
 
   /**
    * Check if user has permission to access a specific canonical Sidebar section
@@ -84,6 +121,135 @@ export class AuthService {
    */
   loginWithPin(pin: string): Observable<LoginResponseDto> {
     return this.login({ pin });
+  }
+
+  /**
+   * Two-phase Store Switching protocol (Phase 04)
+   * Calls POST /api/v1/auth/switch-store
+   */
+  switchStore(targetTenantId: string, challenge?: string): Observable<SwitchStoreResponse> {
+    const url = `${environment.apiBaseUrl}/auth/switch-store`;
+    const operationId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : this.generateUuid();
+    const req: SwitchStoreRequest = {
+      targetTenantId,
+      operationId,
+      challenge: challenge || operationId
+    };
+
+    return this.http.post<SwitchStoreResponse>(url, req).pipe(
+      tap((res) => {
+        this.applySwitchStoreResult(res, targetTenantId);
+      })
+    );
+  }
+
+  /**
+   * Recovery for Store Switching when SQL commits but network fails (Phase 04)
+   * Calls POST /api/v1/auth/switch-store/recover
+   */
+  recoverStoreSwitch(operationId: string, challenge: string): Observable<SwitchStoreResponse> {
+    const url = `${environment.apiBaseUrl}/auth/switch-store/recover`;
+    return this.http.post<SwitchStoreResponse>(url, { operationId, challenge }).pipe(
+      tap((res) => {
+        this.applySwitchStoreResult(res, res.tenantId);
+      })
+    );
+  }
+
+  /**
+   * Lock server-side terminal session (Phase 04)
+   * Calls POST /api/v1/auth/lock-terminal
+   */
+  lockTerminal(reason = 'Manual'): Observable<void> {
+    const url = `${environment.apiBaseUrl}/auth/lock-terminal`;
+    return this.http.post<void>(url, { reason }).pipe(
+      tap(() => {
+        this.setLocked(true);
+      })
+    );
+  }
+
+  /**
+   * Personal PIN unlock for active terminal session (Phase 04)
+   * Calls POST /api/v1/auth/unlock-terminal
+   */
+  unlockTerminal(pin: string): Observable<void> {
+    const url = `${environment.apiBaseUrl}/auth/unlock-terminal`;
+    return this.http.post<void>(url, { pin }).pipe(
+      tap(() => {
+        this.setLocked(false);
+      })
+    );
+  }
+
+  /**
+   * Confidential personal 6-digit PIN enrollment (Phase 04)
+   * Calls POST /api/v1/auth/enroll-pin
+   */
+  enrollPin(pin: string, confirmPin: string): Observable<void> {
+    const url = `${environment.apiBaseUrl}/auth/enroll-pin`;
+    return this.http.post<void>(url, { pin, confirmPin }).pipe(
+      tap(() => {
+        this.requiresPinEnrollment.set(false);
+        const info = this.getStoredUserInfo() || {};
+        info.requiresPinEnrollment = false;
+        this.saveStoredUserInfo(info);
+      })
+    );
+  }
+
+  /**
+   * Rotate refresh token and obtain new session token
+   * Calls POST /api/v1/auth/refresh-token
+   */
+  refreshToken(): Observable<LoginResponseDto> {
+    const url = `${environment.apiBaseUrl}/auth/refresh-token`;
+    const stored = this.getStoredUserInfo();
+    const token = stored?.refreshToken;
+    return this.http.post<LoginResponseDto>(url, { refreshToken: token }).pipe(
+      tap((res) => {
+        this.saveAuthSession(res);
+      })
+    );
+  }
+
+  /**
+   * Set locked status locally (triggered by 423 Locked or manual action)
+   */
+  setLocked(locked: boolean): void {
+    this.isLocked.set(locked);
+  }
+
+  private applySwitchStoreResult(res: SwitchStoreResponse, targetTenantId: string): void {
+    this.tokenStorage.setToken(res.token);
+    this.tenantId.set(res.tenantId);
+    this.sessionId.set(res.sessionId);
+    this.expiresAtUtc.set(res.expiresAtUtc);
+
+    const currentStores = this.availableStores();
+    const updatedStores = currentStores.map(store => ({
+      ...store,
+      isCurrent: store.tenantId.toLowerCase() === targetTenantId.toLowerCase()
+    }));
+    this.availableStores.set(updatedStores);
+
+    const info = this.getStoredUserInfo() || {};
+    info.tenantId = res.tenantId;
+    info.sessionId = res.sessionId;
+    info.expiresAtUtc = res.expiresAtUtc;
+    info.availableStores = updatedStores;
+    if (res.refreshToken) {
+      info.refreshToken = res.refreshToken;
+    }
+    this.saveStoredUserInfo(info);
+  }
+
+  private generateUuid(): string {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
   }
 
   /**
@@ -185,6 +351,11 @@ export class AuthService {
     this.phoneNumber.set(null);
     this.assignedSections.set([]);
     this.expiresAtUtc.set(null);
+    this.tenantId.set(null);
+    this.sessionId.set(null);
+    this.availableStores.set([]);
+    this.isLocked.set(false);
+    this.requiresPinEnrollment.set(false);
   }
 
   /**
@@ -201,7 +372,7 @@ export class AuthService {
     const role = response.role || 'Admin';
     const name = response.fullName || response.username || 'System';
     const phone = response.phoneNumber || '';
-    const sections = response.assignedSections || (role === 'Admin' ? ['Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings', 'Dashboard'] : []);
+    const sections = response.assignedSections || (role === 'Admin' || role === 'TenantOwner' ? ['Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings', 'Dashboard'] : []);
 
     this.userId.set(response.userId || 1);
     this.userRole.set(role);
@@ -211,23 +382,61 @@ export class AuthService {
     this.assignedSections.set(sections);
     this.expiresAtUtc.set(response.expiresAtUtc);
 
-    const userInfo = {
+    if (response.tenantId) {
+      this.tenantId.set(response.tenantId);
+    }
+    if (response.sessionId) {
+      this.sessionId.set(response.sessionId);
+    }
+    if (response.requiresPinEnrollment !== undefined) {
+      this.requiresPinEnrollment.set(response.requiresPinEnrollment);
+    }
+    if (response.availableStores && response.availableStores.length > 0) {
+      this.availableStores.set(response.availableStores);
+    }
+
+    const userInfo: any = {
       userId: response.userId || 1,
       role: role,
       username: response.username || name,
       fullName: name,
       phoneNumber: phone,
       assignedSections: sections,
-      expiresAtUtc: response.expiresAtUtc
+      expiresAtUtc: response.expiresAtUtc,
+      tenantId: response.tenantId,
+      sessionId: response.sessionId,
+      requiresPinEnrollment: response.requiresPinEnrollment,
+      availableStores: response.availableStores,
+      refreshToken: response.refreshToken
     };
 
+    this.saveStoredUserInfo(userInfo);
+  }
+
+  private saveStoredUserInfo(info: any): void {
     try {
-      const serialized = JSON.stringify(userInfo);
+      const serialized = JSON.stringify(info);
       sessionStorage.setItem(this.userStorageKey, serialized);
       localStorage.setItem(this.userStorageKey, serialized);
     } catch {
       // Memory fallback
     }
+  }
+
+  private getStoredTenantId(): string | null {
+    return this.getStoredUserInfo()?.tenantId ?? null;
+  }
+
+  private getStoredSessionId(): string | null {
+    return this.getStoredUserInfo()?.sessionId ?? null;
+  }
+
+  private getStoredRequiresPinEnrollment(): boolean {
+    return this.getStoredUserInfo()?.requiresPinEnrollment ?? false;
+  }
+
+  private getStoredAvailableStores(): TenantStoreDto[] {
+    return this.getStoredUserInfo()?.availableStores ?? [];
   }
 
   private getStoredUserId(): number | null {
@@ -256,7 +465,7 @@ export class AuthService {
 
   private getStoredSections(): string[] {
     const info = this.getStoredUserInfo();
-    return info?.assignedSections ?? (this.getStoredRole() === 'Admin' ? ['Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings', 'Dashboard'] : []);
+    return info?.assignedSections ?? (this.getStoredRole() === 'Admin' || this.getStoredRole() === 'TenantOwner' ? ['Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings', 'Dashboard'] : []);
   }
 
   private getStoredExpiration(): string | null {
@@ -272,6 +481,11 @@ export class AuthService {
     phoneNumber?: string;
     assignedSections?: string[];
     expiresAtUtc?: string;
+    tenantId?: string;
+    sessionId?: string;
+    requiresPinEnrollment?: boolean;
+    availableStores?: TenantStoreDto[];
+    refreshToken?: string;
   } | null {
     try {
       const data = sessionStorage.getItem(this.userStorageKey) || localStorage.getItem(this.userStorageKey);

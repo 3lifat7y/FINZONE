@@ -8,7 +8,12 @@ public record LoginResponseDto(
     string Role,
     IReadOnlyList<string> AssignedSections,
     DateTime ExpiresAtUtc,
-    string Username = ""
+    string Username = "",
+    string? RefreshToken = null,
+    Guid? TenantId = null,
+    Guid? SessionId = null,
+    bool RequiresPinEnrollment = false,
+    IReadOnlyList<UserStoreDto>? AvailableStores = null
 );
 
 public record UserProfileDto(
@@ -20,4 +25,36 @@ public record UserProfileDto(
     IReadOnlyList<string> AssignedSections,
     DateTime CreatedAtUtc,
     string Username = ""
+);
+
+public record UserStoreDto(
+    Guid TenantId,
+    string StoreName,
+    string Role,
+    string Status,
+    bool IsActive
+);
+
+public record SwitchStoreResponseDto(
+    string AccessToken,
+    string RefreshToken,
+    DateTime ExpiresAtUtc,
+    Guid TargetTenantId,
+    Guid OperationId,
+    Guid TargetSessionId
+);
+
+public record RecoverStoreSwitchResponseDto(
+    string AccessToken,
+    string RefreshToken,
+    DateTime ExpiresAtUtc,
+    Guid TargetTenantId,
+    Guid OperationId,
+    Guid TargetSessionId
+);
+
+public record RotateRefreshTokenResponseDto(
+    string AccessToken,
+    string RefreshToken,
+    DateTime ExpiresAtUtc
 );

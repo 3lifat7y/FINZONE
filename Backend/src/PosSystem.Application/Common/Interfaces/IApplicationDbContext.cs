@@ -31,6 +31,12 @@ public interface IApplicationDbContext
     DbSet<Return> Returns { get; }
     DbSet<ReturnItem> ReturnItems { get; }
 
+    DbSet<TenantMembership> TenantMemberships { get; }
+    DbSet<TerminalSession> TerminalSessions { get; }
+    DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<StoreSwitchOperation> StoreSwitchOperations { get; }
+    DbSet<SecurityOutboxMessage> SecurityOutboxMessages { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 }

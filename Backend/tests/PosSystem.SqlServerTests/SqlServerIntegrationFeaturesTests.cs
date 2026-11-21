@@ -5,6 +5,7 @@ using PosSystem.Application.Common.Interfaces;
 using PosSystem.Domain.Constants;
 using PosSystem.Domain.Entities;
 using PosSystem.Domain.Exceptions;
+using PosSystem.Application.Features.Users.Commands.CreateUser;
 using PosSystem.Infrastructure.Services;
 using Xunit;
 
@@ -301,6 +302,57 @@ public class SqlServerIntegrationFeaturesTests
             invoice.Items.First().ProductNameSnapshot.Should().Be("Audit Perfume 50ml");
             invoice.Payments.Should().HaveCount(1, "Payment audit record must remain intact");
             invoice.Payments.First().Amount.Should().Be(600m);
+        }
+    }
+
+    [Fact]
+    public async Task CreateUserCommand_UnderRealSqlServerTransaction_WhenFailureOccurs_MustRollBackAppUserCreation()
+    {
+        var phone = "010" + Random.Shared.Next(10000000, 99999999);
+        var command = new CreateUserCommand("Atomic Test User", phone, "Password@123456", new[] { Sections.Sales }, Roles.User);
+
+        // 1. Success path: Both AppUser and TenantMembership are committed together
+        int createdUserId;
+        await using (var context = _fixture.CreateContext())
+        {
+            var currentUser = new TestCurrentUserService(_fixture.DefaultAdminId, _fixture.DefaultTenantId);
+            var handler = new CreateUserCommandHandler(context, new PasswordHasher(), currentUser, new DateTimeProvider());
+
+            var result = await handler.Handle(command, CancellationToken.None);
+            result.Should().NotBeNull();
+            result.Id.Should().BeGreaterThan(0);
+            createdUserId = result.Id;
+
+            // Verify both records exist in SQL Server
+            var userInDb = await context.AppUsers.FirstOrDefaultAsync(u => u.Id == createdUserId);
+            userInDb.Should().NotBeNull("AppUser must be persisted in SQL Server");
+
+            var membershipInDb = await context.TenantMemberships.FirstOrDefaultAsync(m => m.UserId == createdUserId && m.TenantId == _fixture.DefaultTenantId);
+            membershipInDb.Should().NotBeNull("TenantMembership must be persisted in SQL Server");
+            membershipInDb!.Status.Should().Be(MembershipStatus.PendingPinEnrollment);
+        }
+
+        // 2. Failure path: Simulate failure on TenantMembership persistence
+        // Using a non-existent TenantId causes the second SaveChangesAsync to fail on SQL Server's FK_TenantMemberships_Tenants_TenantId constraint.
+        var failurePhone = "010" + Random.Shared.Next(10000000, 99999999);
+        var failureCommand = new CreateUserCommand("Rollback Test User", failurePhone, "Password@123456", new[] { Sections.Sales }, Roles.User);
+        var nonExistentTenantId = Guid.NewGuid();
+
+        await using (var failContext = _fixture.CreateContext())
+        {
+            var invalidTenantUser = new TestCurrentUserService(_fixture.DefaultAdminId, nonExistentTenantId);
+            var handler = new CreateUserCommandHandler(failContext, new PasswordHasher(), invalidTenantUser, new DateTimeProvider());
+
+            var act = async () => await handler.Handle(failureCommand, CancellationToken.None);
+            await act.Should().ThrowAsync<DbUpdateException>("Foreign key constraint fails for non-existent TenantId on SQL Server");
+        }
+
+        // 3. Verify that AppUser was rolled back and does NOT exist in SQL Server
+        await using (var verifyContext = _fixture.CreateContext())
+        {
+            var normalizedFailurePhone = AppUser.NormalizePhoneNumber(failurePhone);
+            var orphanedUser = await verifyContext.AppUsers.FirstOrDefaultAsync(u => u.PhoneNumber == normalizedFailurePhone);
+            orphanedUser.Should().BeNull("AppUser creation must be completely rolled back in SQL Server when TenantMembership persistence fails");
         }
     }
 }

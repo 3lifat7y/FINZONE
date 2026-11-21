@@ -626,6 +626,8 @@ public class UserManagementEndpointTests : IClassFixture<CustomWebApplicationFac
         public int? UserId { get; }
         public string? Username => "testadmin";
         public string? Role => Roles.Admin;
+        public Guid? TenantId => null;
+        public Guid? SessionId => null;
         public bool IsAuthenticated => true;
     }
 

@@ -11,6 +11,7 @@ import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to
 import { PullToRefreshService } from '../../core/services/pull-to-refresh.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { AuthService } from '../../core/services/auth.service';
+import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-modal.component';
 
 /**
  * Application Shell Component
@@ -32,7 +33,8 @@ import { AuthService } from '../../core/services/auth.service';
     HeaderComponent,
     ActiveDraftsDrawerComponent,
     IosInstallModalComponent,
-    PullToRefreshIndicatorComponent
+    PullToRefreshIndicatorComponent,
+    TerminalLockModalComponent
   ],
   template: `
     <div class="h-full min-h-screen h-[100dvh] w-full bg-[#100B18] text-[#F4EFF8] flex overflow-hidden select-none" dir="rtl">
@@ -128,6 +130,9 @@ import { AuthService } from '../../core/services/auth.service';
         [isOpen]="pwa.iosModalOpen()"
         (closed)="pwa.closeIosInstallInstructions()"
       />
+
+      <!-- Floating Terminal Lock & PIN Unlock Modal (Phase 04) -->
+      <app-terminal-lock-modal />
     </div>
   `
 })

@@ -94,4 +94,63 @@ public class JwtTokenService : IJwtTokenService
 
         return (tokenHandler.WriteToken(token), expiresAtUtc);
     }
+
+    public (string Token, DateTime ExpiresAtUtc) GenerateSessionToken(
+        AppUser user,
+        TenantMembership membership,
+        TerminalSession session,
+        IEnumerable<string>? sections = null)
+    {
+        var secretKey = _configuration["Jwt:SecretKey"] ?? "YounesPerfumesAndCosmeticsPOSDefaultDevSecretKey20261105!";
+        var issuer = _configuration["Jwt:Issuer"] ?? "PosSystem.Api";
+        var audience = _configuration["Jwt:Audience"] ?? "PosSystem.Client";
+        var expiryMinutes = int.TryParse(_configuration["Jwt:SessionExpiryMinutes"], out var minutes) ? minutes : 15;
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var expiresAtUtc = _dateTimeProvider.UtcNow.AddMinutes(expiryMinutes);
+
+        var sectionList = sections?.ToList() ?? (membership.Role == StoreRoles.TenantOwner || user.Role == Roles.Admin
+            ? Sections.All.ToList()
+            : user.SectionPermissions.Select(p => p.SectionKey).ToList());
+
+        var fullName = string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName;
+
+        var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new Claim("sub", user.Id.ToString()),
+            new Claim(ClaimTypes.Name, fullName),
+            new Claim("username", user.Username),
+            new Claim(ClaimTypes.Role, membership.Role),
+            new Claim(ClaimTypes.MobilePhone, user.PhoneNumber ?? string.Empty),
+            new Claim("tenant_id", membership.TenantId.ToString()),
+            new Claim("membership_id", membership.Id.ToString()),
+            new Claim("role", membership.Role),
+            new Claim("token_version", membership.TokenVersion.ToString()),
+            new Claim("session_id", session.Id.ToString()),
+            new Claim("session_version", session.SessionVersion.ToString()),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+        };
+
+        foreach (var section in sectionList)
+        {
+            claims.Add(new Claim("section", section));
+        }
+
+        var tokenDescriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity(claims),
+            Expires = expiresAtUtc,
+            Issuer = issuer,
+            Audience = audience,
+            SigningCredentials = credentials
+        };
+
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var token = tokenHandler.CreateToken(tokenDescriptor);
+
+        return (tokenHandler.WriteToken(token), expiresAtUtc);
+    }
 }

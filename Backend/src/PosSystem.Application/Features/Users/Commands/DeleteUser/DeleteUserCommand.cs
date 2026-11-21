@@ -39,7 +39,7 @@ public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand, Unit>
             throw new EntityNotFoundException(nameof(AppUser), request.Id);
         }
 
-        // 3. System cannot delete the last active Admin account
+        // 3. System cannot delete the last active Admin account or last active TenantOwner
         if (user.Role == Roles.Admin)
         {
             var otherActiveAdmins = await _context.AppUsers
@@ -50,6 +50,31 @@ public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand, Unit>
                 throw new BusinessRuleValidationException(
                     "CANNOT_DELETE_LAST_ADMIN",
                     "لا يمكن حذف المشرف العام الأخير النشط في النظام.");
+            }
+        }
+
+        if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+        {
+            var tenantId = _currentUserService.TenantId.Value;
+            var membership = await _context.TenantMemberships
+                .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == request.Id && m.IsActive, cancellationToken);
+
+            if (membership != null && membership.Role == StoreRoles.TenantOwner)
+            {
+                var otherActiveOwners = await _context.TenantMemberships
+                    .CountAsync(m => m.TenantId == tenantId && m.UserId != request.Id && m.Role == StoreRoles.TenantOwner && m.IsActive, cancellationToken);
+
+                if (otherActiveOwners == 0)
+                {
+                    throw new BusinessRuleValidationException(
+                        "CANNOT_DELETE_LAST_TENANT_OWNER",
+                        "لا يمكن حذف أو إزالة مالك المتجر الأخير في هذا المتجر.");
+                }
+            }
+
+            if (membership != null)
+            {
+                membership.Deactivate();
             }
         }
 

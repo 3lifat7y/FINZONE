@@ -27,12 +27,16 @@ describe('HeaderComponent', () => {
       isIos: jasmine.createSpy().and.returnValue(false)
     });
     const toastSpy = jasmine.createSpyObj('ToastService', ['showInfo', 'showSuccess', 'showWarning', 'showError']);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['logout', 'getCurrentUser', 'hasSection'], {
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['logout', 'getCurrentUser', 'hasSection', 'switchStore'], {
       isAuthenticated: signal(true),
       fullName: signal('مدير النظام'),
       phoneNumber: signal('01004799796'),
       userRole: signal('Admin'),
-      isAdmin: signal(true)
+      isAdmin: signal(true),
+      isMultiStore: signal(false),
+      activeStore: signal({ tenantId: '11111111-1111-1111-1111-111111111111', storeName: 'الفرع الرئيسي', role: 'TenantOwner', isActive: true, isCurrent: true }),
+      availableStores: signal([]),
+      tenantId: signal('11111111-1111-1111-1111-111111111111')
     });
     authServiceSpy.hasSection.and.returnValue(true);
     authServiceSpy.getCurrentUser.and.returnValue(of({

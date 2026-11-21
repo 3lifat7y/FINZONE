@@ -323,6 +323,8 @@ public class ProductionAuthenticationAndConfigurationTests
         public int? UserId => 1;
         public string? Username => "admin";
         public string? Role => Roles.Admin;
+        public Guid? TenantId => null;
+        public Guid? SessionId => null;
         public bool IsAuthenticated => true;
     }
 }

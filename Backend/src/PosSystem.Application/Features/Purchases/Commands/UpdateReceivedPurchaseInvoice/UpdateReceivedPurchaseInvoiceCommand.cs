@@ -72,12 +72,14 @@ public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Updat
                 "Cancelled purchase invoices cannot be edited.");
         }
 
-        // Modifying Received invoices is strictly restricted to Admin role (Decision 09)
-        if (invoice.Status == PurchaseInvoiceStatus.Received && _currentUserService.Role != Roles.Admin)
+        // Modifying Received invoices is strictly restricted to TenantOwner or Admin role (Decision 09)
+        if (invoice.Status == PurchaseInvoiceStatus.Received &&
+            _currentUserService.Role != StoreRoles.TenantOwner &&
+            _currentUserService.Role != Roles.Admin)
         {
             throw new BusinessRuleValidationException(
                 "ADMIN_ROLE_REQUIRED",
-                "Only administrators are authorized to modify received purchase invoices.");
+                "Only store owners or administrators are authorized to modify received purchase invoices.");
         }
 
         var supplier = await _context.Suppliers

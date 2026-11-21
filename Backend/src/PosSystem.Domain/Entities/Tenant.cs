@@ -13,6 +13,9 @@ public class Tenant : BaseEntity<Guid>, IAggregateRoot
     public bool IsActive { get; private set; } = true;
     public DateTime CreatedAtUtc { get; private set; } = DateTime.UtcNow;
 
+    // Navigation properties
+    public virtual ICollection<TenantMembership> Memberships { get; private set; } = new List<TenantMembership>();
+
     // EF Core parameterless constructor
     protected Tenant() { }
 

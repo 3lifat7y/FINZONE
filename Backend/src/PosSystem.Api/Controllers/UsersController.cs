@@ -15,10 +15,10 @@ using PosSystem.Domain.Constants;
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// Dedicated administrator endpoints for user identity management, status toggling,
+/// Dedicated store owner/administrator endpoints for user identity management, status toggling,
 /// credential resets, and coarse-grained sidebar section assignment.
 /// </summary>
-[Authorize(Roles = Roles.Admin)]
+[Authorize(Policy = "Users.Manage")]
 public class UsersController : ApiControllerBase
 {
     /// <summary>

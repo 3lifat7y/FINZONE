@@ -18,6 +18,46 @@ export interface LoginResponseDto {
   assignedSections: string[];
   expiresAtUtc: string;
   username?: string;
+  refreshToken?: string;
+  tenantId?: string;
+  sessionId?: string;
+  requiresPinEnrollment?: boolean;
+  availableStores?: TenantStoreDto[];
+}
+
+export interface TenantStoreDto {
+  tenantId: string;
+  storeName: string;
+  role: string;
+  isActive: boolean;
+  isCurrent: boolean;
+}
+
+export interface SwitchStoreRequest {
+  targetTenantId: string;
+  operationId?: string;
+  challenge?: string;
+}
+
+export interface SwitchStoreResponse {
+  token: string;
+  refreshToken?: string;
+  tenantId: string;
+  sessionId: string;
+  expiresAtUtc: string;
+}
+
+export interface UnlockTerminalRequest {
+  pin: string;
+}
+
+export interface LockTerminalRequest {
+  reason?: string;
+}
+
+export interface EnrollPinRequest {
+  pin: string;
+  confirmPin: string;
 }
 
 export interface UserProfileDto {
@@ -43,6 +83,11 @@ export interface DecodedToken {
   role?: string;
   section?: string | string[];
   phone_number?: string;
+  tenant_id?: string;
+  membership_id?: string;
+  session_id?: string;
+  session_version?: number;
+  token_version?: number;
   exp?: number;
   nbf?: number;
   iat?: number;

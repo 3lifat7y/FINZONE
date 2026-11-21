@@ -79,38 +79,66 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, UserS
         var role = request.Role == Roles.Admin ? Roles.Admin : Roles.User;
         var passwordHash = _passwordHasher.HashPassword(request.Password);
 
-        var user = new AppUser(username, normalizedPhone, request.FullName.Trim(), passwordHash, role);
-        _context.AppUsers.Add(user);
-        await _context.SaveChangesAsync(cancellationToken);
-
-        var now = _dateTimeProvider.UtcNow;
-        var adminId = _currentUserService.UserId;
-        var sectionList = new List<string>();
-
-        if (role == Roles.Admin)
+        await using var transaction = await _context.BeginTransactionAsync(cancellationToken);
+        try
         {
-            sectionList.AddRange(Sections.All);
-        }
-        else if (request.AssignedSections != null && request.AssignedSections.Any())
-        {
-            var validSections = request.AssignedSections.Distinct().Where(s => Sections.All.Contains(s)).ToList();
-            foreach (var sectionKey in validSections)
-            {
-                var permission = new UserSectionPermission(user.Id, sectionKey, now, adminId);
-                _context.UserSectionPermissions.Add(permission);
-                sectionList.Add(sectionKey);
-            }
+            var user = new AppUser(username, normalizedPhone, request.FullName.Trim(), passwordHash, role);
+            _context.AppUsers.Add(user);
             await _context.SaveChangesAsync(cancellationToken);
-        }
 
-        return new UserSummaryDto(
-            user.Id,
-            user.FullName,
-            user.PhoneNumber,
-            user.Role,
-            user.IsActive,
-            sectionList,
-            user.CreatedAtUtc,
-            user.Username);
+            var now = _dateTimeProvider.UtcNow;
+            var adminId = _currentUserService.UserId;
+            var sectionList = new List<string>();
+
+            if (role == Roles.Admin)
+            {
+                sectionList.AddRange(Sections.All);
+            }
+            else if (request.AssignedSections != null && request.AssignedSections.Any())
+            {
+                var validSections = request.AssignedSections.Distinct().Where(s => Sections.All.Contains(s)).ToList();
+                foreach (var sectionKey in validSections)
+                {
+                    var permission = new UserSectionPermission(user.Id, sectionKey, now, adminId);
+                    _context.UserSectionPermissions.Add(permission);
+                    sectionList.Add(sectionKey);
+                }
+            }
+
+            // Phase 04: If creating within an active store (tenant), establish TenantMembership in PendingPinEnrollment
+            if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+            {
+                var tenantId = _currentUserService.TenantId.Value;
+                var storeRole = StoreRoles.All.Contains(request.Role)
+                    ? request.Role
+                    : (request.Role == Roles.Admin ? StoreRoles.TenantOwner : StoreRoles.Cashier);
+
+                var membership = new TenantMembership(
+                    tenantId,
+                    user.Id,
+                    storeRole,
+                    MembershipStatus.PendingPinEnrollment);
+
+                _context.TenantMemberships.Add(membership);
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return new UserSummaryDto(
+                user.Id,
+                user.FullName,
+                user.PhoneNumber,
+                user.Role,
+                user.IsActive,
+                sectionList,
+                user.CreatedAtUtc,
+                user.Username);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 }

@@ -6,6 +6,7 @@ namespace PosSystem.Domain.Exceptions;
 public abstract class DomainException : Exception
 {
     public string Code { get; }
+    public string ErrorCode => Code;
 
     protected DomainException(string code, string message) : base(message)
     {
