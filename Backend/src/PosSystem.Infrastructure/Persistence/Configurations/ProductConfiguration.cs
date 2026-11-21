@@ -16,6 +16,9 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.HasKey(p => p.Id);
 
+        builder.Property(p => p.TenantId)
+            .IsRequired();
+
         builder.Property(p => p.Name)
             .HasMaxLength(200)
             .IsRequired();
@@ -61,20 +64,31 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasQueryFilter(p => !p.IsDeleted);
 
         // Indexes
+        builder.HasIndex(p => p.TenantId);
         builder.HasIndex(p => p.CategoryId);
         builder.HasIndex(p => p.SupplierId);
-        builder.HasIndex(p => p.Name);
+        builder.HasIndex(p => new { p.TenantId, p.Name });
+
+        // Composite alternate key to support composite FK references from Items, Inventory, Barcode
+        builder.HasAlternateKey(p => new { p.TenantId, p.Id });
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(p => p.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Relationships with DeleteBehavior.Restrict
         builder.HasOne(p => p.Category)
             .WithMany()
-            .HasForeignKey(p => p.CategoryId)
+            .HasForeignKey(p => new { p.TenantId, p.CategoryId })
+            .HasPrincipalKey(c => new { c.TenantId, c.Id })
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(p => p.Supplier)
             .WithMany()
-            .HasForeignKey(p => p.SupplierId)
+            .HasForeignKey(p => new { p.TenantId, p.SupplierId })
+            .HasPrincipalKey(s => new { s.TenantId, s.Id })
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 

@@ -6,8 +6,9 @@ namespace PosSystem.Domain.Entities;
 /// <summary>
 /// Historical record of superseded barcode numbers, permanently preserving replacement audit trails.
 /// </summary>
-public class BarcodeHistory : BaseEntity<int>
+public class BarcodeHistory : BaseEntity<int>, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public int ProductId { get; private set; }
     public string OldBarcodeNumber { get; private set; } = string.Empty;
     public string NewBarcodeNumber { get; private set; } = string.Empty;

@@ -12,14 +12,28 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
 
         builder.HasKey(c => c.Id);
 
+        builder.Property(c => c.TenantId)
+            .IsRequired();
+
         builder.Property(c => c.Name)
             .HasMaxLength(100)
             .IsRequired();
 
-        // Unique index filtered for active (non-deleted) categories
-        builder.HasIndex(c => c.Name)
+        // Indexes
+        builder.HasIndex(c => c.TenantId);
+
+        // Unique composite index filtered for active (non-deleted) categories per tenant
+        builder.HasIndex(c => new { c.TenantId, c.Name })
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
+
+        // Composite alternate key to support composite FK references from Products
+        builder.HasAlternateKey(c => new { c.TenantId, c.Id });
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(c => c.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(c => c.Description)
             .HasMaxLength(500)

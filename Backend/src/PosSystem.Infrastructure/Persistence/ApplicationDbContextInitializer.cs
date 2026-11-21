@@ -100,7 +100,40 @@ public class ApplicationDbContextInitializer
             _logger.LogInformation("Shared System PIN authentication table initialized.");
         }
 
-        // 2. Provision Initial Admin Account using ADMIN_PHONE_NUMBER and ADMIN_PASSWORD
+        // 2. Provision Initial Default Tenant and Counters in Non-Production environments
+        if (!_environment.IsProduction())
+        {
+            var defaultTenantIdStr = _configuration["Tenancy:DefaultTenantId"];
+            var defaultTenantId = Guid.TryParse(defaultTenantIdStr, out var parsedTenantId) && parsedTenantId != Guid.Empty
+                ? parsedTenantId
+                : Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+            if (!await _context.Tenants.IgnoreQueryFilters().AnyAsync(t => t.Id == defaultTenantId))
+            {
+                var defaultTenant = new Tenant(defaultTenantId, "متجر تجريبي", "demo-store", true);
+                await _context.Tenants.AddAsync(defaultTenant);
+                hasChanges = true;
+                _logger.LogInformation("Default development Tenant provisioned: {TenantId}", defaultTenantId);
+            }
+
+            if (!await _context.TenantBarcodeCounters.IgnoreQueryFilters().AnyAsync(c => c.TenantId == defaultTenantId))
+            {
+                var barcodeCounter = new TenantBarcodeCounter(defaultTenantId, 100000);
+                await _context.TenantBarcodeCounters.AddAsync(barcodeCounter);
+                hasChanges = true;
+                _logger.LogInformation("Default development Tenant Barcode Counter provisioned for {TenantId}", defaultTenantId);
+            }
+
+            if (!await _context.TenantInvoiceCounters.IgnoreQueryFilters().AnyAsync(c => c.TenantId == defaultTenantId))
+            {
+                var invoiceCounter = new TenantInvoiceCounter(defaultTenantId, 100000, 100000);
+                await _context.TenantInvoiceCounters.AddAsync(invoiceCounter);
+                hasChanges = true;
+                _logger.LogInformation("Default development Tenant Invoice Counter provisioned for {TenantId}", defaultTenantId);
+            }
+        }
+
+        // 3. Provision Initial Admin Account using ADMIN_PHONE_NUMBER and ADMIN_PASSWORD
         var rawAdminPhone = _configuration["ADMIN_PHONE_NUMBER"];
         if (string.IsNullOrWhiteSpace(rawAdminPhone))
         {

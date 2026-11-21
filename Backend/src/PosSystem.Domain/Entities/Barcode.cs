@@ -7,7 +7,7 @@ namespace PosSystem.Domain.Entities;
 /// Active 1-to-1 barcode associated with a catalog product in Younes Perfumes & Cosmetics.
 /// Supports internally generated Code 128 sequences and external manufacturer symbologies (EAN-13, UPC-A, EAN-8).
 /// </summary>
-public class Barcode : BaseEntity<int>, IAggregateRoot
+public class Barcode : BaseEntity<int>, IAggregateRoot, ITenantEntity
 {
     public const string FormatCode128 = "CODE_128";
     public const string FormatEan13 = "EAN_13";
@@ -17,6 +17,7 @@ public class Barcode : BaseEntity<int>, IAggregateRoot
     public const string SourceGenerated = "Generated";
     public const string SourceManual = "Manual";
 
+    public Guid TenantId { get; set; }
     public int ProductId { get; private set; }
     public string BarcodeNumber { get; private set; } = string.Empty;
     public string BarcodeFormat { get; private set; } = FormatCode128;

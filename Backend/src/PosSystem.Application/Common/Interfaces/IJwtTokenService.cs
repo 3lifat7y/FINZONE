@@ -7,6 +7,6 @@ namespace PosSystem.Application.Common.Interfaces;
 /// </summary>
 public interface IJwtTokenService
 {
-    (string Token, DateTime ExpiresAtUtc) GenerateToken(AppUser user, IEnumerable<string>? sections = null);
-    (string Token, DateTime ExpiresAtUtc) GenerateSystemToken(AppUser? adminUser = null);
+    (string Token, DateTime ExpiresAtUtc) GenerateToken(AppUser user, IEnumerable<string>? sections = null, Guid? tenantId = null);
+    (string Token, DateTime ExpiresAtUtc) GenerateSystemToken(AppUser? adminUser = null, Guid? tenantId = null);
 }

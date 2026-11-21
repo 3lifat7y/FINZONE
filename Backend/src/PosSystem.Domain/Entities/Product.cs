@@ -7,8 +7,9 @@ namespace PosSystem.Domain.Entities;
 /// Master catalog product entity representing merchandise in Younes Perfumes & Cosmetics.
 /// Isolated commercial attributes and reference pricing without auto-stock or auto-barcode.
 /// </summary>
-public class Product : AuditableEntity<int>, IAggregateRoot
+public class Product : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public string Name { get; private set; } = string.Empty;
     public int? CategoryId { get; private set; }
     public int? SupplierId { get; private set; }

@@ -147,12 +147,20 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(20)")
                         .HasDefaultValue("Generated");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("BarcodeNumber")
+                    b.HasIndex("ProductId")
                         .IsUnique();
 
-                    b.HasIndex("ProductId")
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "BarcodeNumber")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ProductId")
                         .IsUnique();
 
                     b.ToTable("Barcodes", (string)null);
@@ -193,19 +201,29 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int>("ReplacedByUserId")
                         .HasColumnType("int");
 
-                    b.HasKey("Id");
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.HasIndex("OldBarcodeNumber");
+                    b.HasKey("Id");
 
                     b.HasIndex("ProductId");
 
                     b.HasIndex("ReplacedByUserId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "OldBarcodeNumber");
+
+                    b.HasIndex("TenantId", "ProductId");
 
                     b.ToTable("BarcodeHistories", (string)null);
                 });
 
             modelBuilder.Entity("PosSystem.Domain.Entities.BarcodeReservation", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("BarcodeNumber")
                         .HasMaxLength(50)
                         .IsUnicode(false)
@@ -230,11 +248,15 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(20)")
                         .HasDefaultValue("Active");
 
-                    b.HasKey("BarcodeNumber");
+                    b.HasKey("TenantId", "BarcodeNumber");
 
                     b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ProductId");
 
                     b.ToTable("BarcodeReservations", (string)null);
                 });
@@ -281,9 +303,14 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Name")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
@@ -339,12 +366,17 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("PhoneNumber")
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "PhoneNumber")
                         .IsUnique()
-                        .HasDatabaseName("IX_Customers_PhoneNumber")
-                        .HasFilter("[IsDeleted] = 0");
+                        .HasDatabaseName("IX_Customers_TenantId_PhoneNumber")
+                        .HasFilter("[IsDeleted] = 0 AND [PhoneNumber] IS NOT NULL");
 
                     b.ToTable("Customers", (string)null);
                 });
@@ -385,12 +417,19 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AdjustedByUserId");
 
                     b.HasIndex("CustomerId")
                         .HasDatabaseName("IX_CustomerBalanceAdjustments_CustomerId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "CustomerId");
 
                     b.ToTable("CustomerBalanceAdjustments", (string)null);
                 });
@@ -418,11 +457,16 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId")
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ProductId")
                         .IsUnique()
-                        .HasDatabaseName("IX_InventoryItems_ProductId");
+                        .HasDatabaseName("IX_InventoryItems_TenantId_ProductId");
 
                     b.ToTable("InventoryItems", (string)null);
                 });
@@ -479,13 +523,22 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int?>("SupplierId")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("Name");
-
                     b.HasIndex("SupplierId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "CategoryId");
+
+                    b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SupplierId");
 
                     b.ToTable("Products", null, t =>
                         {
@@ -562,6 +615,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int>("SupplierId")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -581,8 +637,12 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_PurchaseInvoices_Status");
 
+                    b.HasIndex("TenantId");
+
                     b.HasIndex("SupplierId", "InvoiceDate")
                         .HasDatabaseName("IX_PurchaseInvoices_SupplierId_InvoiceDate");
+
+                    b.HasIndex("TenantId", "SupplierId");
 
                     b.ToTable("PurchaseInvoices", null, t =>
                         {
@@ -620,6 +680,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId")
@@ -627,6 +690,12 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PurchaseInvoiceId")
                         .HasDatabaseName("IX_PurchaseInvoiceItems_PurchaseInvoiceId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ProductId");
+
+                    b.HasIndex("TenantId", "PurchaseInvoiceId");
 
                     b.ToTable("PurchaseInvoiceItems", null, t =>
                         {
@@ -688,6 +757,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int>("SalesInvoiceId")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("TotalRefundAmount")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -699,12 +771,16 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.HasIndex("ReturnDateUtc")
                         .HasDatabaseName("IX_Returns_ReturnDateUtc");
 
-                    b.HasIndex("ReturnNumber")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Returns_ReturnNumber");
-
                     b.HasIndex("SalesInvoiceId")
                         .HasDatabaseName("IX_Returns_SalesInvoiceId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ReturnNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Returns_TenantId_ReturnNumber");
+
+                    b.HasIndex("TenantId", "SalesInvoiceId");
 
                     b.ToTable("Returns", null, t =>
                         {
@@ -741,6 +817,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int>("SalesInvoiceItemId")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("UnitRefundPrice")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -755,6 +834,14 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalesInvoiceItemId")
                         .HasDatabaseName("IX_ReturnItems_SalesInvoiceItemId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ProductId");
+
+                    b.HasIndex("TenantId", "ReturnId");
+
+                    b.HasIndex("TenantId", "SalesInvoiceItemId");
 
                     b.ToTable("ReturnItems", null, t =>
                         {
@@ -794,6 +881,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int>("SalesInvoiceId")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CollectedByUserId");
@@ -803,6 +893,10 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalesInvoiceId")
                         .HasDatabaseName("IX_SalePayments_SalesInvoiceId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "SalesInvoiceId");
 
                     b.ToTable("SalePayments", null, t =>
                         {
@@ -887,6 +981,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasDefaultValue("Draft");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -908,18 +1005,22 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.HasIndex("InvoiceDate")
                         .HasDatabaseName("IX_SalesInvoices_InvoiceDate");
 
-                    b.HasIndex("InvoiceNumber")
-                        .IsUnique()
-                        .HasDatabaseName("IX_SalesInvoices_InvoiceNumber");
-
                     b.HasIndex("PaymentStatus")
                         .HasDatabaseName("IX_SalesInvoices_PaymentStatus");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_SalesInvoices_Status");
 
+                    b.HasIndex("TenantId");
+
                     b.HasIndex("Status", "InvoiceDate")
                         .HasDatabaseName("IX_SalesInvoices_Status_InvoiceDate");
+
+                    b.HasIndex("TenantId", "CustomerId");
+
+                    b.HasIndex("TenantId", "InvoiceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SalesInvoices_TenantId_InvoiceNumber");
 
                     b.ToTable("SalesInvoices", null, t =>
                         {
@@ -961,6 +1062,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal?>("UnitPurchaseCost")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -972,6 +1076,12 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalesInvoiceId")
                         .HasDatabaseName("IX_SalesInvoiceItems_SalesInvoiceId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ProductId");
+
+                    b.HasIndex("TenantId", "SalesInvoiceId");
 
                     b.ToTable("SalesInvoiceItems", null, t =>
                         {
@@ -1035,9 +1145,14 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Name")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
@@ -1092,6 +1207,87 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.ToTable("SystemAuthSettings", (string)null);
                 });
 
+            modelBuilder.Entity("PosSystem.Domain.Entities.Tenant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Tenants_Slug");
+
+                    b.ToTable("Tenants", (string)null);
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.TenantBarcodeCounter", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("LastSequenceNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(100000L);
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("TenantBarcodeCounters", (string)null);
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.TenantInvoiceCounter", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("LastInvoiceNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(100000L);
+
+                    b.Property<long>("LastReturnNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(100000L);
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("TenantInvoiceCounters", (string)null);
+                });
+
             modelBuilder.Entity("PosSystem.Domain.Entities.UserSectionPermission", b =>
                 {
                     b.Property<int>("Id")
@@ -1129,16 +1325,22 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PosSystem.Domain.Entities.Barcode", b =>
                 {
-                    b.HasOne("PosSystem.Domain.Entities.BarcodeReservation", "Reservation")
-                        .WithOne("Barcode")
-                        .HasForeignKey("PosSystem.Domain.Entities.Barcode", "BarcodeNumber")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("PosSystem.Domain.Entities.Product", "Product")
                         .WithOne("Barcode")
                         .HasForeignKey("PosSystem.Domain.Entities.Barcode", "ProductId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PosSystem.Domain.Entities.BarcodeReservation", "Reservation")
+                        .WithOne("Barcode")
+                        .HasForeignKey("PosSystem.Domain.Entities.Barcode", "TenantId", "BarcodeNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Product");
 
@@ -1147,12 +1349,6 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PosSystem.Domain.Entities.BarcodeHistory", b =>
                 {
-                    b.HasOne("PosSystem.Domain.Entities.BarcodeReservation", "OldReservation")
-                        .WithMany()
-                        .HasForeignKey("OldBarcodeNumber")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("PosSystem.Domain.Entities.Product", "Product")
                         .WithMany("BarcodeHistories")
                         .HasForeignKey("ProductId")
@@ -1162,6 +1358,18 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ReplacedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PosSystem.Domain.Entities.BarcodeReservation", "OldReservation")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "OldBarcodeNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("OldReservation");
 
@@ -1182,9 +1390,33 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("CreatedByUser");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.Category", b =>
+                {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.Customer", b =>
+                {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PosSystem.Domain.Entities.CustomerBalanceAdjustment", b =>
@@ -1199,6 +1431,12 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("AdjustedByUser");
 
                     b.Navigation("Customer");
@@ -1206,9 +1444,16 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PosSystem.Domain.Entities.InventoryItem", b =>
                 {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PosSystem.Domain.Entities.Product", "Product")
                         .WithOne("InventoryItem")
-                        .HasForeignKey("PosSystem.Domain.Entities.InventoryItem", "ProductId")
+                        .HasForeignKey("PosSystem.Domain.Entities.InventoryItem", "TenantId", "ProductId")
+                        .HasPrincipalKey("PosSystem.Domain.Entities.Product", "TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Product");
@@ -1216,14 +1461,22 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PosSystem.Domain.Entities.Product", b =>
                 {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PosSystem.Domain.Entities.Category", "Category")
                         .WithMany()
-                        .HasForeignKey("CategoryId")
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("PosSystem.Domain.Entities.Supplier", "Supplier")
                         .WithMany()
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Category");
@@ -1248,9 +1501,16 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ReceivedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PosSystem.Domain.Entities.Supplier", "Supplier")
                         .WithMany()
-                        .HasForeignKey("SupplierId")
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CancelledByUser");
@@ -1264,14 +1524,22 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PosSystem.Domain.Entities.PurchaseInvoiceItem", b =>
                 {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PosSystem.Domain.Entities.Product", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductId")
+                        .HasForeignKey("TenantId", "ProductId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("PosSystem.Domain.Entities.PurchaseInvoice", "PurchaseInvoice")
                         .WithMany("Items")
-                        .HasForeignKey("PurchaseInvoiceId")
+                        .HasForeignKey("TenantId", "PurchaseInvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1288,9 +1556,16 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PosSystem.Domain.Entities.SalesInvoice", "SalesInvoice")
                         .WithMany()
-                        .HasForeignKey("SalesInvoiceId")
+                        .HasForeignKey("TenantId", "SalesInvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1301,20 +1576,29 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PosSystem.Domain.Entities.ReturnItem", b =>
                 {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PosSystem.Domain.Entities.Product", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductId")
+                        .HasForeignKey("TenantId", "ProductId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("PosSystem.Domain.Entities.Return", "Return")
                         .WithMany("Items")
-                        .HasForeignKey("ReturnId")
+                        .HasForeignKey("TenantId", "ReturnId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("PosSystem.Domain.Entities.SalesInvoiceItem", "SalesInvoiceItem")
                         .WithMany()
-                        .HasForeignKey("SalesInvoiceItemId")
+                        .HasForeignKey("TenantId", "SalesInvoiceItemId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1332,9 +1616,16 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CollectedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PosSystem.Domain.Entities.SalesInvoice", "SalesInvoice")
                         .WithMany("Payments")
-                        .HasForeignKey("SalesInvoiceId")
+                        .HasForeignKey("TenantId", "SalesInvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1360,9 +1651,16 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PosSystem.Domain.Entities.Customer", "Customer")
                         .WithMany("SalesInvoices")
-                        .HasForeignKey("CustomerId")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CashierUser");
@@ -1376,20 +1674,59 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PosSystem.Domain.Entities.SalesInvoiceItem", b =>
                 {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PosSystem.Domain.Entities.Product", "Product")
                         .WithMany("SalesInvoiceItems")
-                        .HasForeignKey("ProductId")
+                        .HasForeignKey("TenantId", "ProductId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("PosSystem.Domain.Entities.SalesInvoice", "SalesInvoice")
                         .WithMany("Items")
-                        .HasForeignKey("SalesInvoiceId")
+                        .HasForeignKey("TenantId", "SalesInvoiceId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Product");
 
                     b.Navigation("SalesInvoice");
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.Supplier", b =>
+                {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.TenantBarcodeCounter", b =>
+                {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", "Tenant")
+                        .WithOne()
+                        .HasForeignKey("PosSystem.Domain.Entities.TenantBarcodeCounter", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.TenantInvoiceCounter", b =>
+                {
+                    b.HasOne("PosSystem.Domain.Entities.Tenant", "Tenant")
+                        .WithOne()
+                        .HasForeignKey("PosSystem.Domain.Entities.TenantInvoiceCounter", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("PosSystem.Domain.Entities.UserSectionPermission", b =>

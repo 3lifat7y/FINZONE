@@ -20,21 +20,21 @@ public class JwtTokenService : IJwtTokenService
         _dateTimeProvider = dateTimeProvider;
     }
 
-    public (string Token, DateTime ExpiresAtUtc) GenerateSystemToken(AppUser? adminUser = null)
+    public (string Token, DateTime ExpiresAtUtc) GenerateSystemToken(AppUser? adminUser = null, Guid? tenantId = null)
     {
         var fullName = adminUser?.FullName ?? "المدير العام";
         var phone = adminUser?.PhoneNumber ?? "01004799796";
         var id = adminUser?.Id ?? 1;
-        return GenerateToken(id, "System", fullName, phone, Roles.Admin, Sections.All);
+        return GenerateToken(id, "System", fullName, phone, Roles.Admin, Sections.All, tenantId);
     }
 
-    public (string Token, DateTime ExpiresAtUtc) GenerateToken(AppUser user, IEnumerable<string>? sections = null)
+    public (string Token, DateTime ExpiresAtUtc) GenerateToken(AppUser user, IEnumerable<string>? sections = null, Guid? tenantId = null)
     {
         var sectionList = sections?.ToList() ?? (user.Role == Roles.Admin
             ? Sections.All.ToList()
             : user.SectionPermissions.Select(p => p.SectionKey).ToList());
 
-        return GenerateToken(user.Id, user.Username, user.FullName, user.PhoneNumber, user.Role, sectionList);
+        return GenerateToken(user.Id, user.Username, user.FullName, user.PhoneNumber, user.Role, sectionList, tenantId);
     }
 
     private (string Token, DateTime ExpiresAtUtc) GenerateToken(
@@ -43,7 +43,8 @@ public class JwtTokenService : IJwtTokenService
         string fullName,
         string phoneNumber,
         string role,
-        IEnumerable<string> sections)
+        IEnumerable<string> sections,
+        Guid? tenantId = null)
     {
         var secretKey = _configuration["Jwt:SecretKey"] ?? "YounesPerfumesAndCosmeticsPOSDefaultDevSecretKey20261105!";
         var issuer = _configuration["Jwt:Issuer"] ?? "PosSystem.Api";
@@ -64,6 +65,15 @@ public class JwtTokenService : IJwtTokenService
             new(ClaimTypes.MobilePhone, phoneNumber ?? string.Empty),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+
+        if (tenantId.HasValue && tenantId.Value != Guid.Empty)
+        {
+            claims.Add(new Claim("tenant_id", tenantId.Value.ToString()));
+        }
+        else if (Guid.TryParse(_configuration["Tenancy:DefaultTenantId"], out var defaultTenantId))
+        {
+            claims.Add(new Claim("tenant_id", defaultTenantId.ToString()));
+        }
 
         foreach (var section in sections)
         {

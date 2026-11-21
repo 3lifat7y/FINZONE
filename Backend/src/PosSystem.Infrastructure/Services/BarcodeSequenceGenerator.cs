@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Domain.Entities;
 using PosSystem.Infrastructure.Persistence;
 
 namespace PosSystem.Infrastructure.Services;
@@ -12,15 +13,28 @@ namespace PosSystem.Infrastructure.Services;
 public class BarcodeSequenceGenerator : IBarcodeSequenceGenerator
 {
     private readonly ApplicationDbContext _context;
-    private static long _inMemorySequence = 100000;
+    private readonly ITenantContext? _tenantContext;
 
-    public BarcodeSequenceGenerator(ApplicationDbContext context)
+    public BarcodeSequenceGenerator(ApplicationDbContext context, ITenantContext? tenantContext = null)
     {
         _context = context;
+        _tenantContext = tenantContext;
+    }
+
+    private Guid ResolveTenantId()
+    {
+        var tenantId = _tenantContext?.TenantId ?? _context.CurrentTenantId;
+        if (tenantId == Guid.Empty)
+        {
+            throw new InvalidOperationException("Cannot generate barcode sequence: tenant context is unresolved or missing.");
+        }
+        return tenantId;
     }
 
     public async Task<string> GetNextBarcodeNumberAsync(CancellationToken cancellationToken = default)
     {
+        var tenantId = ResolveTenantId();
+
         if (_context.Database.IsSqlServer())
         {
             var connection = _context.Database.GetDbConnection();
@@ -35,34 +49,55 @@ public class BarcodeSequenceGenerator : IBarcodeSequenceGenerator
             {
                 cmd.Transaction = currentTx;
             }
-            cmd.CommandText = "SELECT NEXT VALUE FOR BarcodeSequence";
+
+            cmd.CommandText = @"
+                IF NOT EXISTS (SELECT 1 FROM TenantBarcodeCounters WITH (UPDLOCK, HOLDLOCK) WHERE TenantId = @tenantId)
+                BEGIN
+                    INSERT INTO TenantBarcodeCounters (TenantId, LastSequenceNumber) VALUES (@tenantId, 100000);
+                END
+
+                UPDATE TenantBarcodeCounters WITH (UPDLOCK, ROWLOCK)
+                SET LastSequenceNumber = LastSequenceNumber + 1
+                OUTPUT INSERTED.LastSequenceNumber
+                WHERE TenantId = @tenantId;";
+
+            var param = cmd.CreateParameter();
+            param.ParameterName = "@tenantId";
+            param.Value = tenantId;
+            cmd.Parameters.Add(param);
+
             var result = await cmd.ExecuteScalarAsync(cancellationToken);
-            return result?.ToString() ?? throw new InvalidOperationException("Failed to generate database sequence value.");
+            return result?.ToString() ?? throw new InvalidOperationException("Failed to generate tenant barcode sequence value.");
         }
         else
         {
-            // InMemory provider fallback for unit/integration testing
-            var existingNumbers = await _context.BarcodeReservations
-                .Select(r => r.BarcodeNumber)
-                .ToListAsync(cancellationToken);
-
-            long maxFound = 100000;
-            foreach (var num in existingNumbers)
-            {
-                if (long.TryParse(num, out var parsed) && parsed > maxFound)
-                {
-                    maxFound = parsed;
-                }
-            }
-
+            // InMemory provider fallback for unit/integration testing (atomic per tenant)
             lock (typeof(BarcodeSequenceGenerator))
             {
-                if (_inMemorySequence < maxFound)
+                var counter = _context.TenantBarcodeCounters.FirstOrDefault(c => c.TenantId == tenantId);
+                if (counter == null)
                 {
-                    _inMemorySequence = maxFound;
+                    var maxFound = 100000L;
+                    var existingNumbers = _context.BarcodeReservations
+                        .Where(r => r.TenantId == tenantId)
+                        .Select(r => r.BarcodeNumber)
+                        .ToList();
+
+                    foreach (var num in existingNumbers)
+                    {
+                        if (long.TryParse(num, out var parsed) && parsed > maxFound)
+                        {
+                            maxFound = parsed;
+                        }
+                    }
+
+                    counter = new TenantBarcodeCounter(tenantId, maxFound);
+                    _context.TenantBarcodeCounters.Add(counter);
                 }
-                var next = Interlocked.Increment(ref _inMemorySequence);
-                return next.ToString();
+
+                counter.Increment();
+                _context.SaveChanges();
+                return counter.LastSequenceNumber.ToString();
             }
         }
     }

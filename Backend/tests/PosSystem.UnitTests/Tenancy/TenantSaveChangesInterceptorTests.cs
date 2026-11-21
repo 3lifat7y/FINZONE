@@ -98,6 +98,21 @@ public class TenantSaveChangesInterceptorTests
     }
 
     [Fact]
+    public async Task AddEntity_WithNonEmptyTenantId_WhenTenantUnresolved_ShouldThrowInvalidOperationException()
+    {
+        var tenantContext = new TenantContext(); // Unresolved
+        using var db = CreateDbContext(tenantContext, Guid.NewGuid().ToString());
+
+        var entity = new TestTenantEntity { Name = "PreSet Tenant Item", TenantId = Guid.NewGuid() };
+        db.TenantEntities.Add(entity);
+
+        var act = async () => await db.SaveChangesAsync();
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*tenant context is unresolved or missing*");
+    }
+
+    [Fact]
     public async Task AddEntity_WithMatchingExplicitTenantId_ShouldSucceed()
     {
         var tenantContext = new TenantContext();
@@ -268,20 +283,28 @@ public class TenantSaveChangesInterceptorTests
         var tenantB = Guid.NewGuid();
         var dbName = Guid.NewGuid().ToString();
 
-        var contextAdmin = new TenantContext(); // Admin or setup context
-
-        using (var db = CreateDbContext(contextAdmin, dbName))
-        {
-            db.TenantEntities.AddRange(
-                new TestTenantEntity { Name = "A1 Active", TenantId = tenantA, IsDeleted = false },
-                new TestTenantEntity { Name = "A2 Deleted", TenantId = tenantA, IsDeleted = true },
-                new TestTenantEntity { Name = "B1 Active", TenantId = tenantB, IsDeleted = false }
-            );
-            await db.SaveChangesAsync();
-        }
-
         var contextA = new TenantContext();
         contextA.SetTenant(tenantA);
+
+        using (var dbA = CreateDbContext(contextA, dbName))
+        {
+            dbA.TenantEntities.AddRange(
+                new TestTenantEntity { Name = "A1 Active", TenantId = tenantA, IsDeleted = false },
+                new TestTenantEntity { Name = "A2 Deleted", TenantId = tenantA, IsDeleted = true }
+            );
+            await dbA.SaveChangesAsync();
+        }
+
+        var contextB = new TenantContext();
+        contextB.SetTenant(tenantB);
+
+        using (var dbB = CreateDbContext(contextB, dbName))
+        {
+            dbB.TenantEntities.Add(
+                new TestTenantEntity { Name = "B1 Active", TenantId = tenantB, IsDeleted = false }
+            );
+            await dbB.SaveChangesAsync();
+        }
 
         using (var dbA = CreateDbContext(contextA, dbName))
         {

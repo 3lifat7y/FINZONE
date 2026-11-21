@@ -31,21 +31,30 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
     private readonly IBarcodeService _barcodeService;
     private readonly IBarcodeSequenceGenerator _sequenceGenerator;
     private readonly ICurrentUserService _currentUserService;
+    private readonly ITenantContext _tenantContext;
 
     public GenerateProductBarcodeCommandHandler(
         IApplicationDbContext context,
         IBarcodeService barcodeService,
         IBarcodeSequenceGenerator sequenceGenerator,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        ITenantContext tenantContext)
     {
         _context = context;
         _barcodeService = barcodeService;
         _sequenceGenerator = sequenceGenerator;
         _currentUserService = currentUserService;
+        _tenantContext = tenantContext;
     }
 
     public async Task<BarcodeDto> Handle(GenerateProductBarcodeCommand request, CancellationToken cancellationToken)
     {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            throw new InvalidOperationException("Tenant context is unresolved or missing.");
+        }
+        var tenantId = _tenantContext.TenantId.Value;
+
         var currentUserId = _currentUserService.UserId ?? 1;
 
         var product = await _context.Products
@@ -79,7 +88,7 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
 
             // 1. Move old reservation to 'Historical'
             var oldReservation = await _context.BarcodeReservations
-                .FirstOrDefaultAsync(r => r.BarcodeNumber == oldBarcodeNumber, cancellationToken);
+                .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.BarcodeNumber == oldBarcodeNumber, cancellationToken);
             oldReservation?.MarkAsHistorical();
 
             // 2. Generate new sequential number, ensuring not assigned to another active product
@@ -92,7 +101,7 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
                 var activeBarcode = await _context.Barcodes
                     .IgnoreQueryFilters()
                     .Include(b => b.Product)
-                    .FirstOrDefaultAsync(b => b.BarcodeNumber == nextBarcodeNumber, cancellationToken);
+                    .FirstOrDefaultAsync(b => b.TenantId == tenantId && b.BarcodeNumber == nextBarcodeNumber, cancellationToken);
 
                 if (activeBarcode?.Product != null && !activeBarcode.Product.IsDeleted)
                 {
@@ -102,7 +111,7 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
                 existingRes = await _context.BarcodeReservations
                     .IgnoreQueryFilters()
                     .Include(r => r.Product)
-                    .FirstOrDefaultAsync(r => r.BarcodeNumber == nextBarcodeNumber, cancellationToken);
+                    .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.BarcodeNumber == nextBarcodeNumber, cancellationToken);
 
                 if (existingRes?.Product != null && !existingRes.Product.IsDeleted)
                 {
@@ -180,7 +189,7 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
                 var activeBarcode = await _context.Barcodes
                     .IgnoreQueryFilters()
                     .Include(b => b.Product)
-                    .FirstOrDefaultAsync(b => b.BarcodeNumber == nextBarcodeNumber, cancellationToken);
+                    .FirstOrDefaultAsync(b => b.TenantId == tenantId && b.BarcodeNumber == nextBarcodeNumber, cancellationToken);
 
                 if (activeBarcode?.Product != null && !activeBarcode.Product.IsDeleted)
                 {
@@ -190,7 +199,7 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
                 existingRes = await _context.BarcodeReservations
                     .IgnoreQueryFilters()
                     .Include(r => r.Product)
-                    .FirstOrDefaultAsync(r => r.BarcodeNumber == nextBarcodeNumber, cancellationToken);
+                    .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.BarcodeNumber == nextBarcodeNumber, cancellationToken);
 
                 if (existingRes?.Product != null && !existingRes.Product.IsDeleted)
                 {

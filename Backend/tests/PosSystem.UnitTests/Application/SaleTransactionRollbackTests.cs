@@ -23,8 +23,10 @@ public class SaleTransactionRollbackTests
 
         public FaultInjectingDbContext(
             DbContextOptions<ApplicationDbContext> options,
-            AuditableEntitySaveChangesInterceptor interceptor)
-            : base(options, interceptor)
+            AuditableEntitySaveChangesInterceptor interceptor,
+            ITenantContext? tenantContext = null,
+            TenantSaveChangesInterceptor? tenantInterceptor = null)
+            : base(options, interceptor, tenantContext, tenantInterceptor)
         {
         }
 
@@ -54,7 +56,11 @@ public class SaleTransactionRollbackTests
         var dateTimeProvider = new DateTimeProvider();
         var interceptor = new AuditableEntitySaveChangesInterceptor(mockCurrentUserService, dateTimeProvider);
 
-        await using var context = new FaultInjectingDbContext(options, interceptor);
+        var tenantContext = new TenantContext();
+        tenantContext.SetTenant(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+        var tenantInterceptor = new TenantSaveChangesInterceptor(tenantContext);
+
+        await using var context = new FaultInjectingDbContext(options, interceptor, tenantContext, tenantInterceptor);
 
         // Seed product, inventory, and draft sales invoice
         var product = new Product("Rose Perfume 50ml", 1, 1, 100m, 200m);
@@ -87,7 +93,7 @@ public class SaleTransactionRollbackTests
             .WithMessage("*Fault injection*");
 
         // Verify draft invoice state remained Draft in store
-        await using var verifyContext = new ApplicationDbContext(options, interceptor);
+        await using var verifyContext = new ApplicationDbContext(options, interceptor, tenantContext, tenantInterceptor);
         var reloadedInvoice = await verifyContext.SalesInvoices.FindAsync(draftInvoice.Id);
         reloadedInvoice!.Status.Should().Be(SalesInvoiceStatus.Draft);
         reloadedInvoice.PaidAmount.Should().Be(0m);

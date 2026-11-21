@@ -34,8 +34,12 @@ public class CustomerOutstandingBalanceWorkflowTests
         var dateTimeProvider = new DateTimeProvider();
         var interceptor = new AuditableEntitySaveChangesInterceptor(mockCurrentUserService, dateTimeProvider);
 
-        var context = new ApplicationDbContext(options, interceptor);
-        var inventoryService = new InventoryService(context);
+        var tenantContext = new TenantContext();
+        tenantContext.SetTenant(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+        var tenantInterceptor = new TenantSaveChangesInterceptor(tenantContext);
+
+        var context = new ApplicationDbContext(options, interceptor, tenantContext, tenantInterceptor);
+        var inventoryService = new InventoryService(context, tenantContext);
 
         var returnNumberGenerator = Substitute.For<IReturnInvoiceNumberGenerator>();
         returnNumberGenerator.GenerateReturnNumberAsync(Arg.Any<CancellationToken>())

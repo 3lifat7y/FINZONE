@@ -18,6 +18,9 @@ public class SalesInvoiceItemConfiguration : IEntityTypeConfiguration<SalesInvoi
 
         builder.HasKey(i => i.Id);
 
+        builder.Property(i => i.TenantId)
+            .IsRequired();
+
         builder.Property(i => i.SalesInvoiceId)
             .IsRequired();
 
@@ -47,14 +50,27 @@ public class SalesInvoiceItemConfiguration : IEntityTypeConfiguration<SalesInvoi
 
         builder.HasOne(i => i.Product)
             .WithMany(p => p.SalesInvoiceItems)
-            .HasForeignKey(i => i.ProductId)
+            .HasForeignKey(i => new { i.TenantId, i.ProductId })
+            .HasPrincipalKey(p => new { p.TenantId, p.Id })
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Indexes
+        builder.HasIndex(i => i.TenantId);
+        builder.HasIndex(i => new { i.TenantId, i.SalesInvoiceId });
 
         builder.HasIndex(i => i.SalesInvoiceId)
             .HasDatabaseName("IX_SalesInvoiceItems_SalesInvoiceId");
 
         builder.HasIndex(i => i.ProductId)
             .HasDatabaseName("IX_SalesInvoiceItems_ProductId");
+
+        // Alternate key for composite FK from ReturnItems
+        builder.HasAlternateKey(i => new { i.TenantId, i.Id });
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(i => i.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

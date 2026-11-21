@@ -6,8 +6,9 @@ namespace PosSystem.Domain.Entities;
 /// <summary>
 /// Audit trail record tracking dedicated manual balance adjustments (Decision 08).
 /// </summary>
-public class CustomerBalanceAdjustment : BaseEntity<int>
+public class CustomerBalanceAdjustment : BaseEntity<int>, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public int CustomerId { get; private set; }
     public decimal AdjustmentAmount { get; private set; }
     public decimal BalanceBefore { get; private set; }

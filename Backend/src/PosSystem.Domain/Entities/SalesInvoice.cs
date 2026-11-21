@@ -9,8 +9,9 @@ namespace PosSystem.Domain.Entities;
 /// Supports server-side draft persistence (Decision 04), zero sales tax, multi-tender initial and subsequent payments,
 /// and automatic customer outstanding balance integration (superseding DEC-08).
 /// </summary>
-public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
+public class SalesInvoice : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public string InvoiceNumber { get; private set; } = string.Empty;
     public int? CustomerId { get; private set; }
     public int CashierUserId { get; private set; }

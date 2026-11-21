@@ -7,8 +7,9 @@ namespace PosSystem.Domain.Entities;
 /// Physical stock tracker per catalog product in Younes Perfumes & Cosmetics.
 /// Initialized strictly upon first confirmed purchase receiving (Decision 11).
 /// </summary>
-public class InventoryItem : BaseEntity<int>, IAggregateRoot
+public class InventoryItem : BaseEntity<int>, IAggregateRoot, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public int ProductId { get; private set; }
     public int AvailableQuantity { get; private set; }
     public DateTime LastUpdatedUtc { get; private set; } = DateTime.UtcNow;

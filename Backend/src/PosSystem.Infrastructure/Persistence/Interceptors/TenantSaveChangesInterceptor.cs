@@ -47,17 +47,17 @@ public class TenantSaveChangesInterceptor : SaveChangesInterceptor
 
             if (entry.State == EntityState.Added)
             {
+                if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+                {
+                    throw new InvalidOperationException(
+                        $"Cannot persist tenant entity '{entry.Entity.GetType().Name}': tenant context is unresolved or missing.");
+                }
+
                 if (tenantEntity.TenantId == Guid.Empty)
                 {
-                    if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
-                    {
-                        throw new InvalidOperationException(
-                            $"Cannot persist tenant entity '{entry.Entity.GetType().Name}': tenant context is unresolved or missing.");
-                    }
-
                     tenantEntity.TenantId = _tenantContext.TenantId.Value;
                 }
-                else if (_tenantContext.IsResolved && _tenantContext.TenantId.HasValue && tenantEntity.TenantId != _tenantContext.TenantId.Value)
+                else if (tenantEntity.TenantId != _tenantContext.TenantId.Value)
                 {
                     throw new SecurityException(
                         $"Cross-tenant creation prohibited: entity TenantId '{tenantEntity.TenantId}' does not match resolved tenant context '{_tenantContext.TenantId.Value}'.");

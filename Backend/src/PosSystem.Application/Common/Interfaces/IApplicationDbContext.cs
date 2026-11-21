@@ -8,6 +8,9 @@ namespace PosSystem.Application.Common.Interfaces;
 /// </summary>
 public interface IApplicationDbContext
 {
+    DbSet<Tenant> Tenants { get; }
+    DbSet<TenantInvoiceCounter> TenantInvoiceCounters { get; }
+    DbSet<TenantBarcodeCounter> TenantBarcodeCounters { get; }
     DbSet<AppUser> AppUsers { get; }
     DbSet<UserSectionPermission> UserSectionPermissions { get; }
     DbSet<SystemAuthSetting> SystemAuthSettings { get; }

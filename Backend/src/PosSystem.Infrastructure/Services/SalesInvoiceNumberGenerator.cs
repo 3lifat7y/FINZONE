@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using PosSystem.Application.Common.Interfaces;
 using PosSystem.Application.Features.Pos.Queries.GetSimpleReceipt;
+using PosSystem.Domain.Entities;
 using PosSystem.Infrastructure.Persistence;
 
 namespace PosSystem.Infrastructure.Services;
@@ -13,15 +14,28 @@ namespace PosSystem.Infrastructure.Services;
 public class SalesInvoiceNumberGenerator : ISalesInvoiceNumberGenerator
 {
     private readonly ApplicationDbContext _context;
+    private readonly ITenantContext? _tenantContext;
     private static readonly object _lock = new();
 
-    public SalesInvoiceNumberGenerator(ApplicationDbContext context)
+    public SalesInvoiceNumberGenerator(ApplicationDbContext context, ITenantContext? tenantContext = null)
     {
         _context = context;
+        _tenantContext = tenantContext;
+    }
+
+    private Guid ResolveTenantId()
+    {
+        var tenantId = _tenantContext?.TenantId ?? _context.CurrentTenantId;
+        if (tenantId == Guid.Empty)
+        {
+            throw new InvalidOperationException("Cannot generate sales invoice number: tenant context is unresolved or missing.");
+        }
+        return tenantId;
     }
 
     public async Task<string> GenerateInvoiceNumberAsync(CancellationToken cancellationToken = default)
     {
+        var tenantId = ResolveTenantId();
         var cairoZone = GetSimpleReceiptQueryHandler.GetCairoTimeZone();
         var cairoNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, cairoZone);
         var datePrefix = cairoNow.ToString("yyyyMMdd");
@@ -42,31 +56,56 @@ public class SalesInvoiceNumberGenerator : ISalesInvoiceNumberGenerator
             {
                 cmd.Transaction = currentTx;
             }
-            cmd.CommandText = "SELECT NEXT VALUE FOR SalesInvoiceSequence";
+
+            cmd.CommandText = @"
+                IF NOT EXISTS (SELECT 1 FROM TenantInvoiceCounters WITH (UPDLOCK, HOLDLOCK) WHERE TenantId = @tenantId)
+                BEGIN
+                    INSERT INTO TenantInvoiceCounters (TenantId, LastInvoiceNumber, LastReturnNumber) VALUES (@tenantId, 0, 0);
+                END
+
+                UPDATE TenantInvoiceCounters WITH (UPDLOCK, ROWLOCK)
+                SET LastInvoiceNumber = LastInvoiceNumber + 1
+                OUTPUT INSERTED.LastInvoiceNumber
+                WHERE TenantId = @tenantId;";
+
+            var param = cmd.CreateParameter();
+            param.ParameterName = "@tenantId";
+            param.Value = tenantId;
+            cmd.Parameters.Add(param);
+
             var result = await cmd.ExecuteScalarAsync(cancellationToken);
             seqValue = Convert.ToInt64(result);
         }
         else
         {
-            // InMemory provider fallback for testing
+            // InMemory provider fallback for testing (per tenant)
             lock (_lock)
             {
-                var existingInvoices = _context.SalesInvoices
-                    .Where(i => i.InvoiceNumber.StartsWith($"INV-{datePrefix}-"))
-                    .Select(i => i.InvoiceNumber)
-                    .ToList();
-
-                long maxSeq = 0;
-                foreach (var invNum in existingInvoices)
+                var counter = _context.TenantInvoiceCounters.FirstOrDefault(c => c.TenantId == tenantId);
+                if (counter == null)
                 {
-                    var parts = invNum.Split('-');
-                    if (parts.Length == 3 && long.TryParse(parts[2], out var parsed) && parsed > maxSeq)
+                    var existingInvoices = _context.SalesInvoices
+                        .Where(i => i.TenantId == tenantId && i.InvoiceNumber.StartsWith($"INV-{datePrefix}-"))
+                        .Select(i => i.InvoiceNumber)
+                        .ToList();
+
+                    long maxSeq = 0;
+                    foreach (var invNum in existingInvoices)
                     {
-                        maxSeq = parsed;
+                        var parts = invNum.Split('-');
+                        if (parts.Length == 3 && long.TryParse(parts[2], out var parsed) && parsed > maxSeq)
+                        {
+                            maxSeq = parsed;
+                        }
                     }
+
+                    counter = new TenantInvoiceCounter(tenantId, maxSeq, 0);
+                    _context.TenantInvoiceCounters.Add(counter);
                 }
 
-                seqValue = maxSeq + 1;
+                counter.IncrementInvoice();
+                _context.SaveChanges();
+                seqValue = counter.LastInvoiceNumber;
             }
         }
 

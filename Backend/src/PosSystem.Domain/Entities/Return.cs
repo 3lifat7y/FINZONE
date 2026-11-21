@@ -8,8 +8,9 @@ namespace PosSystem.Domain.Entities;
 /// Sales return transaction entity representing returned products, inventory restoral,
 /// and financial customer refunds for Younes Perfumes & Cosmetics.
 /// </summary>
-public class Return : AuditableEntity<int>, IAggregateRoot
+public class Return : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public string ReturnNumber { get; private set; } = string.Empty;
     public int SalesInvoiceId { get; private set; }
     public int ProcessedByUserId { get; private set; }

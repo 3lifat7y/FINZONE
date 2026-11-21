@@ -7,8 +7,9 @@ namespace PosSystem.Domain.Entities;
 /// Immutable line item snapshot representing a sold product in a sales invoice.
 /// No tax is applied to line totals.
 /// </summary>
-public class SalesInvoiceItem : BaseEntity<int>
+public class SalesInvoiceItem : BaseEntity<int>, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public int SalesInvoiceId { get; private set; }
     public int ProductId { get; private set; }
     public string ProductNameSnapshot { get; private set; } = string.Empty;

@@ -7,8 +7,9 @@ namespace PosSystem.Domain.Entities;
 /// Line item snapshot of a returned product in a sales return transaction.
 /// Restores available stock and references original sale line item.
 /// </summary>
-public class ReturnItem : BaseEntity<int>
+public class ReturnItem : BaseEntity<int>, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public int ReturnId { get; private set; }
     public int SalesInvoiceItemId { get; private set; }
     public int ProductId { get; private set; }

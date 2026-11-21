@@ -6,8 +6,9 @@ namespace PosSystem.Domain.Entities;
 /// <summary>
 /// Central vendor registry representing parties from whom goods are purchased for Younes Perfumes & Cosmetics.
 /// </summary>
-public class Supplier : AuditableEntity<int>, IAggregateRoot
+public class Supplier : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public string Name { get; private set; } = string.Empty;
     public string? ContactPerson { get; private set; }
     public string? PhoneNumber { get; private set; }

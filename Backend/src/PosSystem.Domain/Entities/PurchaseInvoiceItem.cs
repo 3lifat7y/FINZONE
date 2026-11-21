@@ -6,8 +6,9 @@ namespace PosSystem.Domain.Entities;
 /// <summary>
 /// Individual line item recorded in a supplier purchase invoice with frozen actual purchase cost.
 /// </summary>
-public class PurchaseInvoiceItem : BaseEntity<int>
+public class PurchaseInvoiceItem : BaseEntity<int>, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public int PurchaseInvoiceId { get; private set; }
     public int ProductId { get; private set; }
     public string ProductNameSnapshot { get; private set; } = string.Empty;

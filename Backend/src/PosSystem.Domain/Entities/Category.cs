@@ -6,8 +6,9 @@ namespace PosSystem.Domain.Entities;
 /// <summary>
 /// Master classification hierarchy for organizing perfumes and cosmetics in Younes Perfumes & Cosmetics.
 /// </summary>
-public class Category : AuditableEntity<int>, IAggregateRoot
+public class Category : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public string Name { get; private set; } = string.Empty;
     public string? Description { get; private set; }
 

@@ -25,8 +25,12 @@ public class InventoryServiceTests
         var dateTimeProvider = Substitute.For<IDateTimeProvider>();
         dateTimeProvider.UtcNow.Returns(DateTime.UtcNow);
 
+        var tenantContext = new TenantContext();
+        tenantContext.SetTenant(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+        var tenantInterceptor = new TenantSaveChangesInterceptor(tenantContext);
         var interceptor = new AuditableEntitySaveChangesInterceptor(currentUserService, dateTimeProvider);
-        return new ApplicationDbContext(options, interceptor);
+
+        return new ApplicationDbContext(options, interceptor, tenantContext, tenantInterceptor);
     }
 
     [Fact]

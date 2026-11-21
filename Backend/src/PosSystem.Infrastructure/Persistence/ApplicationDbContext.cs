@@ -10,17 +10,26 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 {
     private readonly AuditableEntitySaveChangesInterceptor _auditableInterceptor;
     private readonly TenantSaveChangesInterceptor? _tenantInterceptor;
+    private readonly ITenantContext? _tenantContext;
+
+    public Guid CurrentTenantId => _tenantContext?.TenantId ?? Guid.Empty;
+    public bool IsTenantResolved => _tenantContext?.IsResolved == true && _tenantContext.TenantId.HasValue;
 
     public ApplicationDbContext(
         DbContextOptions<ApplicationDbContext> options,
         AuditableEntitySaveChangesInterceptor auditableInterceptor,
+        ITenantContext? tenantContext = null,
         TenantSaveChangesInterceptor? tenantInterceptor = null)
         : base(options)
     {
         _auditableInterceptor = auditableInterceptor;
+        _tenantContext = tenantContext;
         _tenantInterceptor = tenantInterceptor;
     }
 
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<TenantInvoiceCounter> TenantInvoiceCounters => Set<TenantInvoiceCounter>();
+    public DbSet<TenantBarcodeCounter> TenantBarcodeCounters => Set<TenantBarcodeCounter>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserSectionPermission> UserSectionPermissions => Set<UserSectionPermission>();
     public DbSet<SystemAuthSetting> SystemAuthSettings => Set<SystemAuthSetting>();
@@ -71,6 +80,25 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
             .IncrementsBy(1);
 
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+
+        // Multi-Tenant Global Query Filters (Fail-Closed: CurrentTenantId == Guid.Empty returns 0 rows)
+        modelBuilder.Entity<Category>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Supplier>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Customer>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<CustomerBalanceAdjustment>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Product>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Barcode>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<BarcodeHistory>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<BarcodeReservation>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<InventoryItem>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<PurchaseInvoice>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<PurchaseInvoiceItem>().HasQueryFilter(e => !e.PurchaseInvoice!.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<SalesInvoice>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<SalesInvoiceItem>().HasQueryFilter(e => !e.SalesInvoice!.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<SalePayment>().HasQueryFilter(e => !e.SalesInvoice!.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Return>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ReturnItem>().HasQueryFilter(e => !e.Return!.IsDeleted && e.TenantId == CurrentTenantId);
+
         base.OnModelCreating(modelBuilder);
     }
 }

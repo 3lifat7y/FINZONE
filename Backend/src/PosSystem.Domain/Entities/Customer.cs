@@ -8,8 +8,9 @@ namespace PosSystem.Domain.Entities;
 /// Outstanding balance automatically reflects unpaid amounts from completed sales invoices, subsequent payments,
 /// returns, cancellations, and separately recorded manual adjustments (superseding DEC-08).
 /// </summary>
-public class Customer : AuditableEntity<int>, IAggregateRoot
+public class Customer : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public string Name { get; private set; } = string.Empty;
     public string PhoneNumber { get; private set; } = string.Empty;
     public decimal OutstandingBalance { get; private set; } = 0m;

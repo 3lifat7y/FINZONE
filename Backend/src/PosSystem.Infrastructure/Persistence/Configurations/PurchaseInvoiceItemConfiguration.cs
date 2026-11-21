@@ -16,6 +16,9 @@ public class PurchaseInvoiceItemConfiguration : IEntityTypeConfiguration<Purchas
 
         builder.HasKey(i => i.Id);
 
+        builder.Property(i => i.TenantId)
+            .IsRequired();
+
         builder.Property(i => i.PurchaseInvoiceId)
             .IsRequired();
 
@@ -40,21 +43,31 @@ public class PurchaseInvoiceItemConfiguration : IEntityTypeConfiguration<Purchas
         builder.HasQueryFilter(i => !i.PurchaseInvoice!.IsDeleted);
 
         // Indexes
+        builder.HasIndex(i => i.TenantId);
+        builder.HasIndex(i => new { i.TenantId, i.PurchaseInvoiceId });
+
         builder.HasIndex(i => i.PurchaseInvoiceId)
             .HasDatabaseName("IX_PurchaseInvoiceItems_PurchaseInvoiceId");
 
         builder.HasIndex(i => i.ProductId)
             .HasDatabaseName("IX_PurchaseInvoiceItems_ProductId");
 
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(i => i.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Relationships
         builder.HasOne(i => i.PurchaseInvoice)
             .WithMany(p => p.Items)
-            .HasForeignKey(i => i.PurchaseInvoiceId)
+            .HasForeignKey(i => new { i.TenantId, i.PurchaseInvoiceId })
+            .HasPrincipalKey(p => new { p.TenantId, p.Id })
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(i => i.Product)
             .WithMany()
-            .HasForeignKey(i => i.ProductId)
+            .HasForeignKey(i => new { i.TenantId, i.ProductId })
+            .HasPrincipalKey(p => new { p.TenantId, p.Id })
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
     }

@@ -36,19 +36,28 @@ public class RegisterManualProductBarcodeCommandHandler : IRequestHandler<Regist
     private readonly IApplicationDbContext _context;
     private readonly IBarcodeService _barcodeService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly ITenantContext _tenantContext;
 
     public RegisterManualProductBarcodeCommandHandler(
         IApplicationDbContext context,
         IBarcodeService barcodeService,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        ITenantContext tenantContext)
     {
         _context = context;
         _barcodeService = barcodeService;
         _currentUserService = currentUserService;
+        _tenantContext = tenantContext;
     }
 
     public async Task<BarcodeDto> Handle(RegisterManualProductBarcodeCommand request, CancellationToken cancellationToken)
     {
+        if (!_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue)
+        {
+            throw new InvalidOperationException("Tenant context is unresolved or missing.");
+        }
+        var tenantId = _tenantContext.TenantId.Value;
+
         var currentUserId = _currentUserService.UserId ?? 1;
 
         var product = await _context.Products
@@ -75,7 +84,7 @@ public class RegisterManualProductBarcodeCommandHandler : IRequestHandler<Regist
         var existingActive = await _context.Barcodes
             .IgnoreQueryFilters()
             .Include(b => b.Product)
-            .FirstOrDefaultAsync(b => b.BarcodeNumber == scannedCode, cancellationToken);
+            .FirstOrDefaultAsync(b => b.TenantId == tenantId && b.BarcodeNumber == scannedCode, cancellationToken);
 
         if (existingActive != null)
         {
@@ -100,7 +109,7 @@ public class RegisterManualProductBarcodeCommandHandler : IRequestHandler<Regist
         var existingReservation = await _context.BarcodeReservations
             .IgnoreQueryFilters()
             .Include(r => r.Product)
-            .FirstOrDefaultAsync(r => r.BarcodeNumber == scannedCode, cancellationToken);
+            .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.BarcodeNumber == scannedCode, cancellationToken);
 
         if (existingReservation != null)
         {
@@ -133,7 +142,7 @@ public class RegisterManualProductBarcodeCommandHandler : IRequestHandler<Regist
 
             // Move old reservation to Historical
             var oldReservation = await _context.BarcodeReservations
-                .FirstOrDefaultAsync(r => r.BarcodeNumber == oldBarcodeNumber, cancellationToken);
+                .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.BarcodeNumber == oldBarcodeNumber, cancellationToken);
             oldReservation?.MarkAsHistorical();
 
             // Record in BarcodeHistories

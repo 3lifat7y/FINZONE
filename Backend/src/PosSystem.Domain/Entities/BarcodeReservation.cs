@@ -1,3 +1,4 @@
+using PosSystem.Domain.Common;
 using PosSystem.Domain.Exceptions;
 
 namespace PosSystem.Domain.Entities;
@@ -5,12 +6,13 @@ namespace PosSystem.Domain.Entities;
 /// <summary>
 /// Unified master reservation registry permanently locking every assigned barcode number against reassignment.
 /// </summary>
-public class BarcodeReservation
+public class BarcodeReservation : ITenantEntity
 {
     public const string StatusActive = "Active";
     public const string StatusHistorical = "Historical";
     public const string StatusReleased = "Released";
 
+    public Guid TenantId { get; set; }
     public string BarcodeNumber { get; private set; } = string.Empty;
     public int ProductId { get; private set; }
     public string Status { get; private set; } = StatusActive;

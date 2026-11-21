@@ -15,6 +15,9 @@ public class SalePaymentConfiguration : IEntityTypeConfiguration<SalePayment>
 
         builder.HasKey(p => p.Id);
 
+        builder.Property(p => p.TenantId)
+            .IsRequired();
+
         builder.Property(p => p.SalesInvoiceId)
             .IsRequired();
 
@@ -41,10 +44,18 @@ public class SalePaymentConfiguration : IEntityTypeConfiguration<SalePayment>
 
         builder.HasQueryFilter(p => !p.SalesInvoice!.IsDeleted);
 
+        builder.HasIndex(p => p.TenantId);
+        builder.HasIndex(p => new { p.TenantId, p.SalesInvoiceId });
+
         builder.HasIndex(p => p.SalesInvoiceId)
             .HasDatabaseName("IX_SalePayments_SalesInvoiceId");
 
         builder.HasIndex(p => p.PaymentDateTimeUtc)
             .HasDatabaseName("IX_SalePayments_PaymentDateTimeUtc");
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(p => p.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -12,6 +12,9 @@ public class CustomerBalanceAdjustmentConfiguration : IEntityTypeConfiguration<C
 
         builder.HasKey(a => a.Id);
 
+        builder.Property(a => a.TenantId)
+            .IsRequired();
+
         builder.Property(a => a.CustomerId)
             .IsRequired();
 
@@ -38,14 +41,22 @@ public class CustomerBalanceAdjustmentConfiguration : IEntityTypeConfiguration<C
         builder.Property(a => a.AdjustedByUserId)
             .IsRequired();
 
-        // Index on CustomerId
+        // Indexes
+        builder.HasIndex(a => a.TenantId);
         builder.HasIndex(a => a.CustomerId)
             .HasDatabaseName("IX_CustomerBalanceAdjustments_CustomerId");
+        builder.HasIndex(a => new { a.TenantId, a.CustomerId });
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(a => a.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Relationships with DeleteBehavior.Restrict
         builder.HasOne(a => a.Customer)
             .WithMany(c => c.BalanceAdjustments)
-            .HasForeignKey(a => a.CustomerId)
+            .HasForeignKey(a => new { a.TenantId, a.CustomerId })
+            .HasPrincipalKey(c => new { c.TenantId, c.Id })
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 

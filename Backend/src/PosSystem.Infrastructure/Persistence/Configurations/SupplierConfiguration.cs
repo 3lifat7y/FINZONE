@@ -12,14 +12,28 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
 
         builder.HasKey(s => s.Id);
 
+        builder.Property(s => s.TenantId)
+            .IsRequired();
+
         builder.Property(s => s.Name)
             .HasMaxLength(150)
             .IsRequired();
 
-        // Unique index filtered for active (non-deleted) suppliers
-        builder.HasIndex(s => s.Name)
+        // Indexes
+        builder.HasIndex(s => s.TenantId);
+
+        // Unique composite index filtered for active (non-deleted) suppliers per tenant
+        builder.HasIndex(s => new { s.TenantId, s.Name })
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
+
+        // Composite alternate key to support composite FK references from PurchaseInvoices
+        builder.HasAlternateKey(s => new { s.TenantId, s.Id });
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(s => s.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(s => s.ContactPerson)
             .HasMaxLength(100)

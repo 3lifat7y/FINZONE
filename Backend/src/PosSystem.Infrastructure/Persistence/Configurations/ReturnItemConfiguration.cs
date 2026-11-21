@@ -17,6 +17,9 @@ public class ReturnItemConfiguration : IEntityTypeConfiguration<ReturnItem>
 
         builder.HasKey(i => i.Id);
 
+        builder.Property(i => i.TenantId)
+            .IsRequired();
+
         builder.Property(i => i.ReturnId)
             .IsRequired();
 
@@ -45,19 +48,26 @@ public class ReturnItemConfiguration : IEntityTypeConfiguration<ReturnItem>
 
         builder.HasOne(i => i.Return)
             .WithMany(r => r.Items)
-            .HasForeignKey(i => i.ReturnId)
+            .HasForeignKey(i => new { i.TenantId, i.ReturnId })
+            .HasPrincipalKey(r => new { r.TenantId, r.Id })
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(i => i.SalesInvoiceItem)
             .WithMany()
-            .HasForeignKey(i => i.SalesInvoiceItemId)
+            .HasForeignKey(i => new { i.TenantId, i.SalesInvoiceItemId })
+            .HasPrincipalKey(s => new { s.TenantId, s.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(i => i.Product)
             .WithMany()
-            .HasForeignKey(i => i.ProductId)
+            .HasForeignKey(i => new { i.TenantId, i.ProductId })
+            .HasPrincipalKey(p => new { p.TenantId, p.Id })
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Indexes
+        builder.HasIndex(i => i.TenantId);
+        builder.HasIndex(i => new { i.TenantId, i.ReturnId });
 
         builder.HasIndex(i => i.ReturnId)
             .HasDatabaseName("IX_ReturnItems_ReturnId");
@@ -67,5 +77,10 @@ public class ReturnItemConfiguration : IEntityTypeConfiguration<ReturnItem>
 
         builder.HasIndex(i => i.ProductId)
             .HasDatabaseName("IX_ReturnItems_ProductId");
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(i => i.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

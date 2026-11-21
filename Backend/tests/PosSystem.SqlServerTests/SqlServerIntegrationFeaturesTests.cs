@@ -53,7 +53,7 @@ public class SqlServerIntegrationFeaturesTests
         await using (var context1 = _fixture.CreateContext())
         {
             var invoice1 = new PurchaseInvoice(invoiceNumber, _fixture.DefaultSupplierId, DateTime.UtcNow);
-            invoice1.AddItem(1, "Product 1", 5, 50m);
+            invoice1.AddItem(_fixture.DefaultProductId, "Product 1", 5, 50m);
             context1.PurchaseInvoices.Add(invoice1);
             await context1.SaveChangesAsync();
         }
@@ -62,7 +62,7 @@ public class SqlServerIntegrationFeaturesTests
         await using (var context2 = _fixture.CreateContext())
         {
             var invoice2 = new PurchaseInvoice(invoiceNumber, _fixture.DefaultSupplierId, DateTime.UtcNow);
-            invoice2.AddItem(1, "Product 1", 10, 50m);
+            invoice2.AddItem(_fixture.DefaultProductId, "Product 1", 10, 50m);
             context2.PurchaseInvoices.Add(invoice2);
 
             var act = async () => await context2.SaveChangesAsync();

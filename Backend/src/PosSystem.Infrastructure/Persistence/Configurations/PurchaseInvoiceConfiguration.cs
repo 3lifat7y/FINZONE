@@ -16,6 +16,9 @@ public class PurchaseInvoiceConfiguration : IEntityTypeConfiguration<PurchaseInv
 
         builder.HasKey(p => p.Id);
 
+        builder.Property(p => p.TenantId)
+            .IsRequired();
+
         builder.Property(p => p.InvoiceNumber)
             .HasMaxLength(100)
             .IsRequired();
@@ -82,6 +85,10 @@ public class PurchaseInvoiceConfiguration : IEntityTypeConfiguration<PurchaseInv
         // Soft delete query filter
         builder.HasQueryFilter(p => !p.IsDeleted);
 
+        // Indexes
+        builder.HasIndex(p => p.TenantId);
+        builder.HasIndex(p => new { p.TenantId, p.SupplierId });
+
         // Composite index for filtering
         builder.HasIndex(p => new { p.SupplierId, p.InvoiceDate })
             .HasDatabaseName("IX_PurchaseInvoices_SupplierId_InvoiceDate");
@@ -90,10 +97,19 @@ public class PurchaseInvoiceConfiguration : IEntityTypeConfiguration<PurchaseInv
         builder.HasIndex(p => p.Status)
             .HasDatabaseName("IX_PurchaseInvoices_Status");
 
+        // Composite alternate key to support composite FK references from PurchaseInvoiceItems
+        builder.HasAlternateKey(p => new { p.TenantId, p.Id });
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(p => p.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Relationships
         builder.HasOne(p => p.Supplier)
             .WithMany()
-            .HasForeignKey(p => p.SupplierId)
+            .HasForeignKey(p => new { p.TenantId, p.SupplierId })
+            .HasPrincipalKey(s => new { s.TenantId, s.Id })
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 

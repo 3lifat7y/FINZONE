@@ -8,8 +8,9 @@ namespace PosSystem.Domain.Entities;
 /// Immutable financial tender payment recorded against a sales invoice.
 /// Supports Cash and ElectronicWallet tender types.
 /// </summary>
-public class SalePayment : BaseEntity<int>
+public class SalePayment : BaseEntity<int>, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public int SalesInvoiceId { get; private set; }
     public decimal Amount { get; private set; }
     public string PaymentMethod { get; private set; } = Constants.PaymentMethod.Cash;

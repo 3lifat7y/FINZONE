@@ -15,13 +15,29 @@ public class ReturnConfiguration : IEntityTypeConfiguration<Return>
 
         builder.HasKey(r => r.Id);
 
+        builder.Property(r => r.TenantId)
+            .IsRequired();
+
         builder.Property(r => r.ReturnNumber)
             .HasMaxLength(100)
             .IsRequired();
 
-        builder.HasIndex(r => r.ReturnNumber)
+        // Indexes
+        builder.HasIndex(r => r.TenantId);
+
+        builder.HasIndex(r => new { r.TenantId, r.ReturnNumber })
             .IsUnique()
-            .HasDatabaseName("IX_Returns_ReturnNumber");
+            .HasDatabaseName("IX_Returns_TenantId_ReturnNumber");
+
+        builder.HasIndex(r => new { r.TenantId, r.SalesInvoiceId });
+
+        // Alternate key for composite FK references from ReturnItems
+        builder.HasAlternateKey(r => new { r.TenantId, r.Id });
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(r => r.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(r => r.SalesInvoiceId)
             .HasDatabaseName("IX_Returns_SalesInvoiceId");
@@ -51,7 +67,8 @@ public class ReturnConfiguration : IEntityTypeConfiguration<Return>
 
         builder.HasOne(r => r.SalesInvoice)
             .WithMany()
-            .HasForeignKey(r => r.SalesInvoiceId)
+            .HasForeignKey(r => new { r.TenantId, r.SalesInvoiceId })
+            .HasPrincipalKey(s => new { s.TenantId, s.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(r => r.ProcessedByUser)
@@ -61,7 +78,8 @@ public class ReturnConfiguration : IEntityTypeConfiguration<Return>
 
         builder.HasMany(r => r.Items)
             .WithOne(i => i.Return)
-            .HasForeignKey(i => i.ReturnId)
+            .HasForeignKey(i => new { i.TenantId, i.ReturnId })
+            .HasPrincipalKey(r => new { r.TenantId, r.Id })
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(r => r.SalesInvoiceId)

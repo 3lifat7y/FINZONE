@@ -12,6 +12,9 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.HasKey(c => c.Id);
 
+        builder.Property(c => c.TenantId)
+            .IsRequired();
+
         builder.Property(c => c.Name)
             .HasMaxLength(150)
             .IsRequired();
@@ -20,11 +23,22 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .HasMaxLength(20)
             .IsRequired();
 
-        // Unique index filtered for active customers
-        builder.HasIndex(c => c.PhoneNumber)
+        // Indexes
+        builder.HasIndex(c => c.TenantId);
+
+        // Unique composite index filtered for active customers per tenant
+        builder.HasIndex(c => new { c.TenantId, c.PhoneNumber })
             .IsUnique()
-            .HasFilter("[IsDeleted] = 0")
-            .HasDatabaseName("IX_Customers_PhoneNumber");
+            .HasFilter("[IsDeleted] = 0 AND [PhoneNumber] IS NOT NULL")
+            .HasDatabaseName("IX_Customers_TenantId_PhoneNumber");
+
+        // Composite alternate key to support composite FK references from SalesInvoices
+        builder.HasAlternateKey(c => new { c.TenantId, c.Id });
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(c => c.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(c => c.OutstandingBalance)
             .HasPrecision(18, 4)

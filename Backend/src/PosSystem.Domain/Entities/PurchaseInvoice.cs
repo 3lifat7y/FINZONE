@@ -8,8 +8,9 @@ namespace PosSystem.Domain.Entities;
 /// Supplier purchase invoice entity with globally unique invoice number (Decision 05)
 /// and reversible/cancellable lifecycle (Decisions 06 & 09 + Correction 3).
 /// </summary>
-public class PurchaseInvoice : AuditableEntity<int>, IAggregateRoot
+public class PurchaseInvoice : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {
+    public Guid TenantId { get; set; }
     public string InvoiceNumber { get; private set; } = string.Empty;
     public int SupplierId { get; private set; }
     public DateTime InvoiceDate { get; private set; }

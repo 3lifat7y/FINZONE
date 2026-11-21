@@ -18,13 +18,29 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
 
         builder.HasKey(s => s.Id);
 
+        builder.Property(s => s.TenantId)
+            .IsRequired();
+
         builder.Property(s => s.InvoiceNumber)
             .HasMaxLength(100)
             .IsRequired();
 
-        builder.HasIndex(s => s.InvoiceNumber)
+        // Indexes
+        builder.HasIndex(s => s.TenantId);
+
+        builder.HasIndex(s => new { s.TenantId, s.InvoiceNumber })
             .IsUnique()
-            .HasDatabaseName("IX_SalesInvoices_InvoiceNumber");
+            .HasDatabaseName("IX_SalesInvoices_TenantId_InvoiceNumber");
+
+        builder.HasIndex(s => new { s.TenantId, s.CustomerId });
+
+        // Alternate key for composite FK from SalesInvoiceItems, SalePayments, Returns
+        builder.HasAlternateKey(s => new { s.TenantId, s.Id });
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(s => s.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(s => s.CustomerId)
             .IsRequired(false);
@@ -127,7 +143,8 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
 
         builder.HasOne(s => s.Customer)
             .WithMany(c => c.SalesInvoices)
-            .HasForeignKey(s => s.CustomerId)
+            .HasForeignKey(s => new { s.TenantId, s.CustomerId })
+            .HasPrincipalKey(c => new { c.TenantId, c.Id })
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
@@ -139,12 +156,14 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
 
         builder.HasMany(s => s.Items)
             .WithOne(i => i.SalesInvoice)
-            .HasForeignKey(i => i.SalesInvoiceId)
+            .HasForeignKey(i => new { i.TenantId, i.SalesInvoiceId })
+            .HasPrincipalKey(s => new { s.TenantId, s.Id })
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(s => s.Payments)
             .WithOne(p => p.SalesInvoice)
-            .HasForeignKey(p => p.SalesInvoiceId)
+            .HasForeignKey(p => new { p.TenantId, p.SalesInvoiceId })
+            .HasPrincipalKey(s => new { s.TenantId, s.Id })
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
