@@ -1,13 +1,17 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PosSystem.Application.Common.Attributes;
 using PosSystem.Application.Common.Interfaces;
 using PosSystem.Application.Features.Products.DTOs;
+using PosSystem.Domain.Constants;
 using PosSystem.Domain.Entities;
 using PosSystem.Domain.Exceptions;
 
 namespace PosSystem.Application.Features.Products.Commands.CreateProduct;
 
+[RequireFeature(FeatureCodes.ProductStandard)]
+[EnforceQuota(QuotaMetricCodes.ActiveProducts, 1)]
 public record CreateProductCommand(
     string Name,
     int? CategoryId,

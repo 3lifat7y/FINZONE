@@ -56,6 +56,15 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<StoreSwitchOperation> StoreSwitchOperations => Set<StoreSwitchOperation>();
     public DbSet<SecurityOutboxMessage> SecurityOutboxMessages => Set<SecurityOutboxMessage>();
 
+    public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
+    public DbSet<PlanFeature> PlanFeatures => Set<PlanFeature>();
+    public DbSet<TenantSubscription> TenantSubscriptions => Set<TenantSubscription>();
+    public DbSet<TenantUsageRecord> TenantUsageRecords => Set<TenantUsageRecord>();
+    public DbSet<BillingInvoice> BillingInvoices => Set<BillingInvoice>();
+    public DbSet<ManualPaymentConfiguration> ManualPaymentConfigurations => Set<ManualPaymentConfiguration>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+    public DbSet<PaymentAuditLog> PaymentAuditLogs => Set<PaymentAuditLog>();
+
     public virtual Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         return Database.BeginTransactionAsync(cancellationToken);
@@ -107,6 +116,12 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<SalePayment>().HasQueryFilter(e => !e.SalesInvoice!.IsDeleted && e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Return>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
         modelBuilder.Entity<ReturnItem>().HasQueryFilter(e => !e.Return!.IsDeleted && e.TenantId == CurrentTenantId);
+
+        // Subscription & Payment Tenant Isolation Filters
+        modelBuilder.Entity<TenantSubscription>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<TenantUsageRecord>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<BillingInvoice>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<PaymentTransaction>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
 
         base.OnModelCreating(modelBuilder);
     }

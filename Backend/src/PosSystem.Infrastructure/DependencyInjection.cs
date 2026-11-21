@@ -7,10 +7,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Application.Contracts.Payment;
 using PosSystem.Domain.Constants;
 using PosSystem.Infrastructure.Persistence;
 using PosSystem.Infrastructure.Persistence.Interceptors;
 using PosSystem.Infrastructure.Services;
+using PosSystem.Infrastructure.Services.Payments;
 
 namespace PosSystem.Infrastructure;
 
@@ -22,6 +24,7 @@ public static class DependencyInjection
         IHostEnvironment environment)
     {
         services.AddHttpContextAccessor();
+        services.AddMemoryCache();
         services.AddDistributedMemoryCache();
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
         services.AddSingleton<ITimeZoneService, TimeZoneService>();
@@ -47,6 +50,19 @@ public static class DependencyInjection
         services.AddScoped<ITenantStorageService, TenantStorageService>();
         services.AddScoped<ITenantCacheService, TenantCacheService>();
         services.AddScoped<ITenantScopeExecutor, TenantScopeExecutor>();
+
+        // Subscription & Entitlements Foundation (Phase 05)
+        services.AddScoped<ISubscriptionLifecycleService, SubscriptionLifecycleService>();
+        services.AddScoped<IEntitlementService, EntitlementService>();
+        services.AddScoped<IUsageTrackingService, UsageTrackingService>();
+
+        // Payment Infrastructure & Manual Providers (Phase 05)
+        services.AddScoped<IPaymentProvider, VodafoneCashPaymentProvider>();
+        services.AddScoped<IPaymentProvider, InstaPayPaymentProvider>();
+        services.AddScoped<IPaymentProvider, WhatsAppActivationPaymentProvider>();
+        services.AddScoped<IPaymentProviderRegistry, PaymentProviderRegistry>();
+        services.AddScoped<IEmailNotificationService, EmailNotificationService>();
+        services.AddScoped<IPaymentService, PaymentService>();
 
         // Interceptors
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();
@@ -197,6 +213,22 @@ public static class DependencyInjection
                 policy.RequireAssertion(context =>
                     context.User.IsInRole(PlatformRoles.SuperAdmin) ||
                     context.User.IsInRole(Roles.Admin)));
+
+            // 4. Tenant Subscription & Payment Policies (Phase 05)
+            options.AddPolicy("Tenant.OwnerOnly", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
+                    context.User.IsInRole(PlatformRoles.SuperAdmin) ||
+                    context.User.IsInRole(Roles.Admin)));
+
+            options.AddPolicy("Tenant.Staff", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(StoreRoles.TenantOwner) ||
+                    context.User.IsInRole(PlatformRoles.SuperAdmin) ||
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.IsInRole(StoreRoles.Cashier) ||
+                    context.User.IsInRole(StoreRoles.StoreManager) ||
+                    context.User.IsInRole(StoreRoles.StockClerk)));
 
             // Standard section-based authorization
             foreach (var section in Sections.All)

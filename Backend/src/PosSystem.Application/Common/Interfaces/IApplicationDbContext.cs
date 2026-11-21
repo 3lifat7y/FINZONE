@@ -37,6 +37,15 @@ public interface IApplicationDbContext
     DbSet<StoreSwitchOperation> StoreSwitchOperations { get; }
     DbSet<SecurityOutboxMessage> SecurityOutboxMessages { get; }
 
+    DbSet<SubscriptionPlan> SubscriptionPlans { get; }
+    DbSet<PlanFeature> PlanFeatures { get; }
+    DbSet<TenantSubscription> TenantSubscriptions { get; }
+    DbSet<TenantUsageRecord> TenantUsageRecords { get; }
+    DbSet<BillingInvoice> BillingInvoices { get; }
+    DbSet<ManualPaymentConfiguration> ManualPaymentConfigurations { get; }
+    DbSet<PaymentTransaction> PaymentTransactions { get; }
+    DbSet<PaymentAuditLog> PaymentAuditLogs { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 }

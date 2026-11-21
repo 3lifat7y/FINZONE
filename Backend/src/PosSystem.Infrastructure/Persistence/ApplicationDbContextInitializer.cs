@@ -273,6 +273,193 @@ public class ApplicationDbContextInitializer
             }
         }
 
+        // 5. Seed Draft Subscription Plans (Phase 05 - Seeded strictly with IsActive = false per ADR-006)
+        var starterPlan = await _context.SubscriptionPlans.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Code == "Starter");
+        if (starterPlan == null)
+        {
+            starterPlan = new SubscriptionPlan(
+                name: "Starter Plan",
+                code: "Starter",
+                description: "الخطة الأساسية لمتاجر التجزئة الفردية.",
+                monthlyPrice: 19.00m,
+                annualPrice: 190.00m,
+                maxProducts: 500,
+                maxUsers: 2,
+                maxMonthlyAiScans: 0,
+                maxBranches: 1,
+                isActive: false,
+                trialDays: 14);
+
+            starterPlan.AddFeature(FeatureCodes.PosSalesCheckout);
+            starterPlan.AddFeature(FeatureCodes.PosBarcodeScanning);
+            starterPlan.AddFeature(FeatureCodes.PosDraftSales);
+            starterPlan.AddFeature(FeatureCodes.PosReturns);
+            starterPlan.AddFeature(FeatureCodes.ProductStandard);
+            starterPlan.AddFeature(FeatureCodes.InventoryBasicTracking);
+            starterPlan.AddFeature(FeatureCodes.InventoryCycleCounts);
+            starterPlan.AddFeature(FeatureCodes.ReportsDailySales);
+
+            await _context.SubscriptionPlans.AddAsync(starterPlan);
+            hasChanges = true;
+        }
+
+        var proPlan = await _context.SubscriptionPlans.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Code == "Professional");
+        if (proPlan == null)
+        {
+            proPlan = new SubscriptionPlan(
+                name: "Professional Plan",
+                code: "Professional",
+                description: "خطة المحترفين لمتاجر التجزئة المتقدمة ذات المتغيرات والتشغيلات والبيع الآجل.",
+                monthlyPrice: 49.00m,
+                annualPrice: 490.00m,
+                maxProducts: 2500,
+                maxUsers: 5,
+                maxMonthlyAiScans: 50,
+                maxBranches: 1,
+                isActive: false,
+                trialDays: 14);
+
+            proPlan.AddFeature(FeatureCodes.PosSalesCheckout);
+            proPlan.AddFeature(FeatureCodes.PosBarcodeScanning);
+            proPlan.AddFeature(FeatureCodes.PosDraftSales);
+            proPlan.AddFeature(FeatureCodes.PosReturns);
+            proPlan.AddFeature(FeatureCodes.ProductStandard);
+            proPlan.AddFeature(FeatureCodes.InventoryBasicTracking);
+            proPlan.AddFeature(FeatureCodes.InventoryCycleCounts);
+            proPlan.AddFeature(FeatureCodes.ReportsDailySales);
+            proPlan.AddFeature(FeatureCodes.ProductVariants);
+            proPlan.AddFeature(FeatureCodes.InventoryBatches);
+            proPlan.AddFeature(FeatureCodes.InventoryExpiry);
+            proPlan.AddFeature(FeatureCodes.PosCreditSales);
+            proPlan.AddFeature(FeatureCodes.ReportsProfitAndLoss);
+            proPlan.AddFeature(FeatureCodes.ReportsInventoryValuation);
+            proPlan.AddFeature(FeatureCodes.AiInvoiceOcr);
+
+            await _context.SubscriptionPlans.AddAsync(proPlan);
+            hasChanges = true;
+        }
+
+        var enterprisePlan = await _context.SubscriptionPlans.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Code == "Enterprise");
+        if (enterprisePlan == null)
+        {
+            enterprisePlan = new SubscriptionPlan(
+                name: "Enterprise Plan",
+                code: "Enterprise",
+                description: "خطة المؤسسات وسلاسل الفروع وإدارة الطاولات والتنبؤ بالذكاء الاصطناعي.",
+                monthlyPrice: 99.00m,
+                annualPrice: 990.00m,
+                maxProducts: 10000,
+                maxUsers: 15,
+                maxMonthlyAiScans: 250,
+                maxBranches: 3,
+                isActive: false,
+                trialDays: 14);
+
+            enterprisePlan.AddFeature(FeatureCodes.PosSalesCheckout);
+            enterprisePlan.AddFeature(FeatureCodes.PosBarcodeScanning);
+            enterprisePlan.AddFeature(FeatureCodes.PosDraftSales);
+            enterprisePlan.AddFeature(FeatureCodes.PosReturns);
+            enterprisePlan.AddFeature(FeatureCodes.ProductStandard);
+            enterprisePlan.AddFeature(FeatureCodes.InventoryBasicTracking);
+            enterprisePlan.AddFeature(FeatureCodes.InventoryCycleCounts);
+            enterprisePlan.AddFeature(FeatureCodes.ReportsDailySales);
+            enterprisePlan.AddFeature(FeatureCodes.ProductVariants);
+            enterprisePlan.AddFeature(FeatureCodes.InventoryBatches);
+            enterprisePlan.AddFeature(FeatureCodes.InventoryExpiry);
+            enterprisePlan.AddFeature(FeatureCodes.PosCreditSales);
+            enterprisePlan.AddFeature(FeatureCodes.ReportsProfitAndLoss);
+            enterprisePlan.AddFeature(FeatureCodes.ReportsInventoryValuation);
+            enterprisePlan.AddFeature(FeatureCodes.AiInvoiceOcr);
+            enterprisePlan.AddFeature(FeatureCodes.AiForecasting);
+            enterprisePlan.AddFeature(FeatureCodes.SalesTableManagement);
+            enterprisePlan.AddFeature(FeatureCodes.SalesKitchenOrders);
+            enterprisePlan.AddFeature(FeatureCodes.StoreMultiBranch);
+
+            await _context.SubscriptionPlans.AddAsync(enterprisePlan);
+            hasChanges = true;
+        }
+
+        // 6. Seed Manual Payment Configurations (Phase 05)
+        var vfCash = await _context.ManualPaymentConfigurations.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.MethodCode == ManualPaymentMethodCodes.VodafoneCash);
+        if (vfCash == null)
+        {
+            vfCash = new ManualPaymentConfiguration(
+                ManualPaymentMethodCodes.VodafoneCash,
+                "فودافون كاش (Vodafone Cash)",
+                "01000000000",
+                "Finzone Subscriptions",
+                "قم بتحويل قيمة الاشتراك إلى محفظة فودافون كاش الموضحة، ثم أدخل رقم الهاتف المحول منه وارفع صورة إيصال التحويل.",
+                true);
+            await _context.ManualPaymentConfigurations.AddAsync(vfCash);
+            hasChanges = true;
+        }
+
+        var instaPay = await _context.ManualPaymentConfigurations.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.MethodCode == ManualPaymentMethodCodes.InstaPay);
+        if (instaPay == null)
+        {
+            instaPay = new ManualPaymentConfiguration(
+                ManualPaymentMethodCodes.InstaPay,
+                "انستاباي (InstaPay)",
+                "finzone@instapay",
+                "Finzone Software Solutions",
+                "قم بتحويل قيمة الاشتراك عبر تطبيق انستاباي إلى العنوان الموضح (IPA) وارفع صورة تأكيد التحويل.",
+                true);
+            await _context.ManualPaymentConfigurations.AddAsync(instaPay);
+            hasChanges = true;
+        }
+
+        var whatsApp = await _context.ManualPaymentConfigurations.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.MethodCode == ManualPaymentMethodCodes.WhatsApp);
+        if (whatsApp == null)
+        {
+            whatsApp = new ManualPaymentConfiguration(
+                ManualPaymentMethodCodes.WhatsApp,
+                "تواصل عبر واتساب (WhatsApp Direct)",
+                "+20100000000",
+                "فريق مبيعات ودعم Finzone",
+                "تواصل مباشرة مع فريق المبيعات للاستفسار وتفعيل الاشتراك يدوياً.",
+                true);
+            await _context.ManualPaymentConfigurations.AddAsync(whatsApp);
+            hasChanges = true;
+        }
+
+        // 7. Ensure All Active Tenants have active/trial subscription for dev/test environments
+        if (hasChanges)
+        {
+            await _context.SaveChangesAsync();
+            hasChanges = false;
+        }
+
+        var defaultPlan = await _context.SubscriptionPlans
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.Code == "Enterprise")
+            ?? enterprisePlan ?? proPlan ?? starterPlan;
+
+        if (defaultPlan != null)
+        {
+            var activeTenants = await _context.Tenants.IgnoreQueryFilters().ToListAsync();
+            foreach (var tenant in activeTenants)
+            {
+                var existingSub = await _context.TenantSubscriptions
+                    .IgnoreQueryFilters()
+                    .FirstOrDefaultAsync(s => s.TenantId == tenant.Id);
+
+                if (existingSub == null)
+                {
+                    var newSub = new TenantSubscription(
+                        tenant.Id,
+                        defaultPlan.Id,
+                        SubscriptionStatus.Active,
+                        BillingCycle.Annual,
+                        startDateUtc: DateTime.UtcNow.AddMonths(-1),
+                        endDateUtc: DateTime.UtcNow.AddYears(1));
+
+                    await _context.TenantSubscriptions.AddAsync(newSub);
+                    hasChanges = true;
+                    _logger.LogInformation("Provisioned default Subscription for tenant {TenantId}.", tenant.Id);
+                }
+            }
+        }
+
         if (hasChanges)
         {
             await _context.SaveChangesAsync();

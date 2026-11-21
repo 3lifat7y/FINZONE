@@ -46,6 +46,14 @@ public class GlobalExceptionHandlerMiddleware
                 HttpStatusCode.BadRequest,
                 CreateValidationProblemDetails(context, validationEx)
             ),
+            QuotaExceededException quotaEx => (
+                (HttpStatusCode)429,
+                CreateProblemDetails(context, (HttpStatusCode)429, "Quota Exceeded", quotaEx.Message, quotaEx.Code)
+            ),
+            EntitlementException entitlementEx => (
+                HttpStatusCode.Forbidden,
+                CreateProblemDetails(context, HttpStatusCode.Forbidden, "Forbidden", entitlementEx.Message, entitlementEx.Code)
+            ),
             EntityNotFoundException notFoundEx => (
                 HttpStatusCode.NotFound,
                 CreateProblemDetails(context, HttpStatusCode.NotFound, "Not Found", notFoundEx.Message, notFoundEx.Code)

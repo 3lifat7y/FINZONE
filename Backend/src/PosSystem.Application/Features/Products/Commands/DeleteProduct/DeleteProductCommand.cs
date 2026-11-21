@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Domain.Constants;
 using PosSystem.Domain.Entities;
 using PosSystem.Domain.Exceptions;
 
@@ -22,13 +23,19 @@ public class DeleteProductCommandHandler : IRequestHandler<DeleteProductCommand,
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentUserService _currentUserService;
+    private readonly ITenantContext _tenantContext;
+    private readonly IUsageTrackingService _usageTrackingService;
 
     public DeleteProductCommandHandler(
         IApplicationDbContext context,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        ITenantContext tenantContext,
+        IUsageTrackingService usageTrackingService)
     {
         _context = context;
         _currentUserService = currentUserService;
+        _tenantContext = tenantContext;
+        _usageTrackingService = usageTrackingService;
     }
 
     public async Task<Unit> Handle(DeleteProductCommand request, CancellationToken cancellationToken)
@@ -62,6 +69,12 @@ public class DeleteProductCommandHandler : IRequestHandler<DeleteProductCommand,
         product.DeletedByUserId = _currentUserService.UserId;
 
         await _context.SaveChangesAsync(cancellationToken);
+
+        var tenantId = _tenantContext.TenantId ?? product.TenantId;
+        if (tenantId != Guid.Empty)
+        {
+            await _usageTrackingService.DecrementGaugeUsageAsync(tenantId, QuotaMetricCodes.ActiveProducts, 1, cancellationToken);
+        }
 
         return Unit.Value;
     }

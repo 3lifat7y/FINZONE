@@ -54,6 +54,19 @@ public class TenantDataIsolationTests : IClassFixture<CustomWebApplicationFactor
             context.TenantInvoiceCounters.Add(new TenantInvoiceCounter(TenantBId, 100000, 100000));
         }
 
+        var plan = await context.SubscriptionPlans.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Code == "Enterprise");
+        if (plan != null)
+        {
+            if (!await context.TenantSubscriptions.IgnoreQueryFilters().AnyAsync(s => s.TenantId == TenantAId))
+            {
+                context.TenantSubscriptions.Add(new TenantSubscription(TenantAId, plan.Id, SubscriptionStatus.Active, BillingCycle.Annual, DateTime.UtcNow.AddMonths(-1), DateTime.UtcNow.AddYears(1)));
+            }
+            if (!await context.TenantSubscriptions.IgnoreQueryFilters().AnyAsync(s => s.TenantId == TenantBId))
+            {
+                context.TenantSubscriptions.Add(new TenantSubscription(TenantBId, plan.Id, SubscriptionStatus.Active, BillingCycle.Annual, DateTime.UtcNow.AddMonths(-1), DateTime.UtcNow.AddYears(1)));
+            }
+        }
+
         await context.SaveChangesAsync();
     }
 
