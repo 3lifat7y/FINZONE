@@ -25,7 +25,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           <span>إعدادات الأمان • رمز PIN المشترك للنظام</span>
         </h1>
         <p class="text-xs md:text-sm text-[#B9AFC2] mt-1">
-          إدارة الرمز السري المشترك الوحيد لنقطة البيع (يونس للعطور ومستحضرات التجميل)
+          إدارة الرمز السري المشترك لنقطة البيع
         </p>
       </div>
 

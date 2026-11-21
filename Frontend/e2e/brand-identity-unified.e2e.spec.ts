@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Younes POS – Animated Brand Identity & Unified Application Logo', () => {
+test.describe('FINZONE POS – Animated Brand Identity & Unified Application Logo', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/login');
     // Wait for initial entrance animation (1.1s brandFloatIn) to settle
@@ -8,12 +8,12 @@ test.describe('Younes POS – Animated Brand Identity & Unified Application Logo
   });
 
   test('1. Supplied logo appears correctly on Login with preserved original proportions and transparency', async ({ page }) => {
-    const logoImg = page.locator('img[alt="شعار يونس لنقاط البيع"]');
+    const logoImg = page.locator('img[alt="شعار FINZONE لنقاط البيع"]');
     await expect(logoImg).toBeVisible();
 
     // Verify logo src
     const src = await logoImg.getAttribute('src');
-    expect(src).toContain('assets/images/younes-logo.png');
+    expect(src).toContain('assets/images/finzone-logo.png');
 
     // Verify natural image load and original proportions (1024x935 -> ratio ~1.095)
     const imgMetrics = await logoImg.evaluate((img: HTMLImageElement) => ({
@@ -34,7 +34,7 @@ test.describe('Younes POS – Animated Brand Identity & Unified Application Logo
     expect(Math.abs(renderedRatio - naturalRatio)).toBeLessThan(0.05);
   });
 
-  test('2. Circular rings are strictly centered around the Younes brand name', async ({ page }) => {
+  test('2. Circular rings are strictly centered around the FINZONE brand name', async ({ page }) => {
     const brandHeading = page.locator('h1.brand-heading');
     const ringsOrbit = page.locator('.brand-halo-center-container');
 
@@ -145,8 +145,8 @@ test.describe('Younes POS – Animated Brand Identity & Unified Application Logo
     expect(manifestResponse.status()).toBe(200);
 
     const manifest = await manifestResponse.json();
-    expect(manifest.name).toBe('يونس للعطور ومستحضرات التجميل');
-    expect(manifest.short_name).toBe('يونس');
+    expect(manifest.name).toBe('FINZONE POS');
+    expect(manifest.short_name).toBe('FINZONE');
     expect(manifest.icons).toBeDefined();
     expect(manifest.icons.length).toBeGreaterThanOrEqual(9);
 

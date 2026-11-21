@@ -31,11 +31,11 @@ describe('SidebarComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should display the Arabic brand name "يونس" at the top of the sidebar', () => {
+  it('should display the brand name "FINZONE" at the top of the sidebar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const brandElement = compiled.querySelector('h1');
     expect(brandElement).toBeTruthy();
-    expect(brandElement?.textContent?.trim()).toContain('يونس');
+    expect(brandElement?.textContent?.trim()).toContain('FINZONE');
   });
 
   it('should have a top header height strictly class h-16 matching the Navbar', () => {
@@ -125,7 +125,7 @@ describe('SidebarComponent', () => {
       expect(link.querySelector('svg')).toBeTruthy();
     });
 
-    // Collapsed header shows "يونس" and expand toggle button
+    // Collapsed header shows expand toggle button
     const expandButton = compiled.querySelector('button[aria-label="توسيع القائمة الجانبية"]');
     expect(expandButton).toBeTruthy();
   });

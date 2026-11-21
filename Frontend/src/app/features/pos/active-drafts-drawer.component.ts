@@ -13,7 +13,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
 /**
  * Active Sales Drafts Drawer Component
- * Displays persistent open cashier drafts for Younes Perfumes & Cosmetics.
+ * Displays persistent open cashier drafts for FINZONE POS.
  * Facilitates 1-click continuation without creating duplicates (DEC-04).
  * Reference: Implementation-Plans/Frontend/08-SALES/SCREENS/POS-CASHIER-REGISTER-SCREEN.md
  */

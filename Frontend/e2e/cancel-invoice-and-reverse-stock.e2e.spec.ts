@@ -49,7 +49,7 @@ test.describe('Cancel Invoice and Reverse Stock Buttons Visibility (Dark & Light
       {
         id: 1,
         productId: 10,
-        productNameSnapshot: 'عطر يونس الملكي 100 مل',
+        productNameSnapshot: 'عطر عود ملكي فاخر 100 مل',
         barcodeSnapshot: '622123456001',
         quantity: 10,
         unitPurchasePrice: 1500.0,

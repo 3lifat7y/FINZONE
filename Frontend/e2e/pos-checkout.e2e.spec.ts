@@ -40,7 +40,7 @@ test.describe('Cashier POS Checkout Lifecycle (DEC-04, DEC-05, DEC-07)', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           productId: 10,
-          productName: 'عطر يونس مسك أصلي',
+          productName: 'عطر مسك أصلي فاخر',
           categoryId: 1,
           categoryName: 'عطور شرقية',
           supplierId: 1,
@@ -76,7 +76,7 @@ test.describe('Cashier POS Checkout Lifecycle (DEC-04, DEC-05, DEC-07)', () => {
             items: [
               {
                 productId: 10,
-                productName: 'عطر يونس مسك أصلي',
+                productName: 'عطر مسك أصلي فاخر',
                 quantitySold: 2,
                 sellingPricePerUnit: 500.0,
                 lineTotal: 1000.0
@@ -114,12 +114,12 @@ test.describe('Cashier POS Checkout Lifecycle (DEC-04, DEC-05, DEC-07)', () => {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          storeName: 'يونس للعطور ومستحضرات التجميل',
+          storeName: 'متجر تجريبي',
           invoiceNumber: 'INV-20261106-0001',
           dateTimeLocal: '2026-11-06 14:05:00',
           items: [
             {
-              productName: 'عطر يونس مسك أصلي',
+              productName: 'عطر مسك أصلي فاخر',
               quantity: 2,
               unitSellingPrice: 500.0
             }
@@ -154,7 +154,7 @@ test.describe('Cashier POS Checkout Lifecycle (DEC-04, DEC-05, DEC-07)', () => {
     await searchInput.press('Enter');
 
     // Wait for item in cart
-    await expect(page.locator('table tr p:has-text("عطر يونس مسك أصلي")')).toBeVisible();
+    await expect(page.locator('table tr p:has-text("عطر مسك أصلي فاخر")')).toBeVisible();
 
     // Verify quantity is 1
     const qtyInput = page.locator('input[type="number"]').first();
@@ -165,7 +165,7 @@ test.describe('Cashier POS Checkout Lifecycle (DEC-04, DEC-05, DEC-07)', () => {
     await searchInput.press('Enter');
 
     // Verify exactly ONE row exists and quantity aggregated to 2 (DEC-05)
-    await expect(page.locator('tr:has-text("عطر يونس مسك أصلي")')).toHaveCount(1);
+    await expect(page.locator('tr:has-text("عطر مسك أصلي فاخر")')).toHaveCount(1);
     await expect(qtyInput).toHaveValue('2');
 
     // Verify Zero Sales Tax Total calculation (REQ-POS-04)

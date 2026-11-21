@@ -21,6 +21,7 @@ describe('InactivityLockService', () => {
 
   beforeEach(() => {
     try {
+      localStorage.removeItem('finzone_pos_auto_lock_duration');
       localStorage.removeItem('younes_pos_auto_lock_duration');
     } catch {
       // ignore
@@ -55,6 +56,7 @@ describe('InactivityLockService', () => {
   afterEach(() => {
     service.ngOnDestroy();
     try {
+      localStorage.removeItem('finzone_pos_auto_lock_duration');
       localStorage.removeItem('younes_pos_auto_lock_duration');
     } catch {
       // ignore

@@ -13,7 +13,7 @@ using PosSystem.Application.Features.Customers.Queries.LookupCustomers;
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// Management of customers and independent account balances for Younes Perfumes & Cosmetics.
+/// Management of customers and independent account balances for FINZONE POS.
 /// </summary>
 [Authorize(Policy = "Section.Customers")]
 public class CustomersController : ApiControllerBase

@@ -13,12 +13,13 @@ public record GetSimpleReceiptQuery(int InvoiceId) : IRequest<SimpleSalesReceipt
 
 public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuery, SimpleSalesReceiptDto>
 {
-    private const string StoreName = "يونس للعطور ومستحضرات التجميل";
     private readonly IApplicationDbContext _context;
+    private readonly ITenantContext? _tenantContext;
 
-    public GetSimpleReceiptQueryHandler(IApplicationDbContext context)
+    public GetSimpleReceiptQueryHandler(IApplicationDbContext context, ITenantContext? tenantContext = null)
     {
         _context = context;
+        _tenantContext = tenantContext;
     }
 
     public async Task<SimpleSalesReceiptDto> Handle(GetSimpleReceiptQuery request, CancellationToken cancellationToken)
@@ -38,6 +39,20 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
             throw new BusinessRuleValidationException("RECEIPT_FOR_COMPLETED_ONLY", "Receipt can only be generated for completed sales invoices.");
         }
 
+        var targetTenantId = invoice.TenantId != Guid.Empty ? invoice.TenantId : (_tenantContext?.TenantId ?? Guid.Empty);
+        string storeName = "FINZONE";
+        if (targetTenantId != Guid.Empty)
+        {
+            var tenant = await _context.Tenants
+                .AsNoTracking()
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(t => t.Id == targetTenantId, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(tenant?.Name))
+            {
+                storeName = tenant.Name;
+            }
+        }
+
         // Convert UTC timestamp to Cairo local time (Africa/Cairo / Egypt Standard Time)
         var cairoZone = GetCairoTimeZone();
         var utcTimestamp = invoice.CompletedAtUtc ?? invoice.InvoiceDate;
@@ -53,7 +68,7 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
             .ToList();
 
         return new SimpleSalesReceiptDto(
-            StoreName,
+            storeName,
             invoice.InvoiceNumber,
             dateTimeLocal,
             receiptItems,

@@ -4,10 +4,10 @@ export type AppTheme = 'dark' | 'light';
 
 /**
  * Global Theme Management Service
- * Controls application-wide Light Mode and Dark Mode for Younes Perfumes & Cosmetics POS.
+ * Controls application-wide Light Mode and Dark Mode for FINZONE POS.
  * Features:
  * - Reactive Signal-based theme state.
- * - Storage persistence via 'younes_pos_theme' in localStorage.
+ * - Storage persistence via 'finzone_pos_theme' in localStorage.
  * - Anti-flash initialization with system preference fallback.
  * - Real-time DOM attribute ('data-theme') & class ('dark' | 'light') updates on document root.
  * - Dynamic PWA meta theme-color synchronization (#1C1426 in dark, #FAF9F6 in light).
@@ -16,7 +16,8 @@ export type AppTheme = 'dark' | 'light';
   providedIn: 'root'
 })
 export class ThemeService {
-  private readonly storageKey = 'younes_pos_theme';
+  private readonly storageKey = 'finzone_pos_theme';
+  private readonly legacyStorageKey = 'younes_pos_theme';
 
   // Reactive theme state
   readonly currentTheme = signal<AppTheme>(this.getInitialTheme());
@@ -60,7 +61,7 @@ export class ThemeService {
     }
 
     try {
-      const stored = localStorage.getItem(this.storageKey);
+      const stored = localStorage.getItem(this.storageKey) || localStorage.getItem(this.legacyStorageKey);
       if (stored === 'light' || stored === 'dark') {
         return stored;
       }

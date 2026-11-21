@@ -74,7 +74,7 @@ describe('SalesHistoryListComponent', () => {
   };
 
   const sampleReceipt: SimpleSalesReceiptDto = {
-    storeName: 'يونس للعطور ومستحضرات التجميل',
+    storeName: 'متجر تجريبي',
     invoiceNumber: 'INV-20261105-0010',
     dateTimeLocal: '05/11/2026 10:30 ص',
     items: [

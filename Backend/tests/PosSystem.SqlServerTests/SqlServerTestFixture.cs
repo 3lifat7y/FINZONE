@@ -17,7 +17,7 @@ public class SqlServerCollection : ICollectionFixture<SqlServerTestFixture>
 
 public class SqlServerTestFixture : IAsyncLifetime
 {
-    private readonly string _databaseName = $"YounesPos_Test_{Guid.NewGuid():N}"[..22];
+    private readonly string _databaseName = $"Finzone_Test_{Guid.NewGuid():N}"[..22];
     private readonly PasswordHasher _passwordHasher = new();
     private readonly DateTimeProvider _dateTimeProvider = new();
 

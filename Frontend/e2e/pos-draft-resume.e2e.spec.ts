@@ -23,7 +23,7 @@ test.describe('POS Draft Invoice Resume Navigation (DEC-04)', () => {
     items: [
       {
         productId: 10,
-        productName: 'عطر مسك يونس الملكي 100مل',
+        productName: 'عطر مسك ملكي فاخر 100مل',
         quantitySold: 2,
         sellingPricePerUnit: 450.0,
         lineTotal: 900.0,
@@ -31,7 +31,7 @@ test.describe('POS Draft Invoice Resume Navigation (DEC-04)', () => {
       },
       {
         productId: 20,
-        productName: 'لوشن يونس المعطر 200مل',
+        productName: 'لوشن معطر فاخر 200مل',
         quantitySold: 1,
         sellingPricePerUnit: 250.0,
         lineTotal: 250.0,
@@ -51,7 +51,7 @@ test.describe('POS Draft Invoice Resume Navigation (DEC-04)', () => {
     items: [
       {
         productId: 30,
-        productName: 'عطر يونس سيلفر شادو 50مل',
+        productName: 'عطر سيلفر شادو 50مل',
         quantitySold: 1,
         sellingPricePerUnit: 500.0,
         lineTotal: 500.0,
@@ -192,12 +192,12 @@ test.describe('POS Draft Invoice Resume Navigation (DEC-04)', () => {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          storeName: 'يونس للعطور ومستحضرات التجميل',
+          storeName: 'متجر تجريبي',
           invoiceNumber: 'INV-20261106-0701',
           dateTimeLocal: '2026-11-06 18:00:00',
           items: [
-            { productName: 'عطر مسك يونس الملكي 100مل', quantity: 3, unitSellingPrice: 450.0 },
-            { productName: 'لوشن يونس المعطر 200مل', quantity: 1, unitSellingPrice: 250.0 }
+            { productName: 'عطر مسك ملكي فاخر 100مل', quantity: 3, unitSellingPrice: 450.0 },
+            { productName: 'لوشن معطر فاخر 200مل', quantity: 1, unitSellingPrice: 250.0 }
           ],
           totalAmount: 1600.0,
           paidAmount: 1600.0,
@@ -225,12 +225,12 @@ test.describe('POS Draft Invoice Resume Navigation (DEC-04)', () => {
     await expect(page.locator('text=نور الدين مصطفى')).toBeVisible();
 
     // 6. Verify restored cart items, quantities, prices, and line totals
-    await expect(page.locator('tr:has-text("عطر مسك يونس الملكي 100مل")')).toBeVisible();
-    await expect(page.locator('tr:has-text("لوشن يونس المعطر 200مل")')).toBeVisible();
+    await expect(page.locator('tr:has-text("عطر مسك ملكي فاخر 100مل")')).toBeVisible();
+    await expect(page.locator('tr:has-text("لوشن معطر فاخر 200مل")')).toBeVisible();
     await expect(page.locator('text=1,150.00').first()).toBeVisible();
 
     // 7. Modify quantity of first product: increment from 2 to 3
-    const firstRow = page.locator('tr:has-text("عطر مسك يونس الملكي 100مل")');
+    const firstRow = page.locator('tr:has-text("عطر مسك ملكي فاخر 100مل")');
     const plusBtn = firstRow.locator('button:has-text("+")');
     await plusBtn.click();
 
@@ -315,7 +315,7 @@ test.describe('POS Draft Invoice Resume Navigation (DEC-04)', () => {
 
     // Verify draft 302 data loaded
     await expect(page.locator('text=مسودة: DFT-20261106-0302')).toBeVisible();
-    await expect(page.locator('tr:has-text("عطر يونس سيلفر شادو 50مل")')).toBeVisible();
+    await expect(page.locator('tr:has-text("عطر سيلفر شادو 50مل")')).toBeVisible();
     await expect(page.locator('text=500.00').first()).toBeVisible();
   });
 });

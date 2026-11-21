@@ -23,8 +23,10 @@ export type AutoSaveState = 'UNSAVED' | 'SAVING' | 'SAVED' | 'SAVE_FAILED' | 'LO
 })
 export class PurchaseDraftService implements OnDestroy {
   private readonly purchasesService = inject(PurchasesService);
-  private readonly snapshotStorageKey = 'younes_purchase_draft_snapshot';
-  private readonly multiDraftStorageKey = 'younes_purchase_drafts_multi_v1';
+  private readonly snapshotStorageKey = 'finzone_purchase_draft_snapshot';
+  private readonly legacySnapshotStorageKey = 'younes_purchase_draft_snapshot';
+  private readonly multiDraftStorageKey = 'finzone_purchase_drafts_multi_v1';
+  private readonly legacyMultiDraftStorageKey = 'younes_purchase_drafts_multi_v1';
 
   readonly activeDraftId = signal<number | null>(null);
   readonly activeDraftInvoiceNumber = signal<string | null>(null);
@@ -66,7 +68,10 @@ export class PurchaseDraftService implements OnDestroy {
   private loadSnapshotFromStorage(): PurchaseDraftSnapshot | null {
     if (typeof window === 'undefined') return null;
     try {
-      const raw = sessionStorage.getItem(this.snapshotStorageKey) || localStorage.getItem(this.snapshotStorageKey);
+      const raw = sessionStorage.getItem(this.snapshotStorageKey)
+        || localStorage.getItem(this.snapshotStorageKey)
+        || sessionStorage.getItem(this.legacySnapshotStorageKey)
+        || localStorage.getItem(this.legacySnapshotStorageKey);
       if (!raw) return null;
       return JSON.parse(raw) as PurchaseDraftSnapshot;
     } catch {
@@ -122,7 +127,10 @@ export class PurchaseDraftService implements OnDestroy {
   private getMultiDraftMap(): Record<string, PurchaseDraftSnapshot> {
     if (typeof window === 'undefined') return {};
     try {
-      const raw = sessionStorage.getItem(this.multiDraftStorageKey) || localStorage.getItem(this.multiDraftStorageKey);
+      const raw = sessionStorage.getItem(this.multiDraftStorageKey)
+        || localStorage.getItem(this.multiDraftStorageKey)
+        || sessionStorage.getItem(this.legacyMultiDraftStorageKey)
+        || localStorage.getItem(this.legacyMultiDraftStorageKey);
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
@@ -405,6 +413,8 @@ export class PurchaseDraftService implements OnDestroy {
       try {
         sessionStorage.removeItem(this.snapshotStorageKey);
         localStorage.removeItem(this.snapshotStorageKey);
+        sessionStorage.removeItem(this.legacySnapshotStorageKey);
+        localStorage.removeItem(this.legacySnapshotStorageKey);
 
         if (targetId) {
           const map = this.getMultiDraftMap();

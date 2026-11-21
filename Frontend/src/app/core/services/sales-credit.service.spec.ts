@@ -68,7 +68,7 @@ describe('SalesCreditService', () => {
   };
 
   const mockReceipt: SimpleSalesReceiptDto = {
-    storeName: 'يونس للعطور ومستحضرات التجميل',
+    storeName: 'متجر تجريبي',
     invoiceNumber: 'INV-20261102-0002',
     dateTimeLocal: '02/11/2026 11:30 ص',
     items: [],

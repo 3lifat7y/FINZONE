@@ -1,7 +1,7 @@
 /**
  * Unified Notification & Dialog Domain Models
  * Defines standard contracts for application-wide notifications,
- * confirmation dialogs, and input prompts across Younes POS.
+ * confirmation dialogs, and input prompts across FINZONE POS.
  */
 
 export type NotificationType = 'success' | 'error' | 'warning' | 'info';

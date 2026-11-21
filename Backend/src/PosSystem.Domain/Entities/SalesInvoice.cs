@@ -5,7 +5,7 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// Sales invoice entity representing sales checkout and draft sessions for Younes Perfumes & Cosmetics.
+/// Sales invoice entity representing sales checkout and draft sessions for FINZONE POS.
 /// Supports server-side draft persistence (Decision 04), zero sales tax, multi-tender initial and subsequent payments,
 /// and automatic customer outstanding balance integration (superseding DEC-08).
 /// </summary>

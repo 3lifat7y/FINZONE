@@ -3,7 +3,7 @@ import { ThemeService, AppTheme } from './theme.service';
 
 describe('ThemeService', () => {
   let service: ThemeService;
-  const storageKey = 'younes_pos_theme';
+  const storageKey = 'finzone_pos_theme';
 
   beforeEach(() => {
     localStorage.removeItem(storageKey);

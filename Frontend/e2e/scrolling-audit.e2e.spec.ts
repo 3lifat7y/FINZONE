@@ -72,7 +72,7 @@ test.describe('Scrolling Global Audit Across All Younes POS Pages', () => {
         body: JSON.stringify({
           items: Array.from({ length: 30 }, (_, i) => ({
             id: i + 1,
-            name: `عطر يونس الفاخر رقم ${i + 1}`,
+            name: `عطر فاخر رقم ${i + 1}`,
             barcodeNumber: `62212345600${i}`,
             sellingPrice: 450 + i * 10,
             defaultPurchasePrice: 300 + i * 10,
@@ -93,7 +93,7 @@ test.describe('Scrolling Global Audit Across All Younes POS Pages', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           id: 1,
-          name: 'عطر يونس الفاخر رقم 1',
+          name: 'عطر فاخر رقم 1',
           barcodeNumber: '622123456001',
           sellingPrice: 450,
           defaultPurchasePrice: 300,
@@ -200,7 +200,7 @@ test.describe('Scrolling Global Audit Across All Younes POS Pages', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           autoLockTimeoutMinutes: 15,
-          storeName: 'يونس للعطور ومستحضرات التجميل'
+          storeName: 'متجر تجريبي'
         })
       });
     });

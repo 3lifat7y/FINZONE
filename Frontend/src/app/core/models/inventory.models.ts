@@ -1,6 +1,6 @@
 /**
  * Physical Inventory Monitoring Models
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Reference: Implementation-Plans/Frontend/11-INVENTORY/INVENTORY-MASTER-PLAN.md
  * Invariants: DEC-11 (Exclusion of unreceived catalog products),
  * Absolute Overselling Prevention (AvailableQuantity >= 0).

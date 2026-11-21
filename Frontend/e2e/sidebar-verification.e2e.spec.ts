@@ -74,10 +74,10 @@ test.describe('Sidebar Visual & Responsive Verification', () => {
     const sidebar = page.locator('app-sidebar');
     await expect(sidebar).toBeVisible();
 
-    // Verify brand heading "يونس" is visible and readable
+    // Verify brand heading "FINZONE" is visible and readable
     const brandHeading = sidebar.locator('h1').first();
     await expect(brandHeading).toBeVisible();
-    await expect(brandHeading).toContainText('يونس');
+    await expect(brandHeading).toContainText('FINZONE');
 
     // Verify collapse button is present
     const collapseBtn = sidebar.locator('button[aria-label="طي القائمة الجانبية"]');

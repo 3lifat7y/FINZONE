@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 /**
  * Pull-To-Refresh Service
- * Provides smooth, touch-driven mobile and PWA pull-to-refresh for Younes POS.
+ * Provides smooth, touch-driven mobile and PWA pull-to-refresh for FINZONE POS.
  * Works seamlessly inside inner scroll containers (AppShell <main>) and root containers.
  * Preserves the current active route, URL parameters, authentication state, and POS working cart.
  * Prevents conflicts with horizontal swipes, deep scrolling, and active modal dialogs.

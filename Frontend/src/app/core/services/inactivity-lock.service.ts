@@ -29,7 +29,8 @@ export class InactivityLockService implements OnDestroy {
   private readonly toastService = inject(ToastService);
   private readonly settingsService = inject(SettingsService);
 
-  private readonly storageKey = 'younes_pos_auto_lock_duration';
+  private readonly storageKey = 'finzone_pos_auto_lock_duration';
+  private readonly legacyStorageKey = 'younes_pos_auto_lock_duration';
 
   readonly timeoutMinutes = signal<number>(this.getInitialDurationMinutes());
   private timeoutMs: number = this.timeoutMinutes() * 60 * 1000;
@@ -47,7 +48,7 @@ export class InactivityLockService implements OnDestroy {
 
   private getInitialDurationMinutes(): number {
     try {
-      const stored = localStorage.getItem(this.storageKey);
+      const stored = localStorage.getItem(this.storageKey) || localStorage.getItem(this.legacyStorageKey);
       if (stored) {
         const parsed = parseInt(stored, 10);
         if (!isNaN(parsed) && parsed >= 1 && parsed <= 180) {

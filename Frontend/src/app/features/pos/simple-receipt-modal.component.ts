@@ -10,7 +10,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 /**
  * Standardized 80mm Thermal Sales Receipt Component
  * Strictly enforces Decision 07 & Section 4 requirements:
- * 1. Store Name: يونس للعطور ومستحضرات التجميل
+ * 1. Store Name (Configured per Tenant)
  * 2. Invoice Number
  * 3. Date and Time (Cairo Local)
  * 4. Product Names
@@ -54,7 +54,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               </div>
             </div>
             <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-semibold border border-[#F2BE45]/30">
-              يونس POS
+              FINZONE POS
             </span>
           </div>
         } @else {
@@ -80,10 +80,10 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           <!-- 1. Store Name with Brand Accent -->
           <div class="text-center pb-2.5 border-b-2 border-gray-900">
             <div class="inline-block px-2 py-0.5 mb-1 rounded bg-[#F2BE45]/15 text-[#B45309] text-[10px] font-bold">
-              عطور وفخامة
+              إيصال مبيعات معتمد
             </div>
             <h2 class="text-base font-black text-gray-900 tracking-tight leading-snug">
-              {{ receipt()?.storeName || 'يونس للعطور ومستحضرات التجميل' }}
+              {{ receipt()?.storeName || 'FINZONE' }}
             </h2>
             <div class="w-16 h-0.5 bg-[#F2BE45] mx-auto mt-1"></div>
           </div>
@@ -191,7 +191,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       <div id="thermal-receipt-isolated-container" class="thermal-receipt-isolated-print" dir="rtl">
         <!-- 1. Store Name -->
         <div class="isolated-header">
-          <h1 class="store-brand-name">{{ receipt()?.storeName || 'يونس للعطور ومستحضرات التجميل' }}</h1>
+          <h1 class="store-brand-name">{{ receipt()?.storeName || 'FINZONE' }}</h1>
           <div class="receipt-badge-title">إيصال مبيعات معتمد</div>
         </div>
 

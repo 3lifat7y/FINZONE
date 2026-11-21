@@ -193,7 +193,7 @@ public class PosEndpointTests : IClassFixture<CustomWebApplicationFactory>
 
         var receipt = await receiptRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
         receipt.Should().NotBeNull();
-        receipt!.StoreName.Should().Be("يونس للعطور ومستحضرات التجميل");
+        receipt!.StoreName.Should().Be("متجر تجريبي");
         receipt.InvoiceNumber.Should().StartWith("INV-");
         receipt.DateTimeLocal.Should().NotBeNullOrWhiteSpace();
         receipt.Items.Should().HaveCount(1);

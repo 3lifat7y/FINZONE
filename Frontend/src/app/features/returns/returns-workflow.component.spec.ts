@@ -32,7 +32,7 @@ describe('ReturnsWorkflowComponent', () => {
       {
         salesInvoiceItemId: 1,
         productId: 10,
-        productName: 'عطر يونس مسك',
+        productName: 'منتج تجريبي 1',
         quantitySold: 2,
         previouslyReturnedQuantity: 0,
         eligibleQuantity: 2,

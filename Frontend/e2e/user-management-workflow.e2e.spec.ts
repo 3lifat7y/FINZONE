@@ -547,15 +547,15 @@ test.describe('User Management End-to-End Workflows & Routing Isolation', () => 
     await expect(page.locator('input[formControlName="fullName"]')).toHaveValue('المدير العام');
 
     // Update Super Admin full name
-    await page.fill('input[formControlName="fullName"]', 'د. يونس - المدير العام');
+    await page.fill('input[formControlName="fullName"]', 'د. أحمد - المدير العام');
     await page.click('button[type="submit"]');
 
     // Redirects to list and reflects new name in table
     await expect(page).toHaveURL(/.*settings\/users$/);
-    await expect(page.locator('tbody').locator('text=د. يونس - المدير العام')).toBeVisible();
+    await expect(page.locator('tbody').locator('text=د. أحمد - المدير العام')).toBeVisible();
 
     // Top header immediately updates operator display
-    await expect(page.locator('header')).toContainText('د. يونس - المدير العام');
+    await expect(page.locator('header')).toContainText('د. أحمد - المدير العام');
   });
 
   test('Invoice Creator Audit Trail: Displays "سجل الفاتورة بواسطة" in Sales Invoice Details', async ({ page }) => {

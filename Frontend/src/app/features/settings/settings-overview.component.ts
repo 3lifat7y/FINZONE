@@ -34,7 +34,7 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
           <span>إعدادات النظام والأمان</span>
         </h1>
         <p class="text-xs md:text-sm text-[#B9AFC2] mt-1">
-          إدارة إعدادات الأمان، الطابعات والطباعة الصامتة، وضبط مدة القفل التلقائي (يونس للعطور ومستحضرات التجميل)
+          إدارة إعدادات الأمان، الطابعات والطباعة الصامتة، وضبط مدة القفل التلقائي
         </p>
       </div>
 
@@ -317,7 +317,7 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
     <!-- Hidden test printable containers for Settings Overview test buttons -->
     <div id="test-receipt-isolated-container" class="thermal-receipt-isolated-print" dir="rtl" style="display: none;">
       <div class="isolated-header">
-        <div class="store-name">يونس للعطور ومستحضرات التجميل</div>
+        <div class="store-name">{{ getStoreName() }}</div>
         <div class="invoice-num">فاتورة تجريبية: INV-TEST-001</div>
         <div class="date-time">التاريخ: اختبار الطباعة الأصلية</div>
       </div>
@@ -337,6 +337,14 @@ export class SettingsOverviewComponent implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly authService = inject(AuthService);
   private readonly printManager = inject(PrintManagerService);
+
+  getStoreName(): string {
+    try {
+      return (typeof this.authService?.activeStore === 'function' ? this.authService.activeStore()?.storeName : null) || 'FINZONE';
+    } catch {
+      return 'FINZONE';
+    }
+  }
 
   readonly currentUser = this.settingsService.currentUser;
   readonly isAdmin = computed(() => this.authService.isAdmin());

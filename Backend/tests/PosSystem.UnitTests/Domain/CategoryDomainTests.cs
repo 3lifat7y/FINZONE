@@ -10,10 +10,10 @@ public class CategoryDomainTests
     [Fact]
     public void CreateCategory_WithValidData_ShouldInitializeCorrectly()
     {
-        var category = new Category("Oud & Oriental", "Oriental perfumes and concentrated oils");
+        var category = new Category("Standard Goods", "General retail goods and accessories");
 
-        category.Name.Should().Be("Oud & Oriental");
-        category.Description.Should().Be("Oriental perfumes and concentrated oils");
+        category.Name.Should().Be("Standard Goods");
+        category.Description.Should().Be("General retail goods and accessories");
         category.IsDeleted.Should().BeFalse();
     }
 

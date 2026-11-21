@@ -16,7 +16,7 @@ export interface PrintOptions {
 
 /**
  * Universal Print Lifecycle and CSS @page Manager
- * Younes Perfumes & Cosmetics POS
+ * FINZONE POS
  *
  * Solves:
  * 1. Chromium CSS @page specification compliance:

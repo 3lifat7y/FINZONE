@@ -18,7 +18,7 @@ describe('ProductSearchComponent', () => {
   const sampleProducts: ProductDto[] = [
     {
       id: 1,
-      name: 'عطر يونس الملكي فاخر',
+      name: 'عطر عود ملكي فاخر',
       categoryId: 1,
       categoryName: 'عطور شرقية',
       supplierId: 1,
@@ -31,7 +31,7 @@ describe('ProductSearchComponent', () => {
     },
     {
       id: 2,
-      name: 'عطر يونس عنبر خاص',
+      name: 'عطر عنبر ملكي خاص',
       categoryId: 1,
       categoryName: 'عطور شرقية',
       supplierId: 1,
@@ -46,7 +46,7 @@ describe('ProductSearchComponent', () => {
 
   const sampleBarcodeLookup: BarcodeLookupDto = {
     productId: 1,
-    productName: 'عطر يونس الملكي فاخر',
+    productName: 'عطر عود ملكي فاخر',
     categoryId: 1,
     categoryName: 'عطور شرقية',
     supplierId: 1,
@@ -156,7 +156,7 @@ describe('ProductSearchComponent', () => {
       expect(mockProductsService.lookupBarcode).toHaveBeenCalledWith('100000000001');
       expect(component.productSelect.emit).toHaveBeenCalledWith(jasmine.objectContaining({
         id: 1,
-        name: 'عطر يونس الملكي فاخر',
+        name: 'عطر عود ملكي فاخر',
         sellingPrice: 250,
         barcodeNumber: '100000000001'
       }));
@@ -266,7 +266,7 @@ describe('ProductSearchComponent', () => {
 
       expect(component.productSelect.emit).toHaveBeenCalledWith(jasmine.objectContaining({
         id: 1,
-        name: 'عطر يونس الملكي فاخر',
+        name: 'عطر عود ملكي فاخر',
         sellingPrice: 250
       }));
     }));

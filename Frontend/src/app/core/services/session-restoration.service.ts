@@ -25,7 +25,8 @@ export interface TemporaryCartPayload {
   providedIn: 'root'
 })
 export class SessionRestorationService {
-  private readonly snapshotStorageKey = 'younes_pos_session_snapshot';
+  private readonly snapshotStorageKey = 'finzone_pos_session_snapshot';
+  private readonly legacySnapshotStorageKey = 'younes_pos_session_snapshot';
   private readonly cartRecoveryStorageKey = 'pos_cart_temp_recovery';
 
   readonly activeDraftId = signal<number | null>(this.getInitialDraftId());
@@ -57,7 +58,10 @@ export class SessionRestorationService {
 
   getSnapshot(): SessionSnapshot | null {
     try {
-      const data = sessionStorage.getItem(this.snapshotStorageKey) || localStorage.getItem(this.snapshotStorageKey);
+      const data = sessionStorage.getItem(this.snapshotStorageKey)
+        || localStorage.getItem(this.snapshotStorageKey)
+        || sessionStorage.getItem(this.legacySnapshotStorageKey)
+        || localStorage.getItem(this.legacySnapshotStorageKey);
       if (!data) return null;
       const parsed: SessionSnapshot = JSON.parse(data);
       if (parsed.previousRoute && parsed.previousRoute.startsWith('/login')) {
@@ -75,6 +79,8 @@ export class SessionRestorationService {
     try {
       sessionStorage.removeItem(this.snapshotStorageKey);
       localStorage.removeItem(this.snapshotStorageKey);
+      sessionStorage.removeItem(this.legacySnapshotStorageKey);
+      localStorage.removeItem(this.legacySnapshotStorageKey);
     } catch {
       // Fallback
     }

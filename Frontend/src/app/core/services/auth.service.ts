@@ -32,7 +32,8 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly tokenStorage = inject(TokenStorageService);
 
-  private readonly userStorageKey = 'younes_pos_user_info';
+  private readonly userStorageKey = 'finzone_pos_user_info';
+  private readonly legacyUserStorageKey = 'younes_pos_user_info';
 
   /**
    * Reactive signal holding the currently active token
@@ -341,6 +342,8 @@ export class AuthService {
     try {
       sessionStorage.removeItem(this.userStorageKey);
       localStorage.removeItem(this.userStorageKey);
+      sessionStorage.removeItem(this.legacyUserStorageKey);
+      localStorage.removeItem(this.legacyUserStorageKey);
     } catch {
       // Fallback
     }
@@ -488,7 +491,10 @@ export class AuthService {
     refreshToken?: string;
   } | null {
     try {
-      const data = sessionStorage.getItem(this.userStorageKey) || localStorage.getItem(this.userStorageKey);
+      const data = sessionStorage.getItem(this.userStorageKey)
+        || localStorage.getItem(this.userStorageKey)
+        || sessionStorage.getItem(this.legacyUserStorageKey)
+        || localStorage.getItem(this.legacyUserStorageKey);
       return data ? JSON.parse(data) : null;
     } catch {
       return null;

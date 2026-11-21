@@ -178,8 +178,8 @@ test.describe('Sidebar Width Adjustment Verification', () => {
     console.log(`Mobile Drawer Width: ${drawerBox?.width}px`);
     expect(drawerBox?.width).toBe(256);
 
-    // Brand "يونس" is visible in mobile drawer
-    await expect(mobileDrawerContainer.locator('h1')).toContainText('يونس');
+    // Brand "FINZONE" is visible in mobile drawer
+    await expect(mobileDrawerContainer.locator('h1')).toContainText('FINZONE');
 
     // Close button works
     const closeBtn = mobileDrawerContainer.locator('button[aria-label="إغلاق القائمة"]');

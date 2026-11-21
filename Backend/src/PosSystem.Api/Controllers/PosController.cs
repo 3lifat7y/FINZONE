@@ -14,7 +14,7 @@ using PosSystem.Application.Features.Pos.Queries.GetTodayInvoices;
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// Home Cashier Workspace & Sales Operations for Younes Perfumes & Cosmetics.
+/// Home Cashier Workspace & Sales Operations for FINZONE POS.
 /// Manages draft persistence (Decision 04), checkout completion, multi-tender payments,
 /// and simple receipts (Decision 07).
 /// </summary>

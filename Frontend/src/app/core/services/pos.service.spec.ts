@@ -133,7 +133,7 @@ describe('PosService', () => {
 
   it('should fetch strictly 9-field simple thermal receipt (DEC-07)', () => {
     const mockReceipt: SimpleSalesReceiptDto = {
-      storeName: 'يونس للعطور ومستحضرات التجميل',
+      storeName: 'متجر تجريبي',
       invoiceNumber: 'INV-20261106-001',
       dateTimeLocal: '06/11/2026 00:10',
       items: [
@@ -146,7 +146,7 @@ describe('PosService', () => {
 
     service.getSimpleReceipt(104).subscribe((res) => {
       expect(res).toEqual(mockReceipt);
-      expect(res.storeName).toBe('يونس للعطور ومستحضرات التجميل');
+      expect(res.storeName).toBe('متجر تجريبي');
     });
 
     const req = httpMock.expectOne(`${endpoint}/invoices/104/receipt`);

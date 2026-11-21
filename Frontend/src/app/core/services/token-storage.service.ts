@@ -12,7 +12,8 @@ import { Injectable, signal } from '@angular/core';
   providedIn: 'root'
 })
 export class TokenStorageService {
-  private readonly storageKey = 'younes_pos_jwt_token';
+  private readonly storageKey = 'finzone_pos_jwt_token';
+  private readonly legacyStorageKey = 'younes_pos_jwt_token';
 
   /**
    * Reactive signal holding the currently active JWT token in memory
@@ -46,6 +47,8 @@ export class TokenStorageService {
     try {
       sessionStorage.removeItem(this.storageKey);
       localStorage.removeItem(this.storageKey);
+      sessionStorage.removeItem(this.legacyStorageKey);
+      localStorage.removeItem(this.legacyStorageKey);
       sessionStorage.removeItem('pos_token');
       localStorage.removeItem('pos_token');
     } catch {
@@ -66,6 +69,8 @@ export class TokenStorageService {
     try {
       return sessionStorage.getItem(this.storageKey)
         || localStorage.getItem(this.storageKey)
+        || sessionStorage.getItem(this.legacyStorageKey)
+        || localStorage.getItem(this.legacyStorageKey)
         || sessionStorage.getItem('pos_token')
         || localStorage.getItem('pos_token');
     } catch {

@@ -22,5 +22,5 @@ import { InputDialogComponent } from './shared/components/input-dialog/input-dia
   styleUrl: './app.component.scss'
 })
 export class AppComponent {
-  readonly title = 'Younes Perfumes & Cosmetics POS';
+  readonly title = 'FINZONE POS';
 }

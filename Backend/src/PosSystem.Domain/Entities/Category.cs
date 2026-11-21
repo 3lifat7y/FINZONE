@@ -4,7 +4,7 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// Master classification hierarchy for organizing perfumes and cosmetics in Younes Perfumes & Cosmetics.
+/// Master classification hierarchy for organizing products and merchandise in FINZONE POS.
 /// </summary>
 public class Category : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {

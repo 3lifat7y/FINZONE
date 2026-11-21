@@ -1,7 +1,7 @@
 namespace PosSystem.Domain.Constants;
 
 /// <summary>
-/// Authoritative role definitions for Younes Perfumes & Cosmetics POS.
+/// Authoritative role definitions for FINZONE POS.
 /// </summary>
 public static class Roles
 {

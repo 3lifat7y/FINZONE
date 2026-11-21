@@ -13,7 +13,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
 
 /**
  * Suppliers List Component
- * Management of vendors and suppliers for Younes Perfumes & Cosmetics POS.
+ * Management of vendors and suppliers for FINZONE POS.
  * Reference: Implementation-Plans/Frontend/17-API-INTEGRATION/FRONTEND-BACKEND-API-MAPPING.md
  */
 @Component({

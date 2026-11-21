@@ -135,7 +135,7 @@ describe('ManualBarcodeModalComponent', () => {
     beforeEach(() => {
       fixture.componentRef.setInput('isOpen', true);
       fixture.componentRef.setInput('productId', 10);
-      fixture.componentRef.setInput('productName', 'عطر يونس مسك الهيل');
+      fixture.componentRef.setInput('productName', 'عطر مسك الهيل فاخر');
       fixture.detectChanges();
     });
 

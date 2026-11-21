@@ -22,6 +22,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { PwaService } from '../../core/services/pwa.service';
+import { AuthService } from '../../core/services/auth.service';
 import {
   CartLineItem,
   PaymentInput,
@@ -36,7 +37,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
 /**
  * Cashier POS Register Screen Component
- * High-speed, single-screen sales register for Younes Perfumes & Cosmetics.
+ * High-speed, single-screen sales register for FINZONE POS.
  * Implements instant Code 128 barcode scanning, line aggregation (DEC-05), zero sales tax (REQ-POS-04),
  * multi-tender split payments (Cash & Wallet), server draft persistence (DEC-04), and 9-field thermal receipt (DEC-07).
  * Reference: Implementation-Plans/Frontend/08-SALES/SCREENS/POS-CASHIER-REGISTER-SCREEN.md
@@ -899,6 +900,7 @@ export interface LookupProductDisplay {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class PosCashierRegisterComponent implements OnInit, OnDestroy {
+  private readonly auth = inject(AuthService);
   private readonly posService = inject(PosService);
   private readonly productsService = inject(ProductsService);
   private readonly inventoryService = inject(InventoryService);
@@ -1662,7 +1664,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     if (this.cart().length === 0) return;
 
     const receipt: SimpleSalesReceiptDto = {
-      storeName: 'يونس للعطور ومستحضرات التجميل',
+      storeName: this.auth.activeStore()?.storeName || 'FINZONE',
       invoiceNumber: this.currentDraftInvoiceNumber() || (this.currentDraftId() ? `DFT-${this.currentDraftId()}` : 'فاتورة مبيعات جديدة'),
       dateTimeLocal: this.getCairoNowFormatted(),
       items: this.cart().map((item) => ({

@@ -14,7 +14,7 @@ import { ModalComponent } from '../modal/modal.component';
   template: `
     <app-modal
       [isOpen]="isOpen()"
-      title="تثبيت تطبيق يونس على الشاشة الرئيسية (iOS)"
+      title="تثبيت تطبيق FINZONE على الشاشة الرئيسية (iOS)"
       size="md"
       [hasFooter]="true"
       (closed)="closed.emit()"
@@ -24,12 +24,12 @@ import { ModalComponent } from '../modal/modal.component';
         <div class="flex items-center gap-3 p-3 rounded-xl bg-[#1C1426] border border-[#453157]">
           <img
             src="icons/icon-96x96.png"
-            alt="أيقونة يونس"
+            alt="شعار FINZONE"
             class="w-12 h-12 rounded-xl border border-[#F2BE45]/60 shadow-md flex-shrink-0"
           />
           <div>
-            <h3 class="font-bold text-sm text-[#F4EFF8]">يونس للعطور ومستحضرات التجميل</h3>
-            <p class="text-[11px] text-[#D99B32] font-mono">YOUNES POS PWA</p>
+            <h3 class="font-bold text-sm text-[#F4EFF8]">FINZONE POS</h3>
+            <p class="text-[11px] text-[#D99B32] font-mono">FINZONE POS PWA</p>
           </div>
         </div>
 

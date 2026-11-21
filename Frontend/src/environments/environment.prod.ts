@@ -1,7 +1,7 @@
 /**
- * Production environment configuration for Younes Perfumes & Cosmetics POS System
+ * Production environment configuration for FINZONE POS System
  * Hosted separately on RunASP.NET:
- * - Frontend: https://younespos.runasp.net/
+ * - Frontend: https://finzone.runasp.net/
  * - Backend API: https://nabilbackend.runasp.net/
  */
 export const environment = {

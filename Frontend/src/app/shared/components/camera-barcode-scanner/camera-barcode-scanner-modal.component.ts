@@ -19,7 +19,7 @@ import {
 
 /**
  * Mobile Camera Barcode Scanner Modal Component
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  *
  * Dedicated, mobile-optimized barcode scanning interface:
  * 1. Requests environment rear camera with browser permission prompt.

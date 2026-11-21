@@ -173,7 +173,7 @@ The Header Bar provides continuous operational situational awareness without dom
 ```
 +---------------------------------------------------------------------------------------------------+
 | [Mobile Hamburger]                                                                                |
-| STORE IDENTITY: "يونس للعطور ومستحضرات التجميل"                [Search Ctrl+K]  [Theme]  [Profile]|
+| STORE IDENTITY: "FINZONE"                                      [Search Ctrl+K]  [Theme]  [Profile]|
 |                         [LIVE CAIRO CLOCK: الجمعة 21 نوفمبر | 14:30:15]                           |
 +---------------------------------------------------------------------------------------------------+
 ```

@@ -41,7 +41,7 @@ import { StoreSwitcherComponent } from './store-switcher.component';
         <!-- Store Brand Identity (Arabic Only) -->
         <div class="min-w-0 truncate">
           <h2 class="text-xs sm:text-sm md:text-base font-bold text-[#F4EFF8] tracking-wide truncate max-w-[130px] min-[360px]:max-w-[170px] sm:max-w-none font-sans">
-            يونس للعطور ومستحضرات التجميل
+            {{ authService.activeStore()?.storeName || 'FINZONE' }}
           </h2>
         </div>
 
@@ -318,7 +318,7 @@ export class HeaderComponent implements OnInit {
     this.closeDropdown();
 
     if (this.pwa.isStandalone()) {
-      this.toast.showInfo('تطبيق يونس للعطور ومستحضرات التجميل مثبت بالفعل ويعمل في الوضع المستقل.');
+      this.toast.showInfo('تطبيق FINZONE POS مثبت بالفعل ويعمل في الوضع المستقل.');
       return;
     }
 

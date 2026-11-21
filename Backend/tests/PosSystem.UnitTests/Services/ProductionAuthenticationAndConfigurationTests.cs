@@ -31,8 +31,8 @@ public class ProductionAuthenticationAndConfigurationTests
         {
             { "ADMIN_PHONE_NUMBER", "01004799796" },
             { "ADMIN_PASSWORD", "SuperSecretAdminPass2026!" },
-            { "ConnectionStrings:DefaultConnection", "Server=tcp:sqlserver.runasp.net;Database=YounesPosProd;User Id=sa;Password=secret;" },
-            { "Jwt:SecretKey", "ThisIsAStrongProductionSecretKeyForYounesPos2026!#" }
+            { "ConnectionStrings:DefaultConnection", "Server=tcp:sqlserver.runasp.net;Database=FinzoneProd;User Id=sa;Password=secret;" },
+            { "Jwt:SecretKey", "ThisIsAStrongProductionSecretKeyForFinzonePos2026!#" }
         };
 
         var configuration = new ConfigurationBuilder()
@@ -46,10 +46,10 @@ public class ProductionAuthenticationAndConfigurationTests
         configuration["ADMIN_PASSWORD"].Should().Be("SuperSecretAdminPass2026!");
 
         // 3. ConnectionStrings__DefaultConnection -> ConnectionStrings:DefaultConnection
-        configuration.GetConnectionString("DefaultConnection").Should().Be("Server=tcp:sqlserver.runasp.net;Database=YounesPosProd;User Id=sa;Password=secret;");
+        configuration.GetConnectionString("DefaultConnection").Should().Be("Server=tcp:sqlserver.runasp.net;Database=FinzoneProd;User Id=sa;Password=secret;");
 
         // 4. Jwt__SecretKey -> Jwt:SecretKey
-        configuration["Jwt:SecretKey"].Should().Be("ThisIsAStrongProductionSecretKeyForYounesPos2026!#");
+        configuration["Jwt:SecretKey"].Should().Be("ThisIsAStrongProductionSecretKeyForFinzonePos2026!#");
 
         // Verify AdminConfiguration wrapper reads the exact variables
         var adminConfig = new AdminConfiguration(configuration);
@@ -259,7 +259,7 @@ public class ProductionAuthenticationAndConfigurationTests
     [Fact]
     public void JwtTokenService_ShouldGenerateValidTokenWithAdminClaimsAndSignature()
     {
-        const string secretKey = "ThisIsAStrongProductionSecretKeyForYounesPos2026!#";
+        const string secretKey = "ThisIsAStrongProductionSecretKeyForFinzonePos2026!#";
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {

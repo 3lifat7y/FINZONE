@@ -17,7 +17,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
 /**
  * Operational Dashboard Overview Component
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Features:
  * - Real-time daily gross sales & tender splits bounded by Cairo day (DEC-12).
  * - Live feed of completed sales executed today with instant receipt reprinting (DEC-07).
@@ -56,7 +56,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </span>
           </div>
           <p class="text-xs md:text-sm text-[#B9AFC2]">
-            ملخص مبيعات ونشاط متجر يونس للعطور ومستحضرات التجميل لهذا اليوم
+            ملخص مبيعات ونشاط المتجر لهذا اليوم
           </p>
         </div>
 

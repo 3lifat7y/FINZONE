@@ -1,7 +1,7 @@
 {
-  "name": "يونس للعطور ومستحضرات التجميل",
-  "short_name": "يونس",
-  "description": "نظام نقاط البيع وإدارة المبيعات والمخزون - يونس للعطور ومستحضرات التجميل",
+  "name": "FINZONE POS",
+  "short_name": "FINZONE",
+  "description": "نظام نقاط البيع وإدارة المبيعات والمخزون - FINZONE POS",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

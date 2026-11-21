@@ -13,15 +13,15 @@ public record GetReturnReceiptQuery(int ReturnId) : IRequest<ReturnReceiptDto>;
 
 public class GetReturnReceiptQueryHandler : IRequestHandler<GetReturnReceiptQuery, ReturnReceiptDto>
 {
-    private const string StoreName = "يونس للعطور ومستحضرات التجميل";
-    private const string StoreSubtitle = "للعطور ومستحضرات التجميل";
     private const string ReceiptTitle = "إيصال مرتجع مبيعات";
 
     private readonly IApplicationDbContext _context;
+    private readonly ITenantContext? _tenantContext;
 
-    public GetReturnReceiptQueryHandler(IApplicationDbContext context)
+    public GetReturnReceiptQueryHandler(IApplicationDbContext context, ITenantContext? tenantContext = null)
     {
         _context = context;
+        _tenantContext = tenantContext;
     }
 
     public async Task<ReturnReceiptDto> Handle(GetReturnReceiptQuery request, CancellationToken cancellationToken)
@@ -38,6 +38,21 @@ public class GetReturnReceiptQueryHandler : IRequestHandler<GetReturnReceiptQuer
             throw new EntityNotFoundException(nameof(Return), request.ReturnId);
         }
 
+        var targetTenantId = returnEntity.TenantId != Guid.Empty ? returnEntity.TenantId : (_tenantContext?.TenantId ?? Guid.Empty);
+        string storeName = "FINZONE";
+        string storeSubtitle = "نظام نقاط البيع وإدارة الأعمال";
+        if (targetTenantId != Guid.Empty)
+        {
+            var tenant = await _context.Tenants
+                .AsNoTracking()
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(t => t.Id == targetTenantId, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(tenant?.Name))
+            {
+                storeName = tenant.Name;
+            }
+        }
+
         var cairoZone = GetSimpleReceiptQueryHandler.GetCairoTimeZone();
         var cairoDateTime = TimeZoneInfo.ConvertTimeFromUtc(returnEntity.ReturnDateUtc, cairoZone);
         var dateTimeLocal = cairoDateTime.ToString("yyyy-MM-dd hh:mm tt", CultureInfo.InvariantCulture);
@@ -52,8 +67,8 @@ public class GetReturnReceiptQueryHandler : IRequestHandler<GetReturnReceiptQuer
         var remainingBalance = returnEntity.SalesInvoice?.RemainingAmount ?? 0m;
 
         return new ReturnReceiptDto(
-            StoreName,
-            StoreSubtitle,
+            storeName,
+            storeSubtitle,
             ReceiptTitle,
             returnEntity.ReturnNumber,
             returnEntity.SalesInvoice?.InvoiceNumber ?? string.Empty,

@@ -130,7 +130,7 @@ test.describe('Production Optimized Bundle Verification', () => {
     await page.goto(`http://localhost:${PORT}/login`, { waitUntil: 'networkidle' });
 
     // Verify Title and Login inputs
-    await expect(page).toHaveTitle(/يونس للعطور ومستحضرات التجميل/);
+    await expect(page).toHaveTitle(/FINZONE POS/);
     const phoneInput = page.locator('#phoneInput');
     const passwordInput = page.locator('#passwordInput');
     await expect(phoneInput).toBeVisible();

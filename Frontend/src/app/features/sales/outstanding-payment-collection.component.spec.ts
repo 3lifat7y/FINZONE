@@ -51,7 +51,7 @@ describe('OutstandingPaymentCollectionComponent', () => {
   };
 
   const sampleReceipt: SimpleSalesReceiptDto = {
-    storeName: 'يونس للعطور ومستحضرات التجميل',
+    storeName: 'متجر تجريبي',
     invoiceNumber: 'INV-20261102-0020',
     dateTimeLocal: '02/11/2026 04:30 م',
     items: [],

@@ -6,12 +6,12 @@ describe('ThermalPrinterService (Peripherals: 80mm Receipt & 38x25mm Label)', ()
   let service: ThermalPrinterService;
 
   const mockReceipt: SimpleSalesReceiptDto = {
-    storeName: 'يونس للعطور ومستحضرات التجميل',
+    storeName: 'متجر تجريبي',
     invoiceNumber: 'INV-20261106-0001',
     dateTimeLocal: '2026-11-06 14:30:00',
     items: [
       {
-        productName: 'عطر يونس مسك',
+        productName: 'منتج تجريبي 1',
         quantity: 2,
         unitSellingPrice: 450.0
       }
@@ -36,13 +36,13 @@ describe('ThermalPrinterService (Peripherals: 80mm Receipt & 38x25mm Label)', ()
     const html = service.generateReceiptHtml(mockReceipt);
 
     // 1. Store Name
-    expect(html).toContain('يونس للعطور ومستحضرات التجميل');
+    expect(html).toContain('متجر تجريبي');
     // 2. Invoice Number
     expect(html).toContain('INV-20261106-0001');
     // 3. Cairo Date/Time
     expect(html).toContain('2026-11-06 14:30:00');
     // 4. Items Table
-    expect(html).toContain('عطر يونس مسك');
+    expect(html).toContain('منتج تجريبي 1');
     expect(html).toContain('450.00');
     expect(html).toContain('900.00');
     // 5. Total Amount
@@ -63,7 +63,7 @@ describe('ThermalPrinterService (Peripherals: 80mm Receipt & 38x25mm Label)', ()
 
   it('should generate 38x25mm adhesive label HTML strictly conforming to Decision 01 (Selling Price) and Redesigned Readability', () => {
     const labelPayload = {
-      productName: 'عطر يونس روز',
+      productName: 'عطر روز فاخر',
       barcodeNumber: '622000000001',
       sellingPrice: 850.0
     };

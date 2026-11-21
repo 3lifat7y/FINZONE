@@ -1,6 +1,6 @@
 /**
  * Purchase and Goods Receiving Data Transfer Models
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Reference: Implementation-Plans/Frontend/15-PURCHASES/PURCHASES-MASTER-PLAN.md
  * Invariants: DEC-05 (Globally unique invoice number), DEC-06 (Draft delete vs. Received cancel),
  * DEC-09 (Admin permissions), DEC-11 (Inventory initialization via confirmed receiving),

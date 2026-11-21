@@ -1,6 +1,6 @@
 /**
  * Returns & Customer Refunds Models
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  */
 
 export interface ReturnableInvoiceLookupDto {

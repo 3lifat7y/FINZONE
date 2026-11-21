@@ -4,7 +4,7 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// Active 1-to-1 barcode associated with a catalog product in Younes Perfumes & Cosmetics.
+/// Active 1-to-1 barcode associated with a catalog product in FINZONE POS.
 /// Supports internally generated Code 128 sequences and external manufacturer symbologies (EAN-13, UPC-A, EAN-8).
 /// </summary>
 public class Barcode : BaseEntity<int>, IAggregateRoot, ITenantEntity

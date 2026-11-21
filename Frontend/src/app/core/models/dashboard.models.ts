@@ -1,6 +1,6 @@
 /**
  * Operational Dashboard Models
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Reference: Implementation-Plans/Frontend/07-DASHBOARD/DASHBOARD-MASTER-PLAN.md
  * Invariants: DEC-04 (Draft persistence exclusion from metrics),
  * DEC-07 (Strict 9-field thermal receipt preview), DEC-12 (Cairo local calendar day boundaries).

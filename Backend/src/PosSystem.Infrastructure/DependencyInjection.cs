@@ -103,7 +103,7 @@ public static class DependencyInjection
                 if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("%LocalAppData%", StringComparison.OrdinalIgnoreCase))
                 {
                     var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                    var appDataDir = Path.Combine(localAppData, "YounesPos");
+                    var appDataDir = Path.Combine(localAppData, "Finzone");
                     var dataDir = Path.Combine(appDataDir, "data");
                     Directory.CreateDirectory(dataDir);
                     var dbPath = Path.Combine(dataDir, "pos.db");
@@ -142,7 +142,7 @@ public static class DependencyInjection
         }
         else
         {
-            secretKey ??= "YounesPerfumesAndCosmeticsPOSDefaultDevSecretKey20261105!";
+            secretKey ??= "FinzonePOSDefaultDevSecretKey20261105!";
         }
 
         var issuer = configuration["Jwt:Issuer"] ?? "PosSystem.Api";

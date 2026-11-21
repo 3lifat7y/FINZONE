@@ -143,7 +143,7 @@ test.describe('POS State Preservation When Cancelling Receipt Printing', () => {
     // 3. Receipt modal opens with the 9 thermal receipt fields
     const receiptContainer = page.locator('#printable-thermal-receipt');
     await expect(receiptContainer).toBeVisible();
-    await expect(receiptContainer).toContainText('يونس للعطور ومستحضرات التجميل');
+    await expect(receiptContainer).toContainText('متجر تجريبي');
     await expect(receiptContainer).toContainText('عطر رويال عود 100مل');
     await expect(receiptContainer).toContainText('عطر مسك روز 50مل');
     await expect(receiptContainer).toContainText('دخون العود الملكي');
@@ -287,7 +287,7 @@ test.describe('POS State Preservation When Cancelling Receipt Printing', () => {
     };
 
     const mockReceipt = {
-      storeName: 'يونس للعطور ومستحضرات التجميل',
+      storeName: 'متجر تجريبي',
       invoiceNumber: 'INV-20261107-0777',
       dateTimeLocal: '2026-11-07 03:00:00',
       items: [

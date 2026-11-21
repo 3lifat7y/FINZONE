@@ -4,7 +4,7 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// Central vendor registry representing parties from whom goods are purchased for Younes Perfumes & Cosmetics.
+/// Central vendor registry representing parties from whom goods are purchased for FINZONE POS.
 /// </summary>
 public class Supplier : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {

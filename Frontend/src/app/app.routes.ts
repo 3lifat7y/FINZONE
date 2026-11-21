@@ -4,7 +4,7 @@ import { sectionGuard } from './core/guards/section.guard';
 import { AppShellComponent } from './layout/shell/app-shell.component';
 
 /**
- * Application Route Tree for Younes Perfumes & Cosmetics POS
+ * Application Route Tree for FINZONE POS
  * Optimized with Angular 19 feature-level intelligent code splitting
  * to deliver ultra-light initial JS bundle size and fast route navigation without micro-chunk fragmentation.
  */

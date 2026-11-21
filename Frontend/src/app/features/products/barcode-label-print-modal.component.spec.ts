@@ -152,7 +152,7 @@ describe('BarcodeLabelPrintModalComponent (Native Thermal Label Printing)', () =
     expect(component.copies()).toBe(1);
   });
 
-  it('should invoke PrintManagerService.printBarcodeLabels on printLabels()', () => {
+  it('should invoke PrintManagerService.printBarcodeLabels on printLabels()', (done) => {
     component.labelData.set(mockLabel);
     component.copies.set(20);
     component.selectedRollSize = '38x25-double';
@@ -160,17 +160,23 @@ describe('BarcodeLabelPrintModalComponent (Native Thermal Label Printing)', () =
     component.printLabels();
 
     expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('تم تجهيز أمر طباعة 20 ملصق حراري');
-    expect(printManagerSpy.printBarcodeLabels).toHaveBeenCalledWith('38x25-double', jasmine.any(Function));
+    setTimeout(() => {
+      expect(printManagerSpy.printBarcodeLabels).toHaveBeenCalledWith('38x25-double', jasmine.any(Function));
+      done();
+    }, 50);
   });
 
-  it('should invoke PrintManagerService.printBarcodeLabels on manualBrowserPrint()', () => {
+  it('should invoke PrintManagerService.printBarcodeLabels on manualBrowserPrint()', (done) => {
     component.labelData.set(mockLabel);
     component.copies.set(15);
     component.selectedRollSize = '50x30';
 
     component.manualBrowserPrint();
 
-    expect(printManagerSpy.printBarcodeLabels).toHaveBeenCalledWith('50x30', jasmine.any(Function));
+    setTimeout(() => {
+      expect(printManagerSpy.printBarcodeLabels).toHaveBeenCalledWith('50x30', jasmine.any(Function));
+      done();
+    }, 50);
   });
 
   it('should emit closed event on onClose', () => {

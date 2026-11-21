@@ -84,7 +84,7 @@ test.describe('Hardware Peripherals & Print Verification (DEC-01, DEC-07)', () =
             {
               id: 1,
               productId: 10,
-              productName: 'عطر يونس مسك',
+              productName: 'عطر مسك فاخر',
               quantitySold: 2,
               unitSellingPrice: 450.0,
               lineTotal: 900.0
@@ -99,12 +99,12 @@ test.describe('Hardware Peripherals & Print Verification (DEC-01, DEC-07)', () =
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          storeName: 'يونس للعطور ومستحضرات التجميل',
+          storeName: 'متجر تجريبي',
           invoiceNumber: 'INV-20261106-0001',
           dateTimeLocal: '2026-11-06 12:00:00',
           items: [
             {
-              productName: 'عطر يونس مسك',
+              productName: 'عطر مسك فاخر',
               quantity: 2,
               unitSellingPrice: 450.0
             }
@@ -123,9 +123,9 @@ test.describe('Hardware Peripherals & Print Verification (DEC-01, DEC-07)', () =
     await printBtn.click();
 
     // Verify 9 approved receipt fields exist in the modal dialog
-    await expect(page.locator('text=يونس للعطور ومستحضرات التجميل').first()).toBeVisible();
+    await expect(page.locator('text=متجر تجريبي').first()).toBeVisible();
     await expect(page.locator('text=INV-20261106-0001').first()).toBeVisible();
-    await expect(page.locator('text=عطر يونس مسك').first()).toBeVisible();
+    await expect(page.locator('text=عطر مسك فاخر').first()).toBeVisible();
     await expect(page.locator('text=900.00').first()).toBeVisible();
 
     // Verify prohibited fields are absent from receipt container

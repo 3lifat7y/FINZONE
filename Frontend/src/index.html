@@ -2,10 +2,10 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <title>يونس للعطور ومستحضرات التجميل</title>
+  <title>FINZONE POS</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
-  <meta name="description" content="نظام نقاط البيع وإدارة المبيعات والمخزون - يونس للعطور ومستحضرات التجميل">
+  <meta name="description" content="نظام نقاط البيع وإدارة المبيعات والمخزون - FINZONE POS">
   
   <!-- PWA Web App Manifest -->
   <link rel="manifest" href="manifest.webmanifest">
@@ -17,7 +17,7 @@
   <script>
     (function() {
       try {
-        var theme = localStorage.getItem('younes_pos_theme');
+        var theme = localStorage.getItem('finzone_pos_theme') || localStorage.getItem('younes_pos_theme');
         if (!theme) {
           theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         }
@@ -40,7 +40,7 @@
   <!-- Apple iOS PWA Standalone Support -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="يونس">
+  <meta name="apple-mobile-web-app-title" content="FINZONE">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180x180.png?v=2">
   
   <!-- Windows / IE Tile Support -->

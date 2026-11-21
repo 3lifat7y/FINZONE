@@ -1,6 +1,6 @@
 /**
  * Customer Registry & Independent Balance Management Models
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Reference: Implementation-Plans/Frontend/12-CUSTOMERS/CUSTOMERS-MASTER-PLAN.md
  * Invariants: DEC-08 (Decoupled customer balance), DEC-12 (Cairo local timezone).
  */

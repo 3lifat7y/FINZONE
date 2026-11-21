@@ -64,7 +64,7 @@ test.describe('Dynamic Sales Thermal Receipt Printing (Xprinter XP-80 / 72mm)', 
       const items = [];
       for (let i = 1; i <= sc.count; i++) {
         items.push({
-          productName: `عطر يونس الفاخر رقم ${i} - 100مل`,
+          productName: `عطر فاخر رقم ${i} - 100مل`,
           quantity: 1,
           unitSellingPrice: 150.0 + i * 5
         });
@@ -86,7 +86,7 @@ test.describe('Dynamic Sales Thermal Receipt Printing (Xprinter XP-80 / 72mm)', 
       };
 
       const mockReceipt = {
-        storeName: 'يونس للعطور ومستحضرات التجميل',
+        storeName: 'متجر تجريبي',
         invoiceNumber: `INV-20261111-${String(sc.count).padStart(4, '0')}`,
         dateTimeLocal: '2026-11-11 22:00:00',
         items,
@@ -101,8 +101,8 @@ test.describe('Dynamic Sales Thermal Receipt Printing (Xprinter XP-80 / 72mm)', 
           contentType: 'application/json',
           body: JSON.stringify({
             productId: 100 + sc.count,
-            productName: `عطر يونس الفاخر رقم 1 - 100مل`,
-            name: `عطر يونس الفاخر رقم 1 - 100مل`,
+            productName: `عطر فاخر رقم 1 - 100مل`,
+            name: `عطر فاخر رقم 1 - 100مل`,
             categoryId: 1,
             categoryName: 'عطور شرقية',
             supplierId: 1,
@@ -128,7 +128,7 @@ test.describe('Dynamic Sales Thermal Receipt Printing (Xprinter XP-80 / 72mm)', 
               items: [
                 {
                   productId: 100 + sc.count,
-                  productName: `عطر يونس الفاخر رقم 1 - 100مل`,
+                  productName: `عطر فاخر رقم 1 - 100مل`,
                   quantitySold: 1,
                   sellingPricePerUnit: 155.0,
                   lineTotal: 155.0
@@ -177,7 +177,7 @@ test.describe('Dynamic Sales Thermal Receipt Printing (Xprinter XP-80 / 72mm)', 
       await barcodeInput.press('Enter');
 
       // Wait for item to appear in draft
-      await expect(page.locator('table tr:has-text("عطر يونس الفاخر")')).toBeVisible();
+      await expect(page.locator('table tr:has-text("عطر فاخر")')).toBeVisible();
 
       // Complete sale
       const completeBtn = page.locator('button:has-text("إتمام البيع وطباعة الإيصال")').first();
@@ -187,7 +187,7 @@ test.describe('Dynamic Sales Thermal Receipt Printing (Xprinter XP-80 / 72mm)', 
       // Receipt preview must appear
       const screenPreview = page.locator('#printable-thermal-receipt');
       await expect(screenPreview).toBeVisible({ timeout: 6000 });
-      await expect(screenPreview).toContainText('يونس للعطور ومستحضرات التجميل');
+      await expect(screenPreview).toContainText('متجر تجريبي');
       await expect(screenPreview).toContainText(mockReceipt.invoiceNumber);
 
       // Emulate print media first
@@ -201,7 +201,7 @@ test.describe('Dynamic Sales Thermal Receipt Printing (Xprinter XP-80 / 72mm)', 
       // Verify isolated container is visible in print mode
       const isolatedContainer = page.locator('#thermal-receipt-isolated-container');
       await expect(isolatedContainer).toBeVisible();
-      await expect(isolatedContainer).toContainText('يونس للعطور ومستحضرات التجميل');
+      await expect(isolatedContainer).toContainText('متجر تجريبي');
       await expect(isolatedContainer).toContainText('شكراً لزيارتكم');
 
       // Generate Chromium PDF with preferCSSPageSize: true

@@ -126,7 +126,7 @@ describe('PosCashierRegisterComponent', () => {
   };
 
   const sampleReceipt: SimpleSalesReceiptDto = {
-    storeName: 'يونس للعطور ومستحضرات التجميل',
+    storeName: 'متجر تجريبي',
     invoiceNumber: 'INV-20260306-0001',
     dateTimeLocal: '06/03/2026, 02:00:00 PM',
     items: [
@@ -242,7 +242,7 @@ describe('PosCashierRegisterComponent', () => {
         { provide: InventoryService, useValue: mockInventoryService },
         { provide: ToastService, useValue: mockToastService },
         { provide: SessionRestorationService, useValue: mockSessionRestoration },
-        { provide: AuthService, useValue: { hasSection: () => true, isAdmin: () => true } }
+        { provide: AuthService, useValue: { hasSection: () => true, isAdmin: () => true, activeStore: signal({ storeName: 'FINZONE' }) } }
       ]
     }).compileComponents();
 
@@ -512,7 +512,7 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.grandTotal()).toBe(300 + 500 + 250);
 
       const threeItemsReceipt: SimpleSalesReceiptDto = {
-        storeName: 'يونس للعطور ومستحضرات التجميل',
+        storeName: 'متجر تجريبي',
         invoiceNumber: 'INV-20261110-0031',
         dateTimeLocal: '10/11/2026, 06:00:00 AM',
         items: [
@@ -554,7 +554,7 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.grandTotal()).toBe(900);
 
       const aggregatedReceipt: SimpleSalesReceiptDto = {
-        storeName: 'يونس للعطور ومستحضرات التجميل',
+        storeName: 'متجر تجريبي',
         invoiceNumber: 'INV-20261110-0032',
         dateTimeLocal: '10/11/2026, 06:00:00 AM',
         items: [
@@ -591,7 +591,7 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.grandTotal()).toBe(1100);
 
       const multiQtyReceipt: SimpleSalesReceiptDto = {
-        storeName: 'يونس للعطور ومستحضرات التجميل',
+        storeName: 'متجر تجريبي',
         invoiceNumber: 'INV-20261110-0033',
         dateTimeLocal: '10/11/2026, 06:00:00 AM',
         items: [
@@ -635,7 +635,7 @@ describe('PosCashierRegisterComponent', () => {
 
       // 3. Complete checkout for the new sale
       const nextReceipt: SimpleSalesReceiptDto = {
-        storeName: 'يونس للعطور ومستحضرات التجميل',
+        storeName: 'متجر تجريبي',
         invoiceNumber: 'INV-20261110-0034',
         dateTimeLocal: '10/11/2026, 06:05:00 AM',
         items: [
@@ -1124,7 +1124,7 @@ describe('PosCashierRegisterComponent', () => {
         categoryId: 1,
         categoryName: 'Perfume',
         supplierId: 1,
-        supplierName: 'Younes Perfumes',
+        supplierName: 'Global Supplier',
         sellingPrice: 450.00,
         defaultPurchasePrice: 200.00,
         barcodeNumber: '001234567890',
@@ -1150,7 +1150,7 @@ describe('PosCashierRegisterComponent', () => {
         categoryId: 1,
         categoryName: 'Perfume',
         supplierId: 1,
-        supplierName: 'Younes Perfumes',
+        supplierName: 'Global Supplier',
         sellingPrice: 450.00,
         defaultPurchasePrice: 200.00,
         barcodeNumber: '001234567890',

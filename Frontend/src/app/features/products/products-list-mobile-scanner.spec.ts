@@ -20,7 +20,7 @@ describe('ProductsListComponent Mobile Camera Scanner Responsiveness & Workflows
   const mockProducts: ProductDto[] = [
     {
       id: 10,
-      name: 'عطر يونس مسك الهيل',
+      name: 'عطر مسك الهيل فاخر',
       categoryId: 1,
       categoryName: 'عطور شرقية',
       supplierId: 2,

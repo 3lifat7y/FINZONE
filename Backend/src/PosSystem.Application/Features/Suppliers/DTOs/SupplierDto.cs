@@ -1,7 +1,7 @@
 namespace PosSystem.Application.Features.Suppliers.DTOs;
 
 /// <summary>
-/// Data transfer object representing a vendor/supplier in Younes Perfumes & Cosmetics.
+/// Data transfer object representing a vendor/supplier in FINZONE POS.
 /// </summary>
 public record SupplierDto(
     int Id,

@@ -3,7 +3,7 @@ import { Subject, Observable } from 'rxjs';
 
 /**
  * Hardware Barcode Scanner Listener Service
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Reference: Implementation-Plans/Frontend/03-FRONTEND-ARCHITECTURE-AND-STRUCTURE.md (Section 5.1)
  *
  * Hardware laser and CCD barcode scanners emulate rapid HID keyboard wedges.

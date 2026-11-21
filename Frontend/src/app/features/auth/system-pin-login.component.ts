@@ -12,11 +12,10 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
 
 /**
  * System PIN Login & Terminal Unlock Component
- * Premium split-screen layout matching Younes Perfumes & Cosmetics reference design.
- * Left: Brand identity ("يونس"), subtitle ("مستحضرات التجميل"), and floating luxury perfume flacon showcase.
+ * Premium split-screen layout for FINZONE POS platform.
+ * Left: Brand identity ("FINZONE") and luxury animated centerpiece.
  * Right: Balanced Dark Purple login card with Golden Lock badge, single PIN input, and Golden submit button.
  * Preserves all authentication logic, physical keyboard input, native mobile numeric keyboard, and session restoration.
- * Reference: Reference Design & Implementation-Plans/Frontend/03-SHARED-SYSTEM-PIN-AUTHENTICATION
  */
 @Component({
   selector: 'app-system-pin-login',
@@ -250,18 +249,18 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
       <!-- Features: Official Unified Logo + Animated Concentric Golden Astronomical Rings -->
       <!-- ========================================================================= -->
       <section
-        aria-label="الهوية البصرية لمتجر يونس"
+        aria-label="الهوية البصرية لنظام FINZONE"
         class="order-1 lg:order-2 w-full max-w-sm sm:max-w-md lg:max-w-none lg:w-1/2 flex flex-col justify-center items-center px-4 pt-1 pb-1 sm:pt-3 sm:pb-2 lg:py-20 lg:min-h-screen relative z-10 text-center overflow-visible"
       >
         <!-- Centerpiece Brand Identity Container -->
         <div class="relative brand-centerpiece flex flex-col items-center justify-center max-w-lg w-full">
-          <!-- Official Younes Application Brand Logo (Preserving original proportions, transparent background) -->
+          <!-- Official FINZONE Application Brand Logo -->
           <div class="mb-1.5 sm:mb-2.5 lg:mb-4 flex items-center justify-center relative">
             <div class="relative flex items-center justify-center">
               <div class="absolute inset-0 w-20 h-20 sm:w-28 sm:h-28 lg:w-36 lg:h-36 -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2 rounded-full bg-[#F2BE45]/15 blur-xl sm:blur-2xl pointer-events-none"></div>
               <img
-                src="assets/images/younes-logo.png"
-                alt="شعار يونس لنقاط البيع"
+                src="assets/images/finzone-logo.png"
+                alt="شعار FINZONE لنقاط البيع"
                 width="144"
                 height="132"
                 class="w-14 sm:w-20 md:w-24 lg:w-36 h-auto max-w-full object-contain pointer-events-none select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)] lg:drop-shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-transform duration-300 hover:scale-105"
@@ -269,9 +268,9 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
             </div>
           </div>
 
-          <!-- Master Arabic Typography: "يُونُس" with Diacritics/Tashkeel and Concentric Halo Rings Centered Directly on It -->
+          <!-- Master Brand Typography: "FINZONE" and Concentric Halo Rings Centered Directly on It -->
           <h1 class="brand-heading relative flex items-center justify-center text-3xl sm:text-5xl md:text-7xl lg:text-9xl font-black font-sans text-[#F2BE45] select-none py-0.5 px-2 sm:py-1 sm:px-3 lg:py-2 lg:px-4 overflow-visible leading-tight">
-            <!-- Concentric Golden Halo Rings (Strictly and geometrically centered around Younes brand name) -->
+            <!-- Concentric Golden Halo Rings (Strictly and geometrically centered around FINZONE brand name) -->
             <div
               aria-hidden="true"
               class="brand-halo-center-container absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[180px] h-[180px] sm:w-[260px] sm:h-[260px] md:w-[380px] md:h-[380px] lg:w-[560px] lg:h-[560px] pointer-events-none -z-10 flex items-center justify-center select-none"
@@ -340,15 +339,15 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
               <div class="absolute w-[52%] h-[52%] rounded-full border border-[#F2BE45]/15 pointer-events-none brand-halo-core"></div>
             </div>
 
-            <!-- Younes Brand Title Text -->
-            <span class="relative z-10 pointer-events-none select-none">يُونُس</span>
+            <!-- FINZONE Brand Title Text -->
+            <span class="relative z-10 pointer-events-none select-none tracking-wider font-mono">FINZONE</span>
           </h1>
 
-          <!-- Arabic Subtitle: "للعطور ومستحضرات التجميل" with Golden Accent Lines -->
+          <!-- Subtitle: "نظام إدارة المبيعات ونقاط البيع" with Golden Accent Lines -->
           <div class="flex items-center justify-center gap-2 sm:gap-3 lg:gap-4 mt-1 sm:mt-2 lg:mt-5 w-full max-w-[260px] sm:max-w-sm lg:max-w-md px-1">
             <span class="flex-1 h-px bg-[#F2BE45]/60"></span>
             <h2 class="text-[11px] sm:text-sm md:text-base lg:text-xl font-medium text-[#F4EFF8] tracking-wider sm:tracking-widest font-sans select-none whitespace-nowrap">
-              للعطور ومستحضرات التجميل
+              نظام إدارة المبيعات ونقاط البيع
             </h2>
             <span class="flex-1 h-px bg-[#F2BE45]/60"></span>
           </div>
@@ -640,7 +639,7 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
       next: () => {
         this.isLoading.set(false);
         this.lockService.unlockTerminal();
-        this.toastService.showSuccess('تم تسجيل الدخول بنجاح — مرحباً بك في يونس');
+        this.toastService.showSuccess('تم تسجيل الدخول بنجاح — مرحباً بك في FINZONE');
         this.redirectAfterLogin();
       },
       error: (error) => {

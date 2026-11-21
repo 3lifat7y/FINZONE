@@ -1,6 +1,6 @@
 /**
  * Cashier POS Register & Sales Data Transfer Models
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Reference: Implementation-Plans/Frontend/08-SALES/SALES-MASTER-PLAN.md
  * Invariants: DEC-04 (Draft persistence & subsequent payments),
  * DEC-05 / REQ-POS-03 (Line aggregation), REQ-POS-04 (Zero sales tax),

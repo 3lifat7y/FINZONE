@@ -447,7 +447,7 @@ public class UserManagementEndpointTests : IClassFixture<CustomWebApplicationFac
         string originalPhone = currentAdmin.PhoneNumber;
 
         // 2. Edit Super Admin Full Name
-        string newAdminName = "يونس عبد الرحمن (المدير العام)";
+        string newAdminName = "أحمد محمود (المدير العام)";
         using var editAdminReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/users/{superAdminId}");
         editAdminReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         editAdminReq.Content = JsonContent.Create(new

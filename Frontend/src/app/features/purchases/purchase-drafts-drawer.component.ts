@@ -12,7 +12,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
 /**
  * Active Purchase Drafts Drawer Component
- * Displays persistent open purchase invoices for Younes Perfumes & Cosmetics.
+ * Displays persistent open purchase invoices for FINZONE POS.
  * Facilitates 1-click continuation without creating duplicates.
  */
 @Component({

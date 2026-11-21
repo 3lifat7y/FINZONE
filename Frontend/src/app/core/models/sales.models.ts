@@ -1,6 +1,6 @@
 /**
  * Sales History & Auditing Data Transfer Models
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Reference: Implementation-Plans/Frontend/08-SALES/SALES-MASTER-PLAN.md
  * Invariants: DEC-04 (Completed invoices only), DEC-07 (9-field thermal receipt),
  * DEC-08 (Decoupled customer balance), DEC-12 (Cairo local timezone Africa/Cairo).

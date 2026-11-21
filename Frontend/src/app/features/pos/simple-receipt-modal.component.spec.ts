@@ -18,12 +18,12 @@ describe('SimpleReceiptModalComponent (Native Thermal Receipt Printing)', () => 
   };
 
   const mockReceipt: SimpleSalesReceiptDto = {
-    storeName: 'يونس للعطور ومستحضرات التجميل',
+    storeName: 'متجر تجريبي',
     invoiceNumber: 'INV-20261106-001',
     dateTimeLocal: '06/11/2026 00:10',
     items: [
-      { productName: 'عطر رويال عود 100مل', quantity: 2, unitSellingPrice: 850 },
-      { productName: 'مسك الختام 50مل', quantity: 1, unitSellingPrice: 450 }
+      { productName: 'منتج تجريبي 1', quantity: 2, unitSellingPrice: 850 },
+      { productName: 'منتج تجريبي 2', quantity: 1, unitSellingPrice: 450 }
     ],
     totalAmount: 2150,
     paidAmount: 2000,
@@ -59,7 +59,7 @@ describe('SimpleReceiptModalComponent (Native Thermal Receipt Printing)', () => 
   it('should create and display 9-field thermal receipt with RTL and Arabic', () => {
     expect(component).toBeTruthy();
     expect(component.receipt()).toEqual(mockReceipt);
-    expect(component.receipt()?.storeName).toBe('يونس للعطور ومستحضرات التجميل');
+    expect(component.receipt()?.storeName).toBe('متجر تجريبي');
     expect(component.receipt()?.items.length).toBe(2);
     expect(component.receipt()?.totalAmount).toBe(2150);
   });

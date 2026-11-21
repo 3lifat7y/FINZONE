@@ -43,7 +43,7 @@ test.describe('Mobile Login Page Responsive Tests – Centered Unified Group', (
       expect(overflow.hasHorizontalScroll).toBe(false);
 
       // 2. Verify upper branding and lower login sections exist
-      const brandSection = page.locator('section[aria-label="الهوية البصرية لمتجر يونس"]');
+      const brandSection = page.locator('section[aria-label="الهوية البصرية لنظام FINZONE"]');
       const formSection = page.locator('section[aria-label="نموذج تسجيل الدخول"]');
       await expect(brandSection).toBeVisible();
       await expect(formSection).toBeVisible();
@@ -78,7 +78,7 @@ test.describe('Mobile Login Page Responsive Tests – Centered Unified Group', (
       expect(Math.abs(formCenter - vp.width / 2)).toBeLessThanOrEqual(15);
 
       // 7. Brand logo is visible, balanced, and maintains aspect ratio (~1.09)
-      const logo = page.locator('img[alt="شعار يونس لنقاط البيع"]');
+      const logo = page.locator('img[alt="شعار FINZONE لنقاط البيع"]');
       await expect(logo).toBeVisible();
       const logoBox = await logo.boundingBox();
       expect(logoBox).toBeTruthy();
@@ -197,7 +197,7 @@ test.describe('Mobile Login Page Responsive Tests – Centered Unified Group', (
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/login');
 
-    const brandSection = page.locator('section[aria-label="الهوية البصرية لمتجر يونس"]');
+    const brandSection = page.locator('section[aria-label="الهوية البصرية لنظام FINZONE"]');
     const formSection = page.locator('section[aria-label="نموذج تسجيل الدخول"]');
 
     await expect(brandSection).toBeVisible();
@@ -212,7 +212,7 @@ test.describe('Mobile Login Page Responsive Tests – Centered Unified Group', (
     expect(formBox!.width).toBeGreaterThan(400);
 
     // Desktop logo size is large (>= 100px)
-    const logo = page.locator('img[alt="شعار يونس لنقاط البيع"]');
+    const logo = page.locator('img[alt="شعار FINZONE لنقاط البيع"]');
     const logoBox = await logo.boundingBox();
     expect(logoBox!.width).toBeGreaterThanOrEqual(100);
 

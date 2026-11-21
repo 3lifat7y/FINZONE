@@ -12,7 +12,7 @@ using PosSystem.Application.Features.Common.DTOs;
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// Management of product categories for Younes Perfumes & Cosmetics.
+/// Management of product categories for FINZONE POS.
 /// </summary>
 [Authorize]
 public class CategoriesController : ApiControllerBase

@@ -11,7 +11,7 @@ public class CreateSupplierCommandValidatorTests
     [Fact]
     public void Validate_WhenSupplierNameIsValid_ShouldPass()
     {
-        var command = new CreateSupplierCommand("Al-Rehab Perfumes", "Ahmed Younes", "01012345678", "Cairo, Egypt");
+        var command = new CreateSupplierCommand("Al-Rehab Trading", "Ahmed Nabil", "01012345678", "Cairo, Egypt");
         var result = _validator.Validate(command);
 
         result.IsValid.Should().BeTrue();

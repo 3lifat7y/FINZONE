@@ -31,7 +31,7 @@ describe('LockService', () => {
     expect(service.lockReason()).toBe('AutoLock');
     expect(service.lockedAtCairo()).toBe(formattedCairo);
 
-    const stored = JSON.parse(sessionStorage.getItem('younes_pos_lock_state') || '{}');
+    const stored = JSON.parse(sessionStorage.getItem('finzone_pos_lock_state') || '{}');
     expect(stored.isLocked).toBeTrue();
     expect(stored.reason).toBe('AutoLock');
     expect(stored.time).toBe(formattedCairo);
@@ -54,6 +54,6 @@ describe('LockService', () => {
     expect(service.isLocked()).toBeFalse();
     expect(service.lockReason()).toBeNull();
     expect(service.lockedAtCairo()).toBeNull();
-    expect(sessionStorage.getItem('younes_pos_lock_state')).toBeNull();
+    expect(sessionStorage.getItem('finzone_pos_lock_state')).toBeNull();
   });
 });

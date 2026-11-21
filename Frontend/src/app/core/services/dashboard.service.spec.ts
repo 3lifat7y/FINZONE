@@ -60,7 +60,7 @@ describe('DashboardService', () => {
     {
       id: 1,
       productId: 10,
-      productName: 'عطر يونس مسك',
+      productName: 'عطر مسك فاخر',
       barcodeNumber: '622000000001',
       categoryId: 1,
       categoryName: 'عطور شرقية',
@@ -165,7 +165,7 @@ describe('DashboardService', () => {
     expect(emittedData.todayInvoices.length).toBe(1);
     expect(emittedData.activeDrafts.length).toBe(1);
     expect(emittedData.lowStockItems.length).toBe(1);
-    expect(emittedData.lowStockItems[0].productName).toBe('عطر يونس مسك');
+    expect(emittedData.lowStockItems[0].productName).toBe('عطر مسك فاخر');
     expect(emittedData.lowStockItems[0].availableQuantity).toBe(3);
 
     expect(service.summary()).toEqual(mockSummary);

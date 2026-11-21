@@ -13,7 +13,7 @@ import {
 
 /**
  * Returns & Customer Refunds Service
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Fully connected to Backend /api/v1/returns endpoints.
  */
 @Injectable({

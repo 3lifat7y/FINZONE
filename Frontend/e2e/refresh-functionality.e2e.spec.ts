@@ -32,7 +32,7 @@ test.describe('Refresh Functionality – Full System Audit & Verification', () =
         contentType: 'application/json',
         body: JSON.stringify({
           productId: 101,
-          productName: 'عطر يونس مسك أصلي فاخر',
+          productName: 'عطر مسك أصلي فاخر',
           categoryId: 1,
           categoryName: 'عطور شرقية',
           supplierId: 1,

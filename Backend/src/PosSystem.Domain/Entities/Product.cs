@@ -4,7 +4,7 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// Master catalog product entity representing merchandise in Younes Perfumes & Cosmetics.
+/// Master catalog product entity representing merchandise in FINZONE POS.
 /// Isolated commercial attributes and reference pricing without auto-stock or auto-barcode.
 /// </summary>
 public class Product : AuditableEntity<int>, IAggregateRoot, ITenantEntity

@@ -111,7 +111,7 @@ describe('HeaderComponent', () => {
 
   it('should display Arabic-only application name and omit English subtitles', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('يونس للعطور ومستحضرات التجميل');
+    expect(compiled.textContent).toContain('الفرع الرئيسي');
     expect(compiled.textContent).not.toContain('YOUNES PERFUMES & COSMETICS');
   });
 

@@ -11,7 +11,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
 /**
  * Returns Workflow & Refund Management Component
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Route: /returns
  * Features: Atomic stock restoral, historical sales price snapshots,
  * partial invoice remaining balance reductions, and thermal receipt printing.
@@ -554,7 +554,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </div>
 
             <div class="text-center text-[10px] text-gray-500 pt-2 border-t border-dashed border-gray-300">
-              شكراً لاختياركم متجر يونس
+              شكراً لتعاملكم معنا
             </div>
 
             <div class="flex items-center gap-2 pt-2">

@@ -24,7 +24,7 @@ describe('ReturnsService', () => {
       {
         salesInvoiceItemId: 1,
         productId: 10,
-        productName: 'عطر يونس مسك',
+        productName: 'عطر مسك فاخر',
         quantitySold: 2,
         previouslyReturnedQuantity: 0,
         eligibleQuantity: 2,
@@ -105,7 +105,7 @@ describe('ReturnsService', () => {
 
   it('should get thermal receipt via GET /api/v1/returns/:id/receipt', () => {
     const mockReceipt: ReturnReceiptDto = {
-      storeName: 'متجر يونس',
+      storeName: 'متجر تجريبي',
       storeSubtitle: 'للعطور ومستحضرات التجميل',
       receiptTitle: 'إيصال مرتجع مبيعات',
       returnNumber: 'RET-20261106-0001',
@@ -116,7 +116,7 @@ describe('ReturnsService', () => {
       reason: 'طلب العميل',
       items: [
         {
-          productName: 'عطر يونس مسك',
+          productName: 'عطر مسك فاخر',
           quantityReturned: 1,
           unitRefundPrice: 750,
           lineTotalRefund: 750

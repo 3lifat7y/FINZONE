@@ -20,7 +20,7 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
 /**
  * Inventory Multi-Criteria List Component
- * Real-time monitoring of available physical perfume stock for Younes Perfumes & Cosmetics.
+ * Real-time monitoring of available physical perfume stock for FINZONE POS.
  * Excludes unreceived products per Decision 11.
  * Reference: Implementation-Plans/Frontend/11-INVENTORY/SCREENS/INVENTORY-LIST-SCREEN.md
  */

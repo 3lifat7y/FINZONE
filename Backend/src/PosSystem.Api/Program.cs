@@ -92,9 +92,9 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "Younes Perfumes & Cosmetics POS API",
+        Title = "FINZONE POS API",
         Version = "v1",
-        Description = "Backend REST API for Younes Perfumes & Cosmetics POS & Inventory System."
+        Description = "Backend REST API for FINZONE POS & Inventory System."
     });
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -123,7 +123,7 @@ builder.Services.AddCors(options =>
     {
         var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
         var defaultOrigins = builder.Environment.IsProduction()
-            ? new[] { "https://younespos.runasp.net" }
+            ? new[] { "https://finzone.runasp.net" }
             : new[]
             {
                 "http://localhost:4200",
@@ -188,7 +188,7 @@ if (enableSwagger)
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Younes Perfumes & Cosmetics POS API v1");
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "FINZONE POS API v1");
         c.RoutePrefix = "swagger";
     });
 }
@@ -211,7 +211,7 @@ app.UseAuthorization();
 // Root endpoint confirming backend online status
 app.MapGet("/", () => Results.Ok(new
 {
-    name = "Younes Perfumes & Cosmetics POS API",
+    name = "FINZONE POS API",
     status = "Online",
     environment = app.Environment.EnvironmentName,
     timestamp = DateTime.UtcNow,

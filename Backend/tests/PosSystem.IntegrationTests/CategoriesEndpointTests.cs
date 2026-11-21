@@ -33,7 +33,7 @@ public class CategoriesEndpointTests : IClassFixture<CustomWebApplicationFactory
         var token = await AuthenticateAsync("admin", "Admin@123456");
         var categoryName = $"Category_{Guid.NewGuid():N}"[..18];
 
-        var command = new CreateCategoryCommand(categoryName, "High quality perfume line");
+        var command = new CreateCategoryCommand(categoryName, "High quality product line");
         var request = CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/categories", token, command);
 
         var response = await _client.SendAsync(request);
@@ -43,7 +43,7 @@ public class CategoriesEndpointTests : IClassFixture<CustomWebApplicationFactory
         created.Should().NotBeNull();
         created!.Id.Should().BeGreaterThan(0);
         created.Name.Should().Be(categoryName);
-        created.Description.Should().Be("High quality perfume line");
+        created.Description.Should().Be("High quality product line");
     }
 
     [Fact]

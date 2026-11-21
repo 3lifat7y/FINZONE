@@ -4,7 +4,7 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// Registered client entity in Younes Perfumes & Cosmetics with tracked balance.
+/// Registered client entity in FINZONE POS with tracked balance.
 /// Outstanding balance automatically reflects unpaid amounts from completed sales invoices, subsequent payments,
 /// returns, cancellations, and separately recorded manual adjustments (superseding DEC-08).
 /// </summary>

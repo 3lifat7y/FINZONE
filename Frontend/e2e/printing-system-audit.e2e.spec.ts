@@ -111,8 +111,8 @@ test.describe('Complete Printing System Audit & Verification', () => {
   test('1. Sales Receipt: prints at exact 72mm printable width with dynamic auto-height and zero A4 scaling', async ({ page }) => {
     const mockProduct = {
       productId: 205,
-      productName: 'عطر يونس مسك الختام 100مل',
-      name: 'عطر يونس مسك الختام 100مل',
+      productName: 'عطر مسك الختام فاخر 100مل',
+      name: 'عطر مسك الختام فاخر 100مل',
       categoryId: 1,
       categoryName: 'عطور شرقية',
       supplierId: 1,
@@ -137,12 +137,12 @@ test.describe('Complete Printing System Audit & Verification', () => {
     };
 
     const mockReceipt = {
-      storeName: 'يونس للعطور ومستحضرات التجميل',
+      storeName: 'متجر تجريبي',
       invoiceNumber: 'INV-20261107-0999',
       dateTimeLocal: '2026-11-07 17:30:00',
       items: [
         {
-          productName: 'عطر يونس مسك الختام 100مل',
+          productName: 'عطر مسك الختام فاخر 100مل',
           quantity: 1,
           unitSellingPrice: 750.0
         }
@@ -174,7 +174,7 @@ test.describe('Complete Printing System Audit & Verification', () => {
             items: [
               {
                 productId: 205,
-                productName: 'عطر يونس مسك الختام 100مل',
+                productName: 'عطر مسك الختام فاخر 100مل',
                 quantitySold: 1,
                 sellingPricePerUnit: 750.0,
                 lineTotal: 750.0
@@ -210,7 +210,7 @@ test.describe('Complete Printing System Audit & Verification', () => {
             items: [
               {
                 productId: 205,
-                productName: 'عطر يونس مسك الختام 100مل',
+                productName: 'عطر مسك الختام فاخر 100مل',
                 quantitySold: 1,
                 sellingPricePerUnit: 750.0,
                 lineTotal: 750.0
@@ -244,7 +244,7 @@ test.describe('Complete Printing System Audit & Verification', () => {
     await barcodeInput.press('Enter');
 
     // Wait for item to appear in table
-    await expect(page.locator('table tr:has-text("عطر يونس مسك الختام 100مل")')).toBeVisible();
+    await expect(page.locator('table tr:has-text("عطر مسك الختام فاخر 100مل")')).toBeVisible();
 
     // Complete sale and trigger receipt modal
     const completeBtn = page.locator('button:has-text("إتمام البيع وطباعة الإيصال")').first();
@@ -254,9 +254,9 @@ test.describe('Complete Printing System Audit & Verification', () => {
     // Verify modal preview renders on screen
     const screenPreview = page.locator('#printable-thermal-receipt');
     await expect(screenPreview).toBeVisible({ timeout: 6000 });
-    await expect(screenPreview).toContainText('يونس للعطور ومستحضرات التجميل');
+    await expect(screenPreview).toContainText('متجر تجريبي');
     await expect(screenPreview).toContainText('INV-20261107-0999');
-    await expect(screenPreview).toContainText('عطر يونس مسك الختام 100مل');
+    await expect(screenPreview).toContainText('عطر مسك الختام فاخر 100مل');
     await expect(screenPreview).toContainText('750.00');
 
     // Emulate print media
@@ -790,7 +790,7 @@ test.describe('Complete Printing System Audit & Verification', () => {
             {
               salesInvoiceItemId: 1,
               productId: 10,
-              productName: 'عطر يونس مسك الختام 100مل',
+              productName: 'عطر مسك الختام فاخر 100مل',
               quantitySold: 1,
               previouslyReturnedQuantity: 0,
               eligibleQuantity: 1,
@@ -834,7 +834,7 @@ test.describe('Complete Printing System Audit & Verification', () => {
           originalInvoiceNumber: 'INV-20261107-0050',
           returnDateTimeCairo: '07/11/2026 02:30 م',
           cashierName: 'Admin',
-          storeName: 'يونس للعطور ومستحضرات التجميل',
+          storeName: 'متجر تجريبي',
           storeSubtitle: 'عطور وفخامة • تأسس بعناية',
           receiptTitle: 'إيصال مرتجع معتمد',
           refundPaymentMethod: 'Cash',
@@ -843,7 +843,7 @@ test.describe('Complete Printing System Audit & Verification', () => {
           reason: 'منتج معيب أو به تلف مصنعي',
           items: [
             {
-              productName: 'عطر يونس مسك الختام 100مل',
+              productName: 'عطر مسك الختام فاخر 100مل',
               quantityReturned: 1,
               unitRefundPrice: 750.00,
               lineTotalRefund: 750.00

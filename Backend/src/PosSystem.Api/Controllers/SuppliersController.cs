@@ -12,7 +12,7 @@ using PosSystem.Application.Features.Suppliers.Queries.GetSuppliersLookup;
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// Management of suppliers/vendors for Younes Perfumes & Cosmetics.
+/// Management of suppliers/vendors for FINZONE POS.
 /// </summary>
 [Authorize]
 public class SuppliersController : ApiControllerBase

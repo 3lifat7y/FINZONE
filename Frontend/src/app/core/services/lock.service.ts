@@ -12,7 +12,8 @@ export type LockReason = 'AutoLock' | 'Manual';
   providedIn: 'root'
 })
 export class LockService {
-  private readonly lockStorageKey = 'younes_pos_lock_state';
+  private readonly lockStorageKey = 'finzone_pos_lock_state';
+  private readonly legacyLockStorageKey = 'younes_pos_lock_state';
 
   readonly isLocked = signal<boolean>(this.getInitialLockStatus());
   readonly lockReason = signal<LockReason | null>(this.getInitialLockReason());
@@ -41,6 +42,7 @@ export class LockService {
 
     try {
       sessionStorage.removeItem(this.lockStorageKey);
+      sessionStorage.removeItem(this.legacyLockStorageKey);
     } catch {
       // Memory fallback
     }
@@ -63,7 +65,7 @@ export class LockService {
 
   private getStoredState(): { isLocked?: boolean; reason?: LockReason; time?: string } | null {
     try {
-      const data = sessionStorage.getItem(this.lockStorageKey);
+      const data = sessionStorage.getItem(this.lockStorageKey) || sessionStorage.getItem(this.legacyLockStorageKey);
       return data ? JSON.parse(data) : null;
     } catch {
       return null;

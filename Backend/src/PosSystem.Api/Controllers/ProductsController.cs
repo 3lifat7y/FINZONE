@@ -14,7 +14,7 @@ using PosSystem.Application.Features.Products.Queries.GetProducts;
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// Product catalog management and barcode generation for Younes Perfumes & Cosmetics.
+/// Product catalog management and barcode generation for FINZONE POS.
 /// </summary>
 [Authorize]
 public class ProductsController : ApiControllerBase

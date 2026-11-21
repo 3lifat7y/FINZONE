@@ -1,6 +1,6 @@
 /**
  * Settings & System Diagnostics Data Transfer Models
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  * Reference: Implementation-Plans/Frontend/16-SETTINGS/SETTINGS-MASTER-PLAN.md
  * Invariants: DEC-13 (Single Shared System PIN), DEC-12 (Cairo local timezone).
  */

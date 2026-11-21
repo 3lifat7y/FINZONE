@@ -16,9 +16,9 @@ describe('AppComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it(`should have the 'Younes Perfumes & Cosmetics POS' title`, () => {
+  it(`should have the 'FINZONE POS' title`, () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
-    expect(app.title).toEqual('Younes Perfumes & Cosmetics POS');
+    expect(app.title).toEqual('FINZONE POS');
   });
 });

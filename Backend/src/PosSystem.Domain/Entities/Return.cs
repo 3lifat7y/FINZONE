@@ -6,7 +6,7 @@ namespace PosSystem.Domain.Entities;
 
 /// <summary>
 /// Sales return transaction entity representing returned products, inventory restoral,
-/// and financial customer refunds for Younes Perfumes & Cosmetics.
+/// and financial customer refunds for FINZONE POS.
 /// </summary>
 public class Return : AuditableEntity<int>, IAggregateRoot, ITenantEntity
 {

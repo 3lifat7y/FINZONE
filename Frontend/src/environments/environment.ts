@@ -1,5 +1,5 @@
 /**
- * Development environment configuration for Younes Perfumes & Cosmetics POS System
+ * Development environment configuration for FINZONE POS System
  * Connects to the local ASP.NET Core Backend (PosSystem.Api) running under .NET 10 LTS
  * Reference: Backend/src/PosSystem.Api/Properties/launchSettings.json
  */

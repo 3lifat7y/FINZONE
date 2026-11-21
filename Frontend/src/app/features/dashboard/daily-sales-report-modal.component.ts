@@ -43,7 +43,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           <!-- Store Header -->
           <div class="text-center pb-2.5 border-b-2 border-gray-900">
             <h2 class="text-base font-black text-gray-900 tracking-tight leading-snug">
-              يونس للعطور ومستحضرات التجميل
+              {{ getStoreName() }}
             </h2>
             <div class="text-[11px] font-bold text-gray-700 mt-0.5">
               تقرير العمليات والمبيعات اليومية
@@ -118,7 +118,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 
           <!-- Professional Report Footer -->
           <div class="text-center pt-2.5 border-t border-gray-300 text-[10px] text-gray-600 space-y-0.5">
-            <p class="font-bold text-gray-800">نظام يونس لإدارة نقاط البيع • تقرير إداري معتمد</p>
+            <p class="font-bold text-gray-800">نظام FINZONE لإدارة نقاط البيع • تقرير إداري معتمد</p>
           </div>
         </div>
       </div>
@@ -149,7 +149,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       <div id="daily-report-isolated-container" class="daily-report-isolated-print" dir="rtl">
         <!-- Store Header -->
         <div class="isolated-header">
-          <h1 class="store-brand-name">يونس للعطور ومستحضرات التجميل</h1>
+          <h1 class="store-brand-name">{{ getStoreName() }}</h1>
           <div class="report-badge-title">تقرير العمليات والمبيعات اليومية</div>
           <div class="report-meta-date">تاريخ التقرير: {{ summary()?.dateLocal }} • توقيت القاهرة</div>
         </div>
@@ -216,7 +216,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 
         <!-- Report Footer -->
         <div class="isolated-footer">
-          <p>نظام يونس لإدارة نقاط البيع • تقرير إداري معتمد</p>
+          <p>نظام FINZONE لإدارة نقاط البيع • تقرير إداري معتمد</p>
         </div>
       </div>
     }
@@ -357,6 +357,25 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 })
 export class DailySalesReportModalComponent {
   private readonly printManager = inject(PrintManagerService);
+
+  readonly storeName = input<string>('FINZONE');
+
+  getStoreName(): string {
+    const inputName = this.storeName();
+    if (inputName && inputName !== 'FINZONE') return inputName;
+    try {
+      const data = sessionStorage.getItem('finzone_pos_user_info') || localStorage.getItem('finzone_pos_user_info');
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (parsed?.availableStores?.[0]?.storeName) {
+          return parsed.availableStores[0].storeName;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return inputName || 'FINZONE';
+  }
 
   readonly isOpen = input<boolean>(false);
   readonly summary = input<DailySalesSummaryDto | null>(null);

@@ -46,7 +46,7 @@ public class JwtTokenService : IJwtTokenService
         IEnumerable<string> sections,
         Guid? tenantId = null)
     {
-        var secretKey = _configuration["Jwt:SecretKey"] ?? "YounesPerfumesAndCosmeticsPOSDefaultDevSecretKey20261105!";
+        var secretKey = _configuration["Jwt:SecretKey"] ?? "FinzonePOSDefaultDevSecretKey20261105!";
         var issuer = _configuration["Jwt:Issuer"] ?? "PosSystem.Api";
         var audience = _configuration["Jwt:Audience"] ?? "PosSystem.Client";
         var expiryHours = int.TryParse(_configuration["Jwt:ExpiryHours"], out var hours) ? hours : 12;
@@ -101,7 +101,7 @@ public class JwtTokenService : IJwtTokenService
         TerminalSession session,
         IEnumerable<string>? sections = null)
     {
-        var secretKey = _configuration["Jwt:SecretKey"] ?? "YounesPerfumesAndCosmeticsPOSDefaultDevSecretKey20261105!";
+        var secretKey = _configuration["Jwt:SecretKey"] ?? "FinzonePOSDefaultDevSecretKey20261105!";
         var issuer = _configuration["Jwt:Issuer"] ?? "PosSystem.Api";
         var audience = _configuration["Jwt:Audience"] ?? "PosSystem.Client";
         var expiryMinutes = int.TryParse(_configuration["Jwt:SessionExpiryMinutes"], out var minutes) ? minutes : 15;

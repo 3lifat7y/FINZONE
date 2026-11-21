@@ -15,7 +15,7 @@ import { test, expect } from '@playwright/test';
  * 5. Historical Purchase Cost Integrity: Invoices without cost snapshot are flagged as "غير محدد*"
  *    and excluded from total profit with an accounting disclosure notice.
  * 6. Returns & Refunds Accounting: Net quantities and net invoice totals reflect returns.
- * 7. Multi-page A4 Isolated Printing: Table headers, page-break avoidance, branding ("يونس للعطور ومستحضرات التجميل").
+ * 7. Multi-page A4 Isolated Printing: Table headers, page-break avoidance, branding ("FINZONE").
  */
 test.describe('Sales History – Printable Sales and Profit Report', () => {
   const mockDailyReport = {
@@ -251,11 +251,11 @@ test.describe('Sales History – Printable Sales and Profit Report', () => {
     await expect(page.getByText('تقرير سجل المبيعات والأرباح المعتمد (A4)')).toBeVisible();
   });
 
-  test('Scenario 2: Displays Younes Perfumes & Cosmetics branding, date, and Cairo metadata', async ({ page }) => {
+  test('Scenario 2: Displays FINZONE branding, date, and Cairo metadata', async ({ page }) => {
     await page.locator('#print-sales-history-report-btn').click();
 
     const modal = page.locator('app-sales-report-print-modal');
-    await expect(modal).toContainText('يونس للعطور ومستحضرات التجميل');
+    await expect(modal).toContainText('FINZONE');
     await expect(modal).toContainText('تقرير سجل المبيعات والأرباح');
     await expect(modal).toContainText('اليومي: 2026-11-06');
     await expect(modal).toContainText('بتوقيت القاهرة');
@@ -346,7 +346,7 @@ test.describe('Sales History – Printable Sales and Profit Report', () => {
     await expect(isolatedContainer).toBeAttached();
 
     // Verify print container has store header and signatures
-    await expect(isolatedContainer).toContainText('يونس للعطور ومستحضرات التجميل');
+    await expect(isolatedContainer).toContainText('FINZONE');
     await expect(isolatedContainer).toContainText('توقيع الكاشير / المسؤول');
     await expect(isolatedContainer).toContainText('اعتماد إدارة المتجر');
 

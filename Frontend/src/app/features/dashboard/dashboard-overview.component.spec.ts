@@ -60,10 +60,10 @@ describe('DashboardOverviewComponent', () => {
   ];
 
   const mockReceipt: SimpleSalesReceiptDto = {
-    storeName: 'يونس للعطور ومستحضرات التجميل',
+    storeName: 'متجر تجريبي',
     invoiceNumber: 'INV-001',
     dateTimeLocal: '2026-11-06 10:00:00',
-    items: [{ productName: 'مسك يونس', quantity: 1, unitSellingPrice: 1500 }],
+    items: [{ productName: 'مسك فاخر', quantity: 1, unitSellingPrice: 1500 }],
     totalAmount: 1500,
     paidAmount: 1500,
     remainingAmount: 0

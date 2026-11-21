@@ -2,7 +2,7 @@ import { Injectable, NgZone, inject, signal } from '@angular/core';
 
 /**
  * Camera Barcode Scanner Service
- * Younes Perfumes & Cosmetics POS System
+ * FINZONE POS System
  *
  * Provides resilient, mobile-optimized camera stream management and local barcode detection.
  * Architecture:

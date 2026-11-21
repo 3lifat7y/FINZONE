@@ -38,7 +38,7 @@ describe('UsersService', () => {
 
     const req = httpMock.expectOne((r) => r.url === baseUrl && r.params.get('searchTerm') === 'محمد' && r.params.get('isActive') === 'true');
     expect(req.request.method).toBe('GET');
-    req.flush({ totalCount: 1, items: [{ id: 1, fullName: 'محمد يونس' }], pageNumber: 1, pageSize: 50 });
+    req.flush({ totalCount: 1, items: [{ id: 1, fullName: 'محمد أحمد' }], pageNumber: 1, pageSize: 50 });
   });
 
   it('should soft delete user via DELETE /api/v1/users/:id', () => {

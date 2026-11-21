@@ -10,7 +10,7 @@ using PosSystem.Application.Features.Sales.Queries.GetSalesReport;
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// Historical sales review, period analytics, and receipt reprinting for Younes Perfumes & Cosmetics.
+/// Historical sales review, period analytics, and receipt reprinting for FINZONE POS.
 /// </summary>
 [Authorize(Policy = "Section.Sales")]
 public class SalesController : ApiControllerBase

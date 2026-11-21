@@ -1,7 +1,7 @@
 namespace PosSystem.Application.Features.Products.DTOs;
 
 /// <summary>
-/// Data transfer object representing a catalog product in Younes Perfumes & Cosmetics.
+/// Data transfer object representing a catalog product in FINZONE POS.
 /// </summary>
 public record ProductDto(
     int Id,

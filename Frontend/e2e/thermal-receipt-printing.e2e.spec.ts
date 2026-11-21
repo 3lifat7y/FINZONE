@@ -112,7 +112,7 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
 
     // Verify summary values in preview
     const preview = page.locator('#daily-report-screen-preview');
-    await expect(preview).toContainText('يونس للعطور ومستحضرات التجميل');
+    await expect(preview).toContainText('متجر تجريبي');
     await expect(preview).toContainText('18,500.00');
     await expect(preview).toContainText('14 فاتورة');
     await expect(preview).toContainText('12,500.00');
@@ -126,7 +126,7 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
     // 4. Verify Dedicated Print Isolation Container
     const isolatedContainer = page.locator('#daily-report-isolated-container');
     await expect(isolatedContainer).toBeAttached();
-    await expect(isolatedContainer).toContainText('يونس للعطور ومستحضرات التجميل');
+    await expect(isolatedContainer).toContainText('متجر تجريبي');
     await expect(isolatedContainer).toContainText('تقرير العمليات والمبيعات اليومية');
     await expect(isolatedContainer).toContainText('INV-20261106-0001');
 
@@ -193,8 +193,8 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
     // 1. Mock POS Product Lookup, Draft, and Sale Completion APIs
     const mockProduct = {
       productId: 205,
-      productName: 'عطر يونس مسك الختام 100مل',
-      name: 'عطر يونس مسك الختام 100مل',
+      productName: 'عطر مسك الختام فاخر 100مل',
+      name: 'عطر مسك الختام فاخر 100مل',
       categoryId: 1,
       categoryName: 'عطور شرقية',
       supplierId: 1,
@@ -219,12 +219,12 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
     };
 
     const mockReceipt = {
-      storeName: 'يونس للعطور ومستحضرات التجميل',
+      storeName: 'متجر تجريبي',
       invoiceNumber: 'INV-20261106-0999',
       dateTimeLocal: '2026-11-06 17:30:00',
       items: [
         {
-          productName: 'عطر يونس مسك الختام 100مل',
+          productName: 'عطر مسك الختام فاخر 100مل',
           quantity: 1,
           unitSellingPrice: 750.0
         }
@@ -256,7 +256,7 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
             items: [
               {
                 productId: 205,
-                productName: 'عطر يونس مسك الختام 100مل',
+                productName: 'عطر مسك الختام فاخر 100مل',
                 quantitySold: 2,
                 sellingPricePerUnit: 750.0,
                 lineTotal: 1500.0
@@ -292,7 +292,7 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
             items: [
               {
                 productId: 205,
-                productName: 'عطر يونس مسك الختام 100مل',
+                productName: 'عطر مسك الختام فاخر 100مل',
                 quantitySold: 2,
                 sellingPricePerUnit: 750.0,
                 lineTotal: 1500.0
@@ -325,7 +325,7 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
     await barcodeInput.press('Enter');
 
     // Wait for item to appear in the invoice items table
-    await expect(page.locator('table tr:has-text("عطر يونس مسك الختام 100مل")')).toBeVisible();
+    await expect(page.locator('table tr:has-text("عطر مسك الختام فاخر 100مل")')).toBeVisible();
 
     // 4. Complete Sale and Print Receipt
     const completeBtn = page.locator('button:has-text("إتمام البيع وطباعة الإيصال")').first();
@@ -338,13 +338,13 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
 
     // 5. Verify the 9 approved DEC-07 fields strictly:
     // Field 1: Store Name
-    await expect(receiptModal).toContainText('يونس للعطور ومستحضرات التجميل');
+    await expect(receiptModal).toContainText('متجر تجريبي');
     // Field 2: Invoice Number
     await expect(receiptModal).toContainText('INV-20261106-0999');
     // Field 3: Date and Time (Cairo Local)
     await expect(receiptModal).toContainText('2026-11-06 17:30:00');
     // Field 4: Product Name
-    await expect(receiptModal).toContainText('عطر يونس مسك الختام 100مل');
+    await expect(receiptModal).toContainText('عطر مسك الختام فاخر 100مل');
     // Field 5: Quantity
     await expect(receiptModal).toContainText('1');
     // Field 6: Unit Selling Price

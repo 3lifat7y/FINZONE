@@ -74,10 +74,10 @@ import { ButtonComponent } from '../../shared/components/button/button.component
             <!-- Store Header -->
             <div class="text-center pb-3 border-b-2 border-gray-900">
               <div class="inline-block px-2.5 py-0.5 mb-1 rounded bg-[#F2BE45]/15 text-[#B45309] text-[10px] font-bold">
-                عطور وفخامة • تأسس بعناية
+                تقرير معتمد • إدارة المبيعات
               </div>
               <h2 class="text-xl font-black text-gray-900 tracking-tight leading-snug">
-                يونس للعطور ومستحضرات التجميل
+                {{ getStoreName() }}
               </h2>
               <div class="text-xs font-bold text-gray-700 mt-0.5">
                 تقرير سجل المبيعات والأرباح (Sales History & Profit Report)
@@ -234,8 +234,8 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       <div class="print-header-block">
         <div class="print-brand-row">
           <div class="print-brand-info">
-            <h1 class="print-store-name">يونس للعطور ومستحضرات التجميل</h1>
-            <p class="print-store-subtitle">متجر تجزئة راقٍ • عطور شرقية وغربية • مستحضرات تجميل معتمدة</p>
+            <h1 class="print-store-name">{{ getStoreName() }}</h1>
+            <p class="print-store-subtitle">نظام نقاط البيع وإدارة الأعمال • تقرير مالي وإداري معتمد</p>
           </div>
           <div class="print-badge-box">
             <div class="print-badge-title">تقرير سجل المبيعات والأرباح</div>
@@ -345,7 +345,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           </div>
         </div>
         <div class="print-footer-copyright">
-          <span>يونس للعطور ومستحضرات التجميل • نظام إدارة نقاط البيع (POS) • تقرير مالي معتمد مستخرج آلياً بتوقيت القاهرة</span>
+          <span>{{ getStoreName() }} • نظام إدارة نقاط البيع (POS) • تقرير مالي معتمد مستخرج آلياً بتوقيت القاهرة</span>
         </div>
       </div>
     </div>
@@ -586,6 +586,25 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 })
 export class SalesReportPrintModalComponent {
   private readonly printManager = inject(PrintManagerService);
+
+  readonly storeName = input<string>('FINZONE');
+
+  getStoreName(): string {
+    const inputName = this.storeName();
+    if (inputName && inputName !== 'FINZONE') return inputName;
+    try {
+      const data = sessionStorage.getItem('finzone_pos_user_info') || localStorage.getItem('finzone_pos_user_info');
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (parsed?.availableStores?.[0]?.storeName) {
+          return parsed.availableStores[0].storeName;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return inputName || 'FINZONE';
+  }
 
   readonly isOpen = input<boolean>(false);
   readonly report = input<SalesReportDto | null>(null);

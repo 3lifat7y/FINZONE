@@ -4,7 +4,7 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// Physical stock tracker per catalog product in Younes Perfumes & Cosmetics.
+/// Physical stock tracker per catalog product in FINZONE POS.
 /// Initialized strictly upon first confirmed purchase receiving (Decision 11).
 /// </summary>
 public class InventoryItem : BaseEntity<int>, IAggregateRoot, ITenantEntity

@@ -106,7 +106,7 @@ describe('PurchaseDraftService', () => {
     expect(snapshot!.items[0].quantity).toBe(2);
 
     // Verify localStorage has the raw JSON
-    const stored = localStorage.getItem('younes_purchase_draft_snapshot');
+    const stored = localStorage.getItem('finzone_purchase_draft_snapshot');
     expect(stored).toBeTruthy();
     expect(stored).toContain('PI-2026-001');
   });
@@ -253,6 +253,6 @@ describe('PurchaseDraftService', () => {
     expect(service.hasResumableDraft()).toBeFalse();
     expect(service.activeDraftId()).toBeNull();
     expect(service.getWorkingSnapshot()).toBeNull();
-    expect(localStorage.getItem('younes_purchase_draft_snapshot')).toBeNull();
+    expect(localStorage.getItem('finzone_purchase_draft_snapshot')).toBeNull();
   });
 });

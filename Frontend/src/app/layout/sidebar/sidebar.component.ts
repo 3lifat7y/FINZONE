@@ -28,7 +28,7 @@ export interface NavSection {
  * Global Navigation Sidebar Component
  * Implements organized navigation sections in Dark Purple (#1C1426) with Golden Yellow (#F2BE45)
  * active indicators, collapsible width with smooth transition, top toggle button matching Navbar height (h-16),
- * prominent Arabic brand typography "يونس", and coarse-grained section-based authorization filtering.
+ * prominent brand typography "FINZONE", and coarse-grained section-based authorization filtering.
  */
 @Component({
   selector: 'app-sidebar',
@@ -47,20 +47,20 @@ export interface NavSection {
         class="h-16 px-3 sm:px-4 border-b border-[#453157] bg-[#171020]/90 flex items-center justify-between flex-shrink-0 select-none"
       >
         @if (isMobileDrawer() || !collapsed()) {
-          <!-- Expanded or Mobile Header: Large Bold Arabic Brand 'يونس' with Icon -->
+          <!-- Expanded or Mobile Header: Bold Brand 'FINZONE' with Icon -->
           <div class="flex items-center gap-2.5 overflow-hidden">
             <div class="w-9 h-9 rounded-xl bg-[#F2BE45] p-0.5 flex items-center justify-center flex-shrink-0">
               <div class="w-full h-full bg-[#1C1426] rounded-[10px] flex items-center justify-center text-[#F2BE45]">
                 <img
-                  src="assets/images/younes-logo.png"
-                  alt="شعار يونس"
+                  src="assets/images/finzone-logo.png"
+                  alt="شعار FINZONE"
                   class="w-6 h-6 object-contain pointer-events-none select-none drop-shadow-sm"
                 />
               </div>
             </div>
             <div class="overflow-hidden">
               <h1 class="text-2xl font-black text-[#F2BE45] leading-none tracking-wide truncate drop-shadow-sm font-sans">
-                يونس
+                FINZONE
               </h1>
             </div>
           </div>

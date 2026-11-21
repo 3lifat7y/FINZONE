@@ -55,19 +55,19 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         // STEP 2: Catalog Setup (Decision 11: First-Receiving Initialization)
         // =========================================================================
         // Create Supplier
-        var supCmd = new CreateSupplierCommand($"E2E_Supplier_{runId}", "Tareq Younes", "0100000001", "Al-Azhar, Cairo");
+        var supCmd = new CreateSupplierCommand($"E2E_Supplier_{runId}", "Tareq Nabil", "0100000001", "Al-Azhar, Cairo");
         var supRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/suppliers", adminToken, supCmd));
         supRes.StatusCode.Should().Be(HttpStatusCode.Created);
         var supplier = await supRes.Content.ReadFromJsonAsync<SupplierDto>();
 
         // Create Category
-        var catCmd = new CreateCategoryCommand($"E2E_Category_{runId}", "Oriental Perfumes");
+        var catCmd = new CreateCategoryCommand($"E2E_Category_{runId}", "Standard Goods");
         var catRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/categories", adminToken, catCmd));
         catRes.StatusCode.Should().Be(HttpStatusCode.Created);
         var category = await catRes.Content.ReadFromJsonAsync<CategoryDto>();
 
         // Create Product (DefaultPurchasePrice = 200, SellingPrice = 450)
-        var prodCmd = new CreateProductCommand($"E2E_Royal_Oud_{runId}", category!.Id, supplier!.Id, 200m, 450m);
+        var prodCmd = new CreateProductCommand($"E2E_Product_{runId}", category!.Id, supplier!.Id, 200m, 450m);
         var prodRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/products", adminToken, prodCmd));
         prodRes.StatusCode.Should().Be(HttpStatusCode.Created);
         var product = await prodRes.Content.ReadFromJsonAsync<ProductDto>();
@@ -91,7 +91,7 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         labelRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var label = await labelRes.Content.ReadFromJsonAsync<BarcodeLabelDto>();
         label!.SellingPrice.Should().Be(450m); // MUST be Selling Price (Decision 01)
-        label.ProductName.Should().Be($"E2E_Royal_Oud_{runId}");
+        label.ProductName.Should().Be($"E2E_Product_{runId}");
         label.BarcodeImageBase64.Should().NotBeNullOrWhiteSpace();
 
         // =========================================================================
@@ -198,7 +198,7 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         receiptRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var receipt = await receiptRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
         receipt.Should().NotBeNull();
-        receipt!.StoreName.Should().Be("يونس للعطور ومستحضرات التجميل");
+        receipt!.StoreName.Should().Be("متجر تجريبي");
         receipt.InvoiceNumber.Should().Be(completed.InvoiceNumber);
         receipt.DateTimeLocal.Should().NotBeNullOrWhiteSpace();
         receipt.TotalAmount.Should().Be(2250m);

@@ -13,7 +13,7 @@ import { CategoryCreateEditModalComponent } from './category-create-edit-modal.c
 
 /**
  * Categories List Component
- * Management of product categories in Younes Perfumes & Cosmetics POS.
+ * Management of product categories in FINZONE POS.
  * Reference: Implementation-Plans/Frontend/14-CATEGORIES/SCREENS/CATEGORIES-LIST-SCREEN.md
  */
 @Component({
