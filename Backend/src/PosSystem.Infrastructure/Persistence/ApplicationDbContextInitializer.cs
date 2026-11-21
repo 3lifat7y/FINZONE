@@ -464,5 +464,254 @@ public class ApplicationDbContextInitializer
         {
             await _context.SaveChangesAsync();
         }
+
+        // 8. Seed Phase 06 Industry Catalog and Business Subtypes
+        await SeedIndustryCatalogAsync();
+    }
+
+    private async Task SeedIndustryCatalogAsync()
+    {
+        var existingIndustriesCount = await _context.Industries.IgnoreQueryFilters().CountAsync();
+        if (existingIndustriesCount > 0)
+        {
+            return;
+        }
+
+        var catalog = new List<(Industry Industry, List<BusinessSubtype> Subtypes)>
+        {
+            (
+                new Industry(
+                    "RETAIL_FOOD",
+                    "Food & Beverage Retail",
+                    "تجارة المواد الغذائية والتموينية",
+                    "Supermarkets, grocery stores, bakeries, and food shops",
+                    "سوبرماركت، بقالة، محامص، مخابز، ومحلات الأغذية",
+                    "shopping-cart",
+                    1),
+                new List<BusinessSubtype>
+                {
+                    new BusinessSubtype(
+                        "FOOD_SUPERMARKET",
+                        "RETAIL_FOOD",
+                        "Supermarket & Hypermarket",
+                        "سوبرماركت وهايبر ماركت",
+                        "High volume retail with expiry and scale integration",
+                        "مبيعات عالية مع تتبع الصلاحيات والموازين الإلكترونية",
+                        1,
+                        true,
+                        "[\"ExpiryTracking\", \"WeightScale\", \"BarcodeScanning\", \"BatchTracking\"]",
+                        "{\"defaultUnit\": \"Piece\", \"allowDecimalQuantity\": true, \"enableWeightBarcode\": true}"),
+                    new BusinessSubtype(
+                        "FOOD_GROCERY",
+                        "RETAIL_FOOD",
+                        "Grocery & Mini Market",
+                        "بقالة وتموينات",
+                        "Neighborhood grocery with fast barcode checkout",
+                        "بقالة وسوبرماركت صغير مع بيع سريع بالباركود",
+                        2,
+                        true,
+                        "[\"BarcodeScanning\", \"QuickCheckout\"]",
+                        "{\"defaultUnit\": \"Piece\", \"allowDecimalQuantity\": false}"),
+                    new BusinessSubtype(
+                        "FOOD_ROASTERY",
+                        "RETAIL_FOOD",
+                        "Roastery & Nuts",
+                        "محمصة ومكسرات وعطارة",
+                        "Weighed products, spices, and nuts",
+                        "منتجات بالوزن ومكسرات وعطارة",
+                        3,
+                        true,
+                        "[\"WeightScale\", \"BarcodeScanning\"]",
+                        "{\"defaultUnit\": \"Kg\", \"allowDecimalQuantity\": true}")
+                }
+            ),
+            (
+                new Industry(
+                    "RETAIL_FASHION",
+                    "Fashion & Apparel",
+                    "تجارة الأزياء والملابس",
+                    "Clothing, footwear, bags, and fashion accessories",
+                    "محلات الملابس، الأحذية، الحقائب، والإكسسوارات",
+                    "shirt",
+                    2),
+                new List<BusinessSubtype>
+                {
+                    new BusinessSubtype(
+                        "FASHION_CLOTHING",
+                        "RETAIL_FASHION",
+                        "Clothing & Apparel",
+                        "ملابس وأزياء",
+                        "Apparel with size and color matrix",
+                        "أزياء وملابس مع إدارة المقاسات والألوان",
+                        1,
+                        true,
+                        "[\"ProductVariants\", \"BarcodeScanning\", \"SizeColorMatrix\"]",
+                        "{\"defaultUnit\": \"Piece\", \"enableVariants\": true}"),
+                    new BusinessSubtype(
+                        "FASHION_FOOTWEAR",
+                        "RETAIL_FASHION",
+                        "Footwear & Bags",
+                        "أحذية وحقائب جلدية",
+                        "Shoes and leather accessories",
+                        "أحذية وحقائب وإكسسوارات جلدية",
+                        2,
+                        true,
+                        "[\"ProductVariants\", \"BarcodeScanning\"]",
+                        "{\"defaultUnit\": \"Pair\", \"enableVariants\": true}"),
+                    new BusinessSubtype(
+                        "FASHION_PERFUMES",
+                        "RETAIL_FASHION",
+                        "Perfumes & Scents",
+                        "عطور ومستحضرات تجميل",
+                        "Fragrances, beauty products, and cosmetics",
+                        "عطور، مستحضرات تجميل، ومنتجات عناية",
+                        3,
+                        true,
+                        "[\"BarcodeScanning\", \"ExpiryTracking\"]",
+                        "{\"defaultUnit\": \"Piece\"}")
+                }
+            ),
+            (
+                new Industry(
+                    "HEALTHCARE_PHARMACY",
+                    "Healthcare & Pharmacy",
+                    "الصيدليات والمستلزمات الطبية",
+                    "Community pharmacies, drugstores, and medical equipment",
+                    "صيدليات المجتمع، مستحضرات طبية، وتجهيزات علاجية",
+                    "pill",
+                    3),
+                new List<BusinessSubtype>
+                {
+                    new BusinessSubtype(
+                        "HEALTH_PHARMACY",
+                        "HEALTHCARE_PHARMACY",
+                        "Community Pharmacy",
+                        "صيدلية مجتمعية",
+                        "Strict batch tracking, expiry dates, and prescriptions",
+                        "صيدلية مع تتبع التشغيلات والصلاحيات والروشتات",
+                        1,
+                        true,
+                        "[\"ExpiryTracking\", \"BatchTracking\", \"BarcodeScanning\", \"PrescriptionReference\"]",
+                        "{\"defaultUnit\": \"Box\", \"requireExpiryOnSale\": true}"),
+                    new BusinessSubtype(
+                        "HEALTH_SUPPLIES",
+                        "HEALTHCARE_PHARMACY",
+                        "Medical Supplies",
+                        "مستلزمات وأجهزة طبية",
+                        "Medical apparatus, devices, and durable supplies",
+                        "أجهزة ومستلزمات طبية وتجهيزات عيادات",
+                        2,
+                        true,
+                        "[\"BarcodeScanning\", \"BatchTracking\", \"WarrantyTracking\"]",
+                        "{\"defaultUnit\": \"Piece\"}")
+                }
+            ),
+            (
+                new Industry(
+                    "ELECTRONICS",
+                    "Electronics & Appliances",
+                    "الأجهزة والإلكترونيات",
+                    "Phones, computers, home appliances, and accessories",
+                    "هواتف ذكية، أجهزة حاسوب، أجهزة منزلية وإلكترونيات",
+                    "smartphone",
+                    4),
+                new List<BusinessSubtype>
+                {
+                    new BusinessSubtype(
+                        "ELEC_PHONES",
+                        "ELECTRONICS",
+                        "Mobile Phones & Accessories",
+                        "هواتف ذكية وإكسسوارات",
+                        "Serial number and IMEI tracking for phones",
+                        "تتبع السيريال والضمان للهواتف والإكسسوارات",
+                        1,
+                        true,
+                        "[\"SerialNumberTracking\", \"WarrantyTracking\", \"BarcodeScanning\"]",
+                        "{\"defaultUnit\": \"Piece\", \"enableSerialTracking\": true}"),
+                    new BusinessSubtype(
+                        "ELEC_HOME",
+                        "ELECTRONICS",
+                        "Home Appliances",
+                        "أجهزة منزلية وإلكترونيات",
+                        "Appliances with warranty and serial numbers",
+                        "أجهزة كهربائية ومنزلية مع شهادات الضمان",
+                        2,
+                        true,
+                        "[\"SerialNumberTracking\", \"WarrantyTracking\", \"DeliveryNotes\"]",
+                        "{\"defaultUnit\": \"Piece\"}")
+                }
+            ),
+            (
+                new Industry(
+                    "RESTAURANT_CAFE",
+                    "Restaurants & Cafes",
+                    "المطاعم والمقاهي",
+                    "Cafes, fast food, casual dining, and bakeries",
+                    "مقاهي، مطاعم وجبات سريعة، كافيهات، ومطاعم عائلية",
+                    "utensils",
+                    5),
+                new List<BusinessSubtype>
+                {
+                    new BusinessSubtype(
+                        "REST_CAFE",
+                        "RESTAURANT_CAFE",
+                        "Cafe & Coffee Shop",
+                        "مقهى وكافيه",
+                        "Specialty coffee, drinks, and snacks",
+                        "مشروبات ساخنة وباردة ومخبوزات وسناكس",
+                        1,
+                        true,
+                        "[\"KitchenOrders\", \"TableManagement\", \"QuickCheckout\"]",
+                        "{\"defaultUnit\": \"Cup\", \"enableKitchenDisplay\": true}"),
+                    new BusinessSubtype(
+                        "REST_CASUAL",
+                        "RESTAURANT_CAFE",
+                        "Fast Food & Casual Dining",
+                        "مطعم وجبات سريعة",
+                        "Dine-in, takeaway, and delivery orders",
+                        "وجبات سريعة وصالة وتيك أواي وطلبات خارجية",
+                        2,
+                        true,
+                        "[\"KitchenOrders\", \"TableManagement\", \"DeliveryOrders\"]",
+                        "{\"defaultUnit\": \"Meal\", \"enableKitchenDisplay\": true}")
+                }
+            ),
+            (
+                new Industry(
+                    "GENERAL_RETAIL",
+                    "General Retail",
+                    "تجارة التجزئة العامة",
+                    "General merchandise, gifts, stationery, and variety stores",
+                    "متاجر منوعات، هدايا، مكتبات، وتجارة التجزئة المتنوعة",
+                    "store",
+                    6),
+                new List<BusinessSubtype>
+                {
+                    new BusinessSubtype(
+                        "RETAIL_GENERAL",
+                        "GENERAL_RETAIL",
+                        "General Merchandise & Variety",
+                        "متجر منوعات وتجزئة عامة",
+                        "General retail operations with barcode POS",
+                        "مبيعات تجزئة عامة ونقاط بيع سريعة",
+                        1,
+                        true,
+                        "[\"BarcodeScanning\", \"QuickCheckout\"]",
+                        "{\"defaultUnit\": \"Piece\"}")
+                }
+            )
+        };
+
+        foreach (var item in catalog)
+        {
+            await _context.Industries.AddAsync(item.Industry);
+            foreach (var subtype in item.Subtypes)
+            {
+                await _context.BusinessSubtypes.AddAsync(subtype);
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Industry Catalog and Business Subtypes seeded successfully ({Count} industries).", catalog.Count);
     }
 }

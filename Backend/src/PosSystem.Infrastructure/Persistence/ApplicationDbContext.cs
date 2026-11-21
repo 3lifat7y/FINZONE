@@ -65,9 +65,30 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<PaymentAuditLog> PaymentAuditLogs => Set<PaymentAuditLog>();
 
-    public virtual Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+    public DbSet<Industry> Industries => Set<Industry>();
+    public DbSet<BusinessSubtype> BusinessSubtypes => Set<BusinessSubtype>();
+    public DbSet<TenantIndustryProfile> TenantIndustryProfiles => Set<TenantIndustryProfile>();
+    public DbSet<TenantBranding> TenantBrandings => Set<TenantBranding>();
+    public DbSet<TenantSetting> TenantSettings => Set<TenantSetting>();
+
+    public virtual async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
-        return Database.BeginTransactionAsync(cancellationToken);
+        if (Database.ProviderName?.Contains("InMemory") == true)
+        {
+            return new InMemoryNoopTransaction();
+        }
+        return await Database.BeginTransactionAsync(cancellationToken);
+    }
+
+    private sealed class InMemoryNoopTransaction : Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction
+    {
+        public Guid TransactionId { get; } = Guid.NewGuid();
+        public void Commit() { }
+        public Task CommitAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void Rollback() { }
+        public Task RollbackAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void Dispose() { }
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -122,6 +143,11 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<TenantUsageRecord>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
         modelBuilder.Entity<BillingInvoice>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
         modelBuilder.Entity<PaymentTransaction>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+
+        // Phase 06 Onboarding & Industry Profile Isolation Filters
+        modelBuilder.Entity<TenantIndustryProfile>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<TenantBranding>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<TenantSetting>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
 
         base.OnModelCreating(modelBuilder);
     }

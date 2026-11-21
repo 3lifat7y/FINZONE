@@ -1,0 +1,216 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
+using PosSystem.Application.Common.Interfaces;
+using PosSystem.Application.Features.Onboarding.Commands.RegisterTenant;
+using PosSystem.Domain.Constants;
+using PosSystem.Domain.Entities;
+using PosSystem.Domain.Exceptions;
+using PosSystem.Infrastructure.Persistence;
+using PosSystem.Infrastructure.Services;
+using Xunit;
+
+namespace PosSystem.UnitTests.Phase06;
+
+public class TenantProvisioningServiceTests
+{
+    private class TestableDbContext : ApplicationDbContext
+    {
+        public IDbContextTransaction MockTransaction { get; } = Substitute.For<IDbContextTransaction>();
+
+        public TestableDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
+
+        public override Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(MockTransaction);
+        }
+    }
+
+    private static TestableDbContext CreateInMemoryContext()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase("TenantProvisioningTestDb_" + Guid.NewGuid())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+
+        return new TestableDbContext(options);
+    }
+
+    private static (TenantProvisioningService Service, TestableDbContext Context, IPhoneVerificationService PhoneService, IPersonalPinService PinService, IPasswordHasher PasswordHasher, IStoreSlugService SlugService, IJwtTokenService JwtService, IRefreshTokenService RefreshService) CreateSubject()
+    {
+        var context = CreateInMemoryContext();
+        var tenantContext = Substitute.For<ITenantContext>();
+        var phoneVerificationService = Substitute.For<IPhoneVerificationService>();
+        var personalPinService = Substitute.For<IPersonalPinService>();
+        var storeSlugService = Substitute.For<IStoreSlugService>();
+        var passwordHasher = Substitute.For<IPasswordHasher>();
+        var jwtTokenService = Substitute.For<IJwtTokenService>();
+        var refreshTokenService = Substitute.For<IRefreshTokenService>();
+        var logger = Substitute.For<ILogger<TenantProvisioningService>>();
+
+        var service = new TenantProvisioningService(
+            context,
+            tenantContext,
+            phoneVerificationService,
+            personalPinService,
+            storeSlugService,
+            passwordHasher,
+            jwtTokenService,
+            refreshTokenService,
+            logger);
+
+        return (service, context, phoneVerificationService, personalPinService, passwordHasher, storeSlugService, jwtTokenService, refreshTokenService);
+    }
+
+    [Fact]
+    public async Task ProvisionTenantAsync_InvalidVerificationToken_ThrowsValidationException()
+    {
+        // Arrange
+        var (service, context, phoneService, _, _, _, _, _) = CreateSubject();
+        await using var _ = context;
+
+        var command = new RegisterTenantCommand
+        {
+            PhoneNumber = "01001112233",
+            VerificationToken = "invalid_token",
+            PersonalPin = "592814",
+            ConfirmPersonalPin = "592814"
+        };
+
+        phoneService.ValidateVerificationToken(Arg.Any<string>(), "invalid_token").Returns(false);
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<BusinessRuleValidationException>(() => service.ProvisionTenantAsync(command));
+        Assert.Equal("INVALID_VERIFICATION_TOKEN", ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task ProvisionTenantAsync_InvalidPin_ThrowsValidationException()
+    {
+        // Arrange
+        var (service, context, phoneService, pinService, _, _, _, _) = CreateSubject();
+        await using var _ = context;
+
+        var command = new RegisterTenantCommand
+        {
+            PhoneNumber = "01001112233",
+            VerificationToken = "valid_token",
+            PersonalPin = "111111",
+            ConfirmPersonalPin = "111111"
+        };
+
+        phoneService.ValidateVerificationToken(Arg.Any<string>(), "valid_token").Returns(true);
+        pinService.NormalizeAndValidatePin("111111")
+            .Returns(_ => throw new BusinessRuleValidationException("WEAK_PIN_REPEATING_DIGITS", "PIN is repeating"));
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<BusinessRuleValidationException>(() => service.ProvisionTenantAsync(command));
+        Assert.Equal("WEAK_PIN_REPEATING_DIGITS", ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task ProvisionTenantAsync_ExistingUser_InvalidPassword_ThrowsValidationException()
+    {
+        // Arrange
+        var (service, context, phoneService, pinService, passwordHasher, _, _, _) = CreateSubject();
+        await using var _ = context;
+
+        var command = new RegisterTenantCommand
+        {
+            PhoneNumber = "01001112233",
+            VerificationToken = "valid_token",
+            PersonalPin = "592814",
+            ConfirmPersonalPin = "592814",
+            Password = "wrong_password",
+            IndustryCode = "RETAIL_FOOD",
+            BusinessSubtypeCode = "FOOD_SUPERMARKET",
+            PlanCode = "Starter"
+        };
+
+        phoneService.ValidateVerificationToken(Arg.Any<string>(), "valid_token").Returns(true);
+        pinService.NormalizeAndValidatePin("592814").Returns("592814");
+
+        var industry = new Industry("RETAIL_FOOD", "Food", "أغذية");
+        var subtype = new BusinessSubtype("FOOD_SUPERMARKET", "RETAIL_FOOD", "Supermarket", "سوبرماركت");
+        var plan = new SubscriptionPlan(Guid.NewGuid(), "Starter", "Starter", "Desc", 100, 1000, 500, 2);
+        var existingUser = new AppUser("user_01001112233", "01001112233", "مستخدم قديم", "correct_hash", "Admin");
+
+        context.Industries.Add(industry);
+        context.BusinessSubtypes.Add(subtype);
+        context.SubscriptionPlans.Add(plan);
+        context.AppUsers.Add(existingUser);
+        await context.SaveChangesAsync();
+
+        passwordHasher.VerifyPassword("correct_hash", "wrong_password").Returns(false);
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<BusinessRuleValidationException>(() => service.ProvisionTenantAsync(command));
+        Assert.Equal("INVALID_PASSWORD", ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task ProvisionTenantAsync_Success_ExecutesAtomicTransaction_With14DayTrial()
+    {
+        // Arrange
+        var (service, context, phoneService, pinService, passwordHasher, slugService, jwtService, refreshService) = CreateSubject();
+        await using var _ = context;
+
+        var command = new RegisterTenantCommand
+        {
+            PhoneNumber = "01001112233",
+            VerificationToken = "valid_token",
+            FullName = "التاجر الجديد",
+            Password = "SecurePassword@2026",
+            StoreName = "سوبرماركت التميز",
+            Currency = "EGP",
+            Timezone = "Africa/Cairo",
+            IndustryCode = "RETAIL_FOOD",
+            BusinessSubtypeCode = "FOOD_SUPERMARKET",
+            PlanCode = "Professional",
+            PersonalPin = "592814",
+            ConfirmPersonalPin = "592814"
+        };
+
+        phoneService.ValidateVerificationToken(Arg.Any<string>(), "valid_token").Returns(true);
+        pinService.NormalizeAndValidatePin("592814").Returns("592814");
+        pinService.HashPin("592814").Returns(("pin_hash", "pin_salt", "v1"));
+        passwordHasher.HashPassword("SecurePassword@2026").Returns("hashed_pass");
+        slugService.GenerateUniqueSlugAsync(Arg.Any<string>(), Arg.Any<Guid>()).Returns("altamayoz-supermarket");
+
+        var industry = new Industry("RETAIL_FOOD", "Food", "أغذية");
+        var subtype = new BusinessSubtype("FOOD_SUPERMARKET", "RETAIL_FOOD", "Supermarket", "سوبرماركت");
+        var plan = new SubscriptionPlan(Guid.NewGuid(), "Professional", "Professional", "Desc", 450, 4500, 2500, 5);
+
+        context.Industries.Add(industry);
+        context.BusinessSubtypes.Add(subtype);
+        context.SubscriptionPlans.Add(plan);
+        await context.SaveChangesAsync();
+
+        var fakeRefreshToken = new RefreshToken(Guid.NewGuid(), 1, Guid.NewGuid(), "hash", DateTime.UtcNow.AddDays(30), Guid.NewGuid());
+        refreshService.CreateRefreshToken(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<Guid>())
+            .Returns(("raw_refresh_token_xyz", fakeRefreshToken));
+
+        jwtService.GenerateSessionToken(Arg.Any<AppUser>(), Arg.Any<TenantMembership>(), Arg.Any<TerminalSession>(), Arg.Any<IEnumerable<string>>())
+            .Returns(("jwt_session_token_abc", DateTime.UtcNow.AddHours(8)));
+
+        // Act
+        var result = await service.ProvisionTenantAsync(command);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("jwt_session_token_abc", result.Token);
+        Assert.Equal("raw_refresh_token_xyz", result.RefreshToken);
+        Assert.Equal("التاجر الجديد", result.FullName);
+        Assert.Equal("سوبرماركت التميز", result.TenantName);
+        Assert.Equal("altamayoz-supermarket", result.TenantSlug);
+        Assert.Equal(StoreRoles.TenantOwner, result.Role);
+
+        // Transaction was committed
+        await context.MockTransaction.Received(1).CommitAsync(Arg.Any<CancellationToken>());
+
+        // Verification token was consumed
+        phoneService.Received(1).ConsumeVerificationToken("valid_token");
+    }
+}

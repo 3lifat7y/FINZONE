@@ -64,6 +64,11 @@ public static class DependencyInjection
         services.AddScoped<IEmailNotificationService, EmailNotificationService>();
         services.AddScoped<IPaymentService, PaymentService>();
 
+        // Registration & Onboarding Foundation (Phase 06)
+        services.AddScoped<IPhoneVerificationService, PhoneVerificationService>();
+        services.AddScoped<IStoreSlugService, StoreSlugService>();
+        services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();
+
         // Interceptors
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();
         services.AddScoped<TenantSaveChangesInterceptor>();

@@ -205,6 +205,19 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
                 <span>تسجيل الدخول (Enter)</span>
               }
             </button>
+
+            <!-- Register New Store CTA Link (Phase 06) -->
+            <div class="mt-4 pt-4 border-t border-[#E2E8E3] dark:border-[#2D3339] text-center">
+              <p class="text-xs text-[#5A6860] dark:text-[#9BAAA0] mb-2">ليس لديك متجر مسجل بعد؟</p>
+              <button
+                type="button"
+                (click)="goToRegister()"
+                class="inline-flex items-center justify-center gap-2 py-2 px-4 rounded-full font-bold text-xs sm:text-sm text-[#111315] dark:text-[#F3F5F3] bg-[#E9EFEB] dark:bg-[#242A30] hover:bg-[#D0DCD2] dark:hover:bg-[#2E363E] border border-[#D0DCD2] dark:border-[#3E454E] transition-all cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-[#111315] dark:text-[#E9FF78]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span>سجل متجرك الآن مجاناً (14 يوم تجربة)</span>
+              </button>
+            </div>
           </form>
         </div>
       </section>
@@ -642,5 +655,9 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
     this.restoration.clearSnapshot();
 
     this.router.navigateByUrl(destination);
+  }
+
+  goToRegister(): void {
+    this.router.navigateByUrl('/register');
   }
 }

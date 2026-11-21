@@ -16,6 +16,18 @@ export const routes: Routes = [
       import('./features/auth/system-pin-login.component').then((m) => m.SystemPinLoginComponent),
   },
 
+  // Public Route: 7-Step Registration & Onboarding Wizard (Phase 06)
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/onboarding/onboarding-wizard.component').then((m) => m.OnboardingWizardComponent),
+  },
+  {
+    path: 'onboarding',
+    redirectTo: 'register',
+    pathMatch: 'full',
+  },
+
   // Protected Routes Group: Authenticated Operations framed by AppShellComponent
   {
     path: '',

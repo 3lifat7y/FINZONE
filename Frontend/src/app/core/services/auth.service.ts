@@ -369,6 +369,13 @@ export class AuthService {
     this.router.navigate(['/login']);
   }
 
+  /**
+   * Initialize and save authenticated session (used by onboarding registration and direct login)
+   */
+  saveSession(response: LoginResponseDto): void {
+    this.saveAuthSession(response);
+  }
+
   private saveAuthSession(response: LoginResponseDto): void {
     this.tokenStorage.setToken(response.token);
 

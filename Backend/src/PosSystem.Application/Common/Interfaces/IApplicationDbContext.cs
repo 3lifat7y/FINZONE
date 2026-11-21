@@ -46,6 +46,12 @@ public interface IApplicationDbContext
     DbSet<PaymentTransaction> PaymentTransactions { get; }
     DbSet<PaymentAuditLog> PaymentAuditLogs { get; }
 
+    DbSet<Industry> Industries { get; }
+    DbSet<BusinessSubtype> BusinessSubtypes { get; }
+    DbSet<TenantIndustryProfile> TenantIndustryProfiles { get; }
+    DbSet<TenantBranding> TenantBrandings { get; }
+    DbSet<TenantSetting> TenantSettings { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 }
