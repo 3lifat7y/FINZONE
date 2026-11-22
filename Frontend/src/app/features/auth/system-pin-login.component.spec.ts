@@ -131,14 +131,14 @@ describe('SystemPinLoginComponent', () => {
     expect(component.isLoading()).toBeFalse();
   });
 
-  it('should render brand name as lowercase "finzone" without any logo image', () => {
+  it('should render official MONO brand logo component', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const brandElement = compiled.querySelector('h1');
-    expect(brandElement).toBeTruthy();
-    expect(brandElement?.textContent?.trim()).toBe('finzone');
+    const brandLogo = compiled.querySelector('app-brand-logo');
+    expect(brandLogo).toBeTruthy();
 
-    const logoImg = compiled.querySelector('main img');
-    expect(logoImg).toBeNull();
+    const logoImg = compiled.querySelector('app-brand-logo img') as HTMLImageElement;
+    expect(logoImg).toBeTruthy();
+    expect(logoImg.getAttribute('data-size')).toBe('xl');
   });
 
   it('should render fixed global theme toggle and toggle theme on click', () => {

@@ -1,4 +1,4 @@
-import { Component, inject, output, HostListener, signal, ElementRef, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, output, HostListener, signal, computed, ElementRef, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { CairoDateService } from '../../core/services/cairo-date.service';
@@ -42,12 +42,14 @@ import { StoreSwitcherComponent } from './store-switcher.component';
         <!-- Store Brand Identity (Arabic Only) -->
         <div class="min-w-0 truncate">
           <h2 class="text-xs sm:text-sm md:text-base font-bold text-[#111315] dark:text-[#F3F5F3] tracking-tight truncate max-w-[130px] min-[360px]:max-w-[170px] sm:max-w-none font-sans">
-            {{ authService.activeStore()?.storeName || 'FINZONE' }}
+            {{ storeDisplayName() }}
           </h2>
         </div>
 
-        <!-- Store Switcher (Phase 04) -->
-        <app-store-switcher />
+        <!-- Store Switcher (Phase 04 - Active when multi-store) -->
+        @if (authService.isMultiStore()) {
+          <app-store-switcher />
+        }
       </div>
 
       <!-- EXACT HORIZONTAL CENTER: Live Cairo Operational Date & Time (English Numerals 0-9) -->
@@ -285,6 +287,14 @@ export class HeaderComponent implements OnInit {
   readonly draftsClick = output<void>();
 
   readonly isDropdownOpen = signal<boolean>(false);
+
+  readonly storeDisplayName = computed(() => {
+    const raw = this.authService.activeStore()?.storeName;
+    if (!raw || raw.trim() === 'متجر تجريبي' || raw.trim() === 'demo-store') {
+      return 'MONO';
+    }
+    return raw;
+  });
 
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {

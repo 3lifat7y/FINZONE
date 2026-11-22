@@ -16,9 +16,9 @@ describe('AppComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it(`should have the 'FINZONE POS' title`, () => {
+  it(`should have the 'MONO POS' title`, () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
-    expect(app.title).toEqual('FINZONE POS');
+    expect(app.title).toEqual('MONO POS');
   });
 });

@@ -28,24 +28,24 @@ import { ButtonComponent } from '../../shared/components/button/button.component
     >
       <div class="space-y-4 select-none" dir="rtl">
         <!-- Control Header & Period Pill -->
-        <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#E5DEEC] flex flex-wrap items-center justify-between gap-3">
+        <div class="p-3.5 rounded-xl bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-xs text-[#111315] dark:text-[#F3F5F3] flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div class="flex items-center gap-2">
-            <svg class="w-5 h-5 text-[#F2BE45] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <svg class="w-5 h-5 text-[#17191C] dark:text-[#E9FF78] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
             <div>
-              <span class="font-bold text-[#F4EFF8]">سجل المبيعات والتدقيق المالي</span>
-              <p class="text-[11px] text-[#B9AFC2]">تقرير شامل للأرباح والمتحصلات بتوقيت القاهرة (Africa/Cairo)</p>
+              <span class="font-bold text-[#111315] dark:text-[#F3F5F3]">سجل المبيعات والتدقيق المالي</span>
+              <p class="text-[11px] text-[#5A6860] dark:text-[#AAB8AF]">تقرير شامل للأرباح والمتحصلات بتوقيت القاهرة (Africa/Cairo)</p>
             </div>
           </div>
 
           <div class="flex items-center gap-2">
-            <span class="px-3 py-1 rounded-full bg-[#1C1426] border border-[#F2BE45]/40 text-[#F2BE45] font-mono font-bold text-xs">
+            <span class="px-3 py-1 rounded-full bg-[#E9EFEB] dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#E9FF78] font-mono font-bold text-xs">
               {{ report()?.periodLabel || 'الفترة المحددة' }}
             </span>
             <button
               type="button"
               (click)="refresh.emit()"
               [disabled]="isLoading()"
-              class="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#453157] hover:bg-[#5A3F73] text-[#F4EFF8] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+              class="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#E9EFEB] dark:bg-[#1C1F23] hover:bg-[#DFE7E1] dark:hover:bg-[#2D353D] text-[#111315] dark:text-[#F3F5F3] border border-[#D0DCD2] dark:border-[#2D3339] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
               title="تحديث بيانات التقرير"
             >
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -587,11 +587,11 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 export class SalesReportPrintModalComponent {
   private readonly printManager = inject(PrintManagerService);
 
-  readonly storeName = input<string>('FINZONE');
+  readonly storeName = input<string>('MONO');
 
   getStoreName(): string {
     const inputName = this.storeName();
-    if (inputName && inputName !== 'FINZONE') return inputName;
+    if (inputName && inputName !== 'MONO') return inputName;
     try {
       const data = sessionStorage.getItem('finzone_pos_user_info') || localStorage.getItem('finzone_pos_user_info');
       if (data) {
@@ -603,7 +603,7 @@ export class SalesReportPrintModalComponent {
     } catch {
       // ignore
     }
-    return inputName || 'FINZONE';
+    return inputName || 'MONO';
   }
 
   readonly isOpen = input<boolean>(false);

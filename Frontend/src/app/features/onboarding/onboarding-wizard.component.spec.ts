@@ -220,15 +220,15 @@ describe('OnboardingWizardComponent', () => {
     expect(mainToggle).toBeNull();
   });
 
-  it('should display brand name as lowercase "finzone" without any logo image in header', () => {
+  it('should display official MONO brand logo component in header', () => {
     const header = fixture.nativeElement.querySelector('header[role="banner"]');
     expect(header).toBeTruthy();
 
-    const brandSpan = header?.querySelector('span.lowercase');
-    expect(brandSpan?.textContent?.trim()).toBe('finzone');
+    const brandLogo = header?.querySelector('app-brand-logo');
+    expect(brandLogo).toBeTruthy();
 
-    const logoImg = header?.querySelector('img');
-    expect(logoImg).toBeNull();
+    const logoImg = header?.querySelector('app-brand-logo img');
+    expect(logoImg).toBeTruthy();
   });
 
   it('should clear sensitive credentials on init and reset on destroy', () => {

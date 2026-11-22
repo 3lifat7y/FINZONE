@@ -40,7 +40,7 @@ import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-mod
     <div class="h-screen h-[100dvh] w-full bg-[#F3F5F3] dark:bg-[#1C1F23] text-[#111315] dark:text-[#F3F5F3] flex overflow-hidden relative select-none" dir="rtl">
 
       <!-- Persistent Desktop Floating Sidebar (Rounded in both expanded and collapsed states) -->
-      <div class="hidden lg:flex flex-shrink-0 my-2 mr-2 ml-1.5 lg:my-3 lg:mr-3 lg:ml-2">
+      <div class="hidden lg:flex flex-shrink-0 my-2 mr-2 ml-1.5 lg:my-3 lg:mr-3 lg:ml-2 bg-transparent rounded-[24px]">
         <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
       </div>
 
@@ -95,7 +95,7 @@ import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-mod
               <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
-              <span>تحديث جديد متوفر لنظام FINZONE POS! يرجى إعادة التحميل لتطبيق أحدث الميزات.</span>
+              <span>تحديث جديد متوفر لنظام MONO POS! يرجى إعادة التحميل لتطبيق أحدث الميزات.</span>
             </div>
             <button
               type="button"

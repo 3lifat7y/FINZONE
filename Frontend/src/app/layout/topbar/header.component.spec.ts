@@ -115,6 +115,21 @@ describe('HeaderComponent', () => {
     expect(compiled.textContent).not.toContain('YOUNES PERFUMES & COSMETICS');
   });
 
+  it('should never display "متجر تجريبي" label in the header even if activeStore has demo name', () => {
+    (authServiceSpy.activeStore as any).set({
+      tenantId: 'demo-tenant',
+      storeName: 'متجر تجريبي',
+      role: 'TenantOwner',
+      isActive: true,
+      isCurrent: true
+    });
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).not.toContain('متجر تجريبي');
+    expect(component.storeDisplayName()).toBe('MONO');
+  });
+
   it('should render theme toggle button and toggle theme between dark and light independently', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const themeButton = compiled.querySelector('[data-testid="theme-toggle-button"]') as HTMLButtonElement;

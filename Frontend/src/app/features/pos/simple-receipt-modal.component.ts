@@ -31,7 +31,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
   template: `
     <app-modal
       [isOpen]="isOpen()"
-      [title]="'إيصال المبيعات المعتمد'"
+      [title]="isCompletedSale() ? 'إيصال المبيعات المعتمد' : 'معاينة إيصال المبيعات (80مم)'"
       [size]="'md'"
       (closed)="onClose()"
     >
@@ -46,26 +46,26 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <div class="flex items-center gap-2">
                 <span class="font-bold">تم إتمام عملية البيع وخصم المخزون بنجاح</span>
                 @if (receipt()?.invoiceNumber) {
-                  <span class="inline-flex items-center gap-1 font-mono text-[#F2BE45] bg-[#30213D] px-2 py-0.5 rounded border border-[#453157]">
+                  <span class="inline-flex items-center gap-1 font-mono text-emerald-800 dark:text-[#F2BE45] bg-emerald-100 dark:bg-[#30213D] px-2 py-0.5 rounded border border-emerald-300 dark:border-[#453157]">
                     <span>{{ receipt()?.invoiceNumber }}</span>
                     <app-copy-invoice-button [invoiceNumber]="receipt()!.invoiceNumber" />
                   </span>
                 }
               </div>
             </div>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-semibold border border-[#F2BE45]/30">
-              FINZONE POS
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-[#F2BE45]/20 text-emerald-800 dark:text-[#F2BE45] font-semibold border border-emerald-300 dark:border-[#F2BE45]/30">
+              MONO POS
             </span>
           </div>
         } @else {
-          <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/40 text-xs text-[#E5DEEC] flex items-center justify-between">
+          <div class="p-3.5 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-amber-300 dark:border-[#F2BE45]/40 text-xs text-[#111315] dark:text-[#E5DEEC] flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-              <svg class="w-5 h-5 text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 text-amber-700 dark:text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               <span class="font-bold">معاينة إيصال المبيعات الحراري (80مم)</span>
             </div>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-semibold border border-[#F2BE45]/30">
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-[#F2BE45]/20 text-amber-800 dark:text-[#F2BE45] font-semibold border border-amber-300 dark:border-[#F2BE45]/30">
               قيد التعديل
             </span>
           </div>
@@ -79,11 +79,17 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         >
           <!-- 1. Store Name with Brand Accent -->
           <div class="text-center pb-2.5 border-b-2 border-gray-900">
-            <div class="inline-block px-2 py-0.5 mb-1 rounded bg-[#F2BE45]/15 text-[#B45309] text-[10px] font-bold">
-              إيصال مبيعات معتمد
-            </div>
+            @if (isCompletedSale()) {
+              <div class="inline-block px-2.5 py-0.5 mb-1 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                فاتورة مبيعات معتمدة
+              </div>
+            } @else {
+              <div class="inline-block px-2.5 py-0.5 mb-1 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                إيصال مبدئي (غير معتمد)
+              </div>
+            }
             <h2 class="text-base font-black text-gray-900 tracking-tight leading-snug">
-              {{ receipt()?.storeName || 'FINZONE' }}
+              {{ receipt()?.storeName || 'MONO' }}
             </h2>
             <div class="w-16 h-0.5 bg-[#F2BE45] mx-auto mt-1"></div>
           </div>
@@ -103,48 +109,66 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </div>
           </div>
 
-          <!-- 4. Products, 5. Quantities, 6. Unit Selling Prices -->
+          <!-- 4. Products Table (4 Columns: Product, Qty, Unit Price, Line Total) -->
           <table class="w-full text-right text-[11px] border-collapse">
             <thead>
               <tr class="border-b-2 border-gray-900 text-gray-800 font-bold">
                 <th class="py-1.5 text-right font-bold">الصنف</th>
-                <th class="py-1.5 text-center font-bold w-14">الكمية</th>
-                <th class="py-1.5 text-left font-bold w-20">السعر</th>
+                <th class="py-1.5 text-center font-bold w-12">الكمية</th>
+                <th class="py-1.5 text-left font-bold w-16">السعر</th>
+                <th class="py-1.5 text-left font-bold w-18">الإجمالي</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
               @for (item of receipt()?.items; track $index) {
                 <tr>
-                  <td class="py-1.5 font-semibold text-gray-900 leading-tight">{{ item.productName }}</td>
+                  <td class="py-1.5 font-semibold text-gray-900 leading-tight break-words">{{ item.productName }}</td>
                   <td class="py-1.5 text-center font-bold font-mono text-gray-800">{{ item.quantity }}</td>
                   <td class="py-1.5 text-left font-bold font-mono text-gray-900">{{ item.unitSellingPrice | number:'1.2-2' }}</td>
+                  <td class="py-1.5 text-left font-bold font-mono text-gray-900">{{ (item.quantity * item.unitSellingPrice) | number:'1.2-2' }}</td>
                 </tr>
               }
             </tbody>
           </table>
 
-          <!-- 7. Total Amount, 8. Paid Amount, 9. Remaining Amount -->
+          <!-- Financial Totals Block -->
           <div class="pt-2.5 border-t-2 border-gray-900 space-y-1.5 text-xs">
-            <div class="flex justify-between items-center font-black text-sm text-gray-900">
+            <div class="flex justify-between items-center text-gray-700">
+              <span>المجموع الفرعي:</span>
+              <span class="font-mono font-bold">{{ subtotal() | number:'1.2-2' }} ج.م</span>
+            </div>
+            <div class="flex justify-between items-center text-gray-500 text-[11px]">
+              <span>ضريبة المبيعات (0% معتمد):</span>
+              <span class="font-mono font-semibold">0.00 ج.م</span>
+            </div>
+            <div class="flex justify-between items-center font-black text-sm text-gray-900 pt-1 border-t border-gray-200">
               <span>إجمالي الفاتورة:</span>
               <span class="font-mono text-base">{{ receipt()?.totalAmount | number:'1.2-2' }} ج.م</span>
             </div>
-            <div class="flex justify-between items-center text-gray-700 font-semibold">
-              <span>المدفوع:</span>
-              <span class="font-mono">{{ receipt()?.paidAmount | number:'1.2-2' }} ج.م</span>
-            </div>
-            <div
-              class="flex justify-between items-center font-bold pt-1 border-t border-dashed border-gray-300"
-              [ngClass]="(receipt()?.remainingAmount || 0) > 0 ? 'text-[#DC2626]' : 'text-gray-900'"
-            >
-              <span>المتبقي:</span>
-              <span class="font-mono text-sm">{{ receipt()?.remainingAmount | number:'1.2-2' }} ج.م</span>
-            </div>
+            @if (isCompletedSale()) {
+              <div class="flex justify-between items-center text-gray-700 font-semibold">
+                <span>المدفوع:</span>
+                <span class="font-mono">{{ receipt()?.paidAmount | number:'1.2-2' }} ج.م</span>
+              </div>
+              <div
+                class="flex justify-between items-center font-bold pt-1 border-t border-dashed border-gray-300"
+                [ngClass]="(receipt()?.remainingAmount || 0) > 0 ? 'text-[#DC2626]' : 'text-gray-900'"
+              >
+                <span>المتبقي الآجل:</span>
+                <span class="font-mono text-sm">{{ receipt()?.remainingAmount | number:'1.2-2' }} ج.م</span>
+              </div>
+            } @else {
+              <div class="flex justify-between items-center text-amber-700 font-bold pt-1 border-t border-dashed border-gray-300 text-[11px]">
+                <span>حالة الدفع:</span>
+                <span>مسودة بيع قيد التعديل (غير مدفوعة)</span>
+              </div>
+            }
           </div>
 
           <!-- Professional Brand Footer -->
           <div class="text-center pt-2.5 border-t border-gray-300 text-[10px] text-gray-600 space-y-0.5">
             <p class="font-bold text-gray-800">شكراً لزيارتكم • نسعد بخدمتكم دائماً</p>
+            <p class="text-[9px] text-gray-400">نظام MONO لإدارة نقاط البيع</p>
           </div>
         </div>
       </div>
@@ -155,6 +179,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <app-button
               variant="secondary"
               size="sm"
+              title="معاينة بيع جديدة"
+              aria-label="معاينة بيع جديدة"
               (btnClick)="onNewSale()"
             >
               معاملة بيع جديدة
@@ -187,17 +213,21 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
     @if (receipt()) {
       <!-- DEDICATED ISOLATED 80mm THERMAL RECEIPT CONTAINER (PRINT ONLY) -->
-      <!-- Renders strictly the 9 approved fields per DEC-07 without any application chrome -->
+      <!-- Strictly formatted for 80mm Continuous Thermal Printers (Xprinter XP-80) -->
       <div id="thermal-receipt-isolated-container" class="thermal-receipt-isolated-print" dir="rtl">
-        <!-- 1. Store Name -->
+        <!-- 1. Store Branding Header -->
         <div class="isolated-header">
-          <h1 class="store-brand-name">{{ receipt()?.storeName || 'FINZONE' }}</h1>
-          <div class="receipt-badge-title">إيصال مبيعات معتمد</div>
+          <h1 class="store-brand-name">{{ receipt()?.storeName || 'MONO' }}</h1>
+          @if (isCompletedSale()) {
+            <div class="receipt-badge-title">فاتورة مبيعات معتمدة</div>
+          } @else {
+            <div class="receipt-badge-title provisional-badge">إيصال مبدئي (غير معتمد ماليًا)</div>
+          }
         </div>
 
         <div class="isolated-divider-dashed"></div>
 
-        <!-- 2. Invoice Number & 3. Cairo Date/Time -->
+        <!-- 2. Invoice Metadata (Number & Cairo Date/Time) -->
         <div class="isolated-meta-block">
           <div class="meta-row">
             <span class="meta-label">رقم الفاتورة:</span>
@@ -211,13 +241,14 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
         <div class="isolated-divider-dashed"></div>
 
-        <!-- 4. Products, 5. Quantities, 6. Unit Selling Prices -->
+        <!-- 3. Items Table (4 Columns: Product, Qty, Unit Price, Line Total) -->
         <table class="isolated-items-table">
           <thead>
             <tr>
               <th class="th-name">الصنف</th>
               <th class="th-qty">الكمية</th>
               <th class="th-price">السعر</th>
+              <th class="th-total">الإجمالي</th>
             </tr>
           </thead>
           <tbody>
@@ -226,6 +257,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 <td class="td-name">{{ item.productName }}</td>
                 <td class="td-qty font-mono">{{ item.quantity }}</td>
                 <td class="td-price font-mono">{{ item.unitSellingPrice | number:'1.2-2' }}</td>
+                <td class="td-total font-mono">{{ (item.quantity * item.unitSellingPrice) | number:'1.2-2' }}</td>
               </tr>
             }
           </tbody>
@@ -233,27 +265,43 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
         <div class="isolated-divider-solid"></div>
 
-        <!-- 7. Total Amount, 8. Paid Amount, 9. Remaining Amount -->
+        <!-- 4. Totals Block: Subtotal, Zero Tax, Grand Total, Payments -->
         <div class="isolated-totals-block">
+          <div class="total-line subtotal-line">
+            <span>المجموع الفرعي:</span>
+            <span class="font-mono font-bold">{{ subtotal() | number:'1.2-2' }} ج.م</span>
+          </div>
+          <div class="total-line tax-line">
+            <span>ضريبة المبيعات (0%):</span>
+            <span class="font-mono">0.00 ج.م</span>
+          </div>
           <div class="total-line grand-total">
-            <span>إجمالي الفاتورة:</span>
+            <span>الإجمالي الكلي:</span>
             <span class="font-mono font-black">{{ receipt()?.totalAmount | number:'1.2-2' }} ج.م</span>
           </div>
-          <div class="total-line paid-total">
-            <span>المدفوع:</span>
-            <span class="font-mono">{{ receipt()?.paidAmount | number:'1.2-2' }} ج.م</span>
-          </div>
-          <div class="total-line remaining-total">
-            <span>المتبقي:</span>
-            <span class="font-mono">{{ receipt()?.remainingAmount | number:'1.2-2' }} ج.م</span>
-          </div>
+          @if (isCompletedSale()) {
+            <div class="total-line paid-total">
+              <span>المدفوع:</span>
+              <span class="font-mono">{{ receipt()?.paidAmount | number:'1.2-2' }} ج.م</span>
+            </div>
+            <div class="total-line remaining-total">
+              <span>المتبقي الآجل:</span>
+              <span class="font-mono font-bold">{{ receipt()?.remainingAmount | number:'1.2-2' }} ج.م</span>
+            </div>
+          } @else {
+            <div class="total-line provisional-note">
+              <span>حالة الفاتورة:</span>
+              <span class="font-bold">مسودة بيع (غير معتمدة)</span>
+            </div>
+          }
         </div>
 
         <div class="isolated-divider-dashed"></div>
 
-        <!-- Professional Arabic Brand Footer -->
+        <!-- 5. Professional Arabic Brand Footer -->
         <div class="isolated-footer">
-          <p>شكراً لزيارتكم</p>
+          <p class="footer-msg">شكراً لزيارتكم • نسعد بخدمتكم دائماً</p>
+          <p class="footer-sub">نظام MONO لإدارة نقاط البيع</p>
         </div>
       </div>
     }
@@ -263,10 +311,10 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     #thermal-receipt-isolated-container {
       display: none;
       box-sizing: border-box;
-      width: 72mm;
-      max-width: 72mm;
-      padding: 2mm 2.5mm 3mm 2.5mm;
-      font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      width: 76mm;
+      max-width: 76mm;
+      padding: 2mm 3mm 3mm 3mm;
+      font-family: 'IBM Plex Sans Arabic', 'Tajawal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       color: #000000;
       background: #ffffff;
       line-height: 1.35;
@@ -277,7 +325,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
     #thermal-receipt-isolated-container .isolated-header {
       text-align: center;
-      padding-bottom: 3px;
+      padding-bottom: 2px;
     }
 
     #thermal-receipt-isolated-container .store-brand-name {
@@ -285,31 +333,41 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       font-size: 16px;
       font-weight: 900;
       letter-spacing: -0.02em;
-      line-height: 1.25;
+      line-height: 1.2;
       color: #000000;
     }
 
     #thermal-receipt-isolated-container .receipt-badge-title {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       color: #000000;
+      letter-spacing: 0.5px;
+    }
+
+    #thermal-receipt-isolated-container .provisional-badge {
+      font-size: 10px;
+      font-weight: 800;
+      border: 1px dashed #000000;
+      padding: 1px 4px;
+      display: inline-block;
+      margin-top: 1px;
     }
 
     #thermal-receipt-isolated-container .isolated-divider-dashed {
-      border-top: 1.5px dashed #000000;
-      margin: 5px 0;
+      border-top: 1px dashed #000000;
+      margin: 4px 0;
       height: 0;
     }
 
     #thermal-receipt-isolated-container .isolated-divider-solid {
-      border-top: 2px solid #000000;
-      margin: 5px 0;
+      border-top: 1.5px solid #000000;
+      margin: 4px 0;
       height: 0;
     }
 
     #thermal-receipt-isolated-container .isolated-meta-block {
-      font-size: 11.5px;
-      line-height: 1.45;
+      font-size: 10.5px;
+      line-height: 1.4;
     }
 
     #thermal-receipt-isolated-container .meta-row {
@@ -329,8 +387,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     #thermal-receipt-isolated-container .isolated-items-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 11.5px;
-      margin: 3px 0;
+      font-size: 10.5px;
+      margin: 2px 0;
     }
 
     #thermal-receipt-isolated-container .isolated-items-table thead tr {
@@ -339,63 +397,98 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
     #thermal-receipt-isolated-container .th-name {
       text-align: right;
-      padding: 3px 0;
+      padding: 2.5px 0;
       font-weight: 800;
+      width: 40%;
     }
 
     #thermal-receipt-isolated-container .th-qty {
       text-align: center;
-      padding: 3px 0;
-      width: 42px;
+      padding: 2.5px 0;
+      width: 14%;
       font-weight: 800;
     }
 
     #thermal-receipt-isolated-container .th-price {
       text-align: left;
-      padding: 3px 0;
-      width: 65px;
+      padding: 2.5px 0;
+      width: 23%;
+      font-weight: 800;
+    }
+
+    #thermal-receipt-isolated-container .th-total {
+      text-align: left;
+      padding: 2.5px 0;
+      width: 23%;
       font-weight: 800;
     }
 
     #thermal-receipt-isolated-container .item-row {
       break-inside: avoid;
       page-break-inside: avoid;
+      border-bottom: 0.5px dotted #cccccc;
     }
 
     #thermal-receipt-isolated-container .td-name {
-      padding: 3px 0;
+      padding: 2.5px 0;
       font-weight: 700;
       line-height: 1.25;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      vertical-align: top;
     }
 
     #thermal-receipt-isolated-container .td-qty {
       text-align: center;
-      padding: 3px 0;
+      padding: 2.5px 0;
       font-weight: 700;
+      vertical-align: top;
     }
 
     #thermal-receipt-isolated-container .td-price {
       text-align: left;
-      padding: 3px 0;
+      padding: 2.5px 0;
       font-weight: 700;
+      vertical-align: top;
+    }
+
+    #thermal-receipt-isolated-container .td-total {
+      text-align: left;
+      padding: 2.5px 0;
+      font-weight: 800;
+      vertical-align: top;
     }
 
     #thermal-receipt-isolated-container .isolated-totals-block {
-      font-size: 12px;
-      line-height: 1.55;
-      padding-top: 3px;
+      font-size: 11px;
+      line-height: 1.45;
+      padding-top: 2px;
     }
 
     #thermal-receipt-isolated-container .total-line {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 1.5px;
+    }
+
+    #thermal-receipt-isolated-container .subtotal-line {
+      font-size: 10.5px;
+      color: #222222;
+    }
+
+    #thermal-receipt-isolated-container .tax-line {
+      font-size: 9.5px;
+      color: #444444;
     }
 
     #thermal-receipt-isolated-container .grand-total {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 900;
-      margin-bottom: 2px;
+      margin: 3px 0 2px 0;
+      padding: 2px 0;
+      border-top: 1px solid #000000;
+      border-bottom: 1px solid #000000;
     }
 
     #thermal-receipt-isolated-container .paid-total {
@@ -406,24 +499,39 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       font-weight: 800;
     }
 
+    #thermal-receipt-isolated-container .provisional-note {
+      font-size: 10px;
+      font-weight: 700;
+    }
+
     #thermal-receipt-isolated-container .isolated-footer {
       text-align: center;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding-top: 4px;
-      margin-top: 5px;
+      padding-top: 3px;
+      margin-top: 3px;
+    }
+
+    #thermal-receipt-isolated-container .footer-msg {
+      margin: 0;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    #thermal-receipt-isolated-container .footer-sub {
+      margin: 1px 0 0 0;
+      font-size: 8.5px;
+      color: #444444;
     }
 
     @media print {
       body.printing-thermal-receipt #thermal-receipt-isolated-container {
         display: block !important;
         position: static !important;
-        width: 72mm !important;
-        max-width: 72mm !important;
-        min-width: 72mm !important;
+        width: 76mm !important;
+        max-width: 76mm !important;
+        min-width: 76mm !important;
         box-sizing: border-box !important;
-        padding: 2mm 2.5mm 3mm 2.5mm !important;
-        margin: 0 !important;
+        padding: 2mm 3mm 3mm 3mm !important;
+        margin: 0 auto !important;
         direction: rtl !important;
         text-align: right !important;
         writing-mode: horizontal-tb !important;
@@ -449,6 +557,12 @@ export class SimpleReceiptModalComponent {
 
   readonly isPrinting = signal<boolean>(false);
 
+  readonly subtotal = computed(() => {
+    const r = this.receipt();
+    if (!r || !r.items) return 0;
+    return r.items.reduce((sum, item) => sum + (item.quantity * item.unitSellingPrice), 0);
+  });
+
   onClose(): void {
     this.closed.emit();
   }
@@ -457,11 +571,18 @@ export class SimpleReceiptModalComponent {
     this.newSale.emit();
   }
 
-  printReceipt(): void {
+  printReceipt(onAfterPrint?: () => void, jobTitle?: string): void {
     const data = this.receipt();
     if (!data) return;
 
-    this.printManager.printThermalReceipt('thermal-receipt-isolated-container');
+    if (onAfterPrint || jobTitle) {
+      const title = jobTitle || (this.isCompletedSale()
+        ? `فاتورة-${data.invoiceNumber}`
+        : `إيصال-مبدئي-${data.invoiceNumber}`);
+      this.printManager.printThermalReceipt('thermal-receipt-isolated-container', onAfterPrint, title);
+    } else {
+      this.printManager.printThermalReceipt('thermal-receipt-isolated-container');
+    }
   }
 
   manualBrowserPrint(): void {

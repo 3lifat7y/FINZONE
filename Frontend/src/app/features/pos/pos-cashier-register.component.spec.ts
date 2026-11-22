@@ -487,7 +487,7 @@ describe('PosCashierRegisterComponent', () => {
 
       expect(component.cart().length).toBe(0);
       expect(component.isSaleCompleted()).toBeFalse();
-      expect(component.posMode()).toBe('PriceLookup');
+      expect(component.posMode()).toBe('Invoice');
       expect(component.receiptModalOpen()).toBeFalse();
       expect(component.completedReceipt()).toBeNull();
     });
@@ -1066,7 +1066,7 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.cart().length).toBe(1);
 
       component.startNewSaleTransaction();
-      expect(component.posMode()).toBe('PriceLookup');
+      expect(component.posMode()).toBe('Invoice');
     });
 
     it('11. No new invoice is created automatically after sale completion until explicitly requested', () => {
@@ -1080,7 +1080,7 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.cart().length).toBe(1);
 
       component.startNewSaleTransaction();
-      expect(component.posMode()).toBe('PriceLookup');
+      expect(component.posMode()).toBe('Invoice');
       expect(component.cart().length).toBe(0);
       expect(component.currentDraftId()).toBeNull();
       expect(component.currentDraftInvoiceNumber()).toBeNull();
@@ -1115,6 +1115,7 @@ describe('PosCashierRegisterComponent', () => {
 
   describe('Mobile Camera Barcode Scanner POS Integration', () => {
     it('should display product details when scanned via mobile camera in Price Lookup mode', () => {
+      component.switchToPriceLookup();
       expect(component.posMode()).toBe('PriceLookup');
 
       // Product with leading zeros

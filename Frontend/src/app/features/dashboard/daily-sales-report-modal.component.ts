@@ -24,12 +24,12 @@ import { ButtonComponent } from '../../shared/components/button/button.component
     >
       <div class="space-y-4 select-none" dir="rtl">
         <!-- Header Info Pill -->
-        <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#E5DEEC] flex items-center justify-between">
+        <div class="p-3.5 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] text-xs text-[#111315] dark:text-[#E5DEEC] flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-            <span class="font-bold text-[#F4EFF8]">ملخص حركة مبيعات اليوم (توقيت القاهرة)</span>
+            <svg class="w-4 h-4 text-amber-700 dark:text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span class="font-bold text-[#111315] dark:text-[#F4EFF8]">ملخص حركة مبيعات اليوم (توقيت القاهرة)</span>
           </div>
-          <span class="px-2.5 py-0.5 rounded-full bg-[#1C1426] border border-[#F2BE45]/40 text-[#F2BE45] font-mono font-bold text-xs">
+          <span class="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#1C1F23] border border-amber-300 dark:border-[#F2BE45]/40 text-amber-800 dark:text-[#F2BE45] font-mono font-bold text-xs">
             {{ summary()?.dateLocal || 'اليوم' }}
           </span>
         </div>
@@ -118,7 +118,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 
           <!-- Professional Report Footer -->
           <div class="text-center pt-2.5 border-t border-gray-300 text-[10px] text-gray-600 space-y-0.5">
-            <p class="font-bold text-gray-800">نظام FINZONE لإدارة نقاط البيع • تقرير إداري معتمد</p>
+            <p class="font-bold text-gray-800">نظام MONO لإدارة نقاط البيع • تقرير إداري معتمد</p>
           </div>
         </div>
       </div>
@@ -216,7 +216,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 
         <!-- Report Footer -->
         <div class="isolated-footer">
-          <p>نظام FINZONE لإدارة نقاط البيع • تقرير إداري معتمد</p>
+          <p>نظام MONO لإدارة نقاط البيع • تقرير إداري معتمد</p>
         </div>
       </div>
     }
@@ -358,11 +358,11 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 export class DailySalesReportModalComponent {
   private readonly printManager = inject(PrintManagerService);
 
-  readonly storeName = input<string>('FINZONE');
+  readonly storeName = input<string>('MONO');
 
   getStoreName(): string {
     const inputName = this.storeName();
-    if (inputName && inputName !== 'FINZONE') return inputName;
+    if (inputName && inputName !== 'MONO') return inputName;
     try {
       const data = sessionStorage.getItem('finzone_pos_user_info') || localStorage.getItem('finzone_pos_user_info');
       if (data) {
@@ -374,7 +374,7 @@ export class DailySalesReportModalComponent {
     } catch {
       // ignore
     }
-    return inputName || 'FINZONE';
+    return inputName || 'MONO';
   }
 
   readonly isOpen = input<boolean>(false);

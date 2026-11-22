@@ -44,18 +44,17 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
   template: `
     <div class="space-y-6 select-none" dir="rtl">
       <!-- Dashboard Header -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm">
         <div class="space-y-1">
           <div class="flex items-center gap-3">
-            
-            <h1 class="text-xl md:text-2xl font-black text-[#F4EFF8] tracking-tight">
+            <h1 class="text-xl md:text-2xl font-black text-[#111315] dark:text-[#F4EFF8] tracking-tight">
               لوحة العمليات اليومية
             </h1>
-            <span class="px-2.5 py-0.5 rounded-full bg-[#30213D] border border-[#453157] text-xs font-mono text-[#D99B32] font-semibold whitespace-nowrap flex-shrink-0">
+            <span class="px-2.5 py-0.5 rounded-full bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] text-xs font-mono text-amber-700 dark:text-[#D99B32] font-semibold whitespace-nowrap flex-shrink-0">
               توقيت القاهرة (DEC-12)
             </span>
           </div>
-          <p class="text-xs md:text-sm text-[#B9AFC2]">
+          <p class="text-xs md:text-sm text-[#555E57] dark:text-[#B9AFC2]">
             ملخص مبيعات ونشاط المتجر لهذا اليوم
           </p>
         </div>
@@ -67,7 +66,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             type="button"
             (click)="refreshData()"
             [disabled]="dashboardService.isRefreshing() || dashboardService.isLoading()"
-            class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-xs text-[#E5DEEC] flex items-center gap-2 transition-all disabled:opacity-50"
+            class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#F2BE45]/60 text-xs text-[#111315] dark:text-[#E5DEEC] flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-sm"
             title="تحديث البيانات يدويًا"
           >
             <span
@@ -84,7 +83,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               }
             </span>
             @if (dashboardService.lastRefreshed(); as lr) {
-              <span class="text-[10px] text-[#A69AA8] font-mono hidden md:inline">
+              <span class="text-[10px] text-[#737C75] dark:text-[#A69AA8] font-mono hidden md:inline">
                 ({{ lr | date:'HH:mm:ss' }})
               </span>
             }
@@ -94,7 +93,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           @if (authService.hasSection('Sales')) {
             <button
               type="button"
-              (click)="navigateTo('/pos')"
+              (click)="onQuickSale()"
               title="بدء فاتورة بيع جديدة (F2)"
               class="min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
             >
@@ -108,9 +107,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <button
               type="button"
               (click)="navigateTo('/purchases/create')"
-              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5 whitespace-nowrap"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-xs font-semibold text-[#111315] dark:text-[#F4EFF8] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-sm"
             >
-              <svg class="w-4 h-4 text-[#D99B32]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+              <svg class="w-4 h-4 text-amber-700 dark:text-[#D99B32]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
               <span>فاتورة مشتريات</span>
             </button>
           }
@@ -120,9 +119,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <button
               type="button"
               (click)="navigateTo('/inventory')"
-              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5 whitespace-nowrap"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-xs font-semibold text-[#111315] dark:text-[#F4EFF8] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-sm"
             >
-              <svg class="w-4 h-4 text-[#A69AA8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+              <svg class="w-4 h-4 text-[#737C75] dark:text-[#A69AA8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
               <span>فحص المخزون</span>
             </button>
           }
@@ -131,15 +130,15 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
       <!-- Error Banner with Retry -->
       @if (dashboardService.error()) {
-        <div class="p-4 rounded-xl bg-[#450A0A]/80 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center justify-between gap-3 animate-fade-in">
+        <div class="p-4 rounded-xl bg-red-50 dark:bg-[#450A0A]/80 border border-red-300 dark:border-[#EF4444] text-xs text-red-700 dark:text-[#FCA5A5] flex items-center justify-between gap-3 animate-fade-in shadow-sm">
           <div class="flex items-center gap-2">
-            <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <svg class="w-4 h-4 text-red-600 dark:text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             <span>{{ dashboardService.error() }}</span>
           </div>
           <button
             type="button"
             (click)="refreshData()"
-            class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#EF4444] text-white font-bold hover:bg-[#DC2626] transition-colors"
+            class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-red-600 text-white font-bold hover:bg-red-700 transition-colors cursor-pointer"
           >
             إعادة المحاولة
           </button>
@@ -149,89 +148,89 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       <!-- Daily Cairo Summary Metrics Cards (6-Grid) -->
       @if (dashboardService.isLoading() && !dashboardService.summary()) {
         <!-- Skeleton Loading Grid -->
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-3.5" [ngClass]="authService.hasSection('Sales') ? 'lg:grid-cols-6' : 'lg:grid-cols-5'">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5" [ngClass]="authService.hasSection('Sales') ? 'lg:grid-cols-6' : 'lg:grid-cols-5'">
           @for (i of (authService.hasSection('Sales') ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]); track i) {
-            <div class="h-28 rounded-2xl bg-[#30213D]/40 border border-[#453157] p-4 animate-pulse space-y-3">
-              <div class="h-3 w-16 bg-[#453157] rounded"></div>
-              <div class="h-6 w-24 bg-[#453157] rounded"></div>
-              <div class="h-2 w-20 bg-[#453157] rounded"></div>
+            <div class="h-28 rounded-2xl bg-[#F3F5F3] dark:bg-[#25292E]/40 border border-[#D0DCD2] dark:border-[#2D3339] p-4 animate-pulse space-y-3">
+              <div class="h-3 w-16 bg-[#D0DCD2] dark:bg-[#453157] rounded"></div>
+              <div class="h-6 w-24 bg-[#D0DCD2] dark:bg-[#453157] rounded"></div>
+              <div class="h-2 w-20 bg-[#D0DCD2] dark:bg-[#453157] rounded"></div>
             </div>
           }
         </div>
       } @else {
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-3.5" [ngClass]="authService.hasSection('Sales') ? 'lg:grid-cols-6' : 'lg:grid-cols-5'">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5" [ngClass]="authService.hasSection('Sales') ? 'lg:grid-cols-6' : 'lg:grid-cols-5'">
           <!-- Card 1: Total Sales Today (Cairo) -->
-          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#F2BE45] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
-            <div class="text-[11px] font-bold text-[#B9AFC2]">إجمالي مبيعات اليوم</div>
-            <div class="my-2">
-              <span class="text-xl lg:text-2xl font-black text-[#F2BE45] font-mono tracking-tight">
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-amber-500 shadow-sm flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#555E57] dark:text-[#B9AFC2]">إجمالي مبيعات اليوم</div>
+            <div class="my-2 min-w-0">
+              <span class="text-xl lg:text-2xl font-black text-amber-700 dark:text-[#F2BE45] font-mono tracking-tight truncate block">
                 {{ dashboardService.summary()?.totalSalesAmount || 0 | number:'1.2-2' }}
+                <span class="text-xs text-amber-800 dark:text-[#D99B32] font-bold mr-1">ج.م</span>
               </span>
-              <span class="text-xs text-[#D99B32] font-bold mr-1">ج.م</span>
             </div>
-            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+            <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
               <span>صافي اليوم</span>
-              <span class="text-[#F2BE45]">بتوقيت القاهرة</span>
+              <span class="text-amber-700 dark:text-[#F2BE45] font-semibold">بتوقيت القاهرة</span>
             </div>
           </div>
 
           <!-- Card 2: Cash Tenders -->
-          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#22C55E] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
-            <div class="text-[11px] font-bold text-[#B9AFC2]">المقبوضات النقدية</div>
-            <div class="my-2">
-              <span class="text-xl lg:text-2xl font-black text-[#4ADE80] font-mono tracking-tight">
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-emerald-600 shadow-sm flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#555E57] dark:text-[#B9AFC2]">المقبوضات النقدية</div>
+            <div class="my-2 min-w-0">
+              <span class="text-xl lg:text-2xl font-black text-emerald-700 dark:text-[#4ADE80] font-mono tracking-tight truncate block">
                 {{ dashboardService.summary()?.cashPaymentsTotal || 0 | number:'1.2-2' }}
+                <span class="text-xs text-emerald-700 dark:text-[#22C55E] font-bold mr-1">ج.م</span>
               </span>
-              <span class="text-xs text-[#22C55E] font-bold mr-1">ج.م</span>
             </div>
-            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+            <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
               <span>سيولة الخزينة</span>
-              <span class="text-[#4ADE80]">نقدًا (كاش)</span>
+              <span class="text-emerald-700 dark:text-[#4ADE80] font-semibold">نقدًا (كاش)</span>
             </div>
           </div>
 
           <!-- Card 3: Electronic Wallet Tenders -->
-          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#3B82F6] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
-            <div class="text-[11px] font-bold text-[#B9AFC2]">المحافظ الإلكترونية</div>
-            <div class="my-2">
-              <span class="text-xl lg:text-2xl font-black text-[#60A5FA] font-mono tracking-tight">
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-blue-600 shadow-sm flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#555E57] dark:text-[#B9AFC2]">المحافظ الإلكترونية</div>
+            <div class="my-2 min-w-0">
+              <span class="text-xl lg:text-2xl font-black text-blue-700 dark:text-[#60A5FA] font-mono tracking-tight truncate block">
                 {{ dashboardService.summary()?.electronicWalletPaymentsTotal || 0 | number:'1.2-2' }}
+                <span class="text-xs text-blue-700 dark:text-[#3B82F6] font-bold mr-1">ج.م</span>
               </span>
-              <span class="text-xs text-[#3B82F6] font-bold mr-1">ج.م</span>
             </div>
-            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+            <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
               <span>إنستاباي / فودافون</span>
-              <span class="text-[#60A5FA]">إلكتروني</span>
+              <span class="text-blue-700 dark:text-[#60A5FA] font-semibold">إلكتروني</span>
             </div>
           </div>
 
           <!-- Card 4: Remaining Credit Today -->
-          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#F59E0B] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
-            <div class="text-[11px] font-bold text-[#B9AFC2]">المتبقي الآجل اليوم</div>
-            <div class="my-2">
-              <span class="text-xl lg:text-2xl font-black text-[#FCD34D] font-mono tracking-tight">
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-amber-600 shadow-sm flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#555E57] dark:text-[#B9AFC2]">المتبقي الآجل اليوم</div>
+            <div class="my-2 min-w-0">
+              <span class="text-xl lg:text-2xl font-black text-amber-800 dark:text-[#FCD34D] font-mono tracking-tight truncate block">
                 {{ dashboardService.summary()?.totalRemainingAmount || 0 | number:'1.2-2' }}
+                <span class="text-xs text-amber-700 dark:text-[#F59E0B] font-bold mr-1">ج.م</span>
               </span>
-              <span class="text-xs text-[#F59E0B] font-bold mr-1">ج.م</span>
             </div>
-            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+            <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
               <span>فواتير آجلة</span>
-              <span class="text-[#FCD34D]">ديون اليوم</span>
+              <span class="text-amber-800 dark:text-[#FCD34D] font-semibold">ديون اليوم</span>
             </div>
           </div>
 
           <!-- Card 5: Invoices Count Today -->
-          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#A855F7] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
-            <div class="text-[11px] font-bold text-[#B9AFC2]">عدد فواتير اليوم</div>
-            <div class="my-2">
-              <span class="text-xl lg:text-2xl font-black text-[#C084FC] font-mono tracking-tight">
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-purple-600 shadow-sm flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#555E57] dark:text-[#B9AFC2]">عدد فواتير اليوم</div>
+            <div class="my-2 min-w-0">
+              <span class="text-xl lg:text-2xl font-black text-purple-700 dark:text-[#C084FC] font-mono tracking-tight truncate block">
                 {{ dashboardService.summary()?.totalInvoicesCount || 0 }}
+                <span class="text-xs text-purple-700 dark:text-[#A855F7] font-bold mr-1">فاتورة</span>
               </span>
-              <span class="text-xs text-[#A855F7] font-bold mr-1">فاتورة</span>
             </div>
-            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+            <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
               <span>عمليات مكتملة</span>
-              <span class="text-[#C084FC]">100% ناجحة</span>
+              <span class="text-purple-700 dark:text-[#C084FC] font-semibold">100% ناجحة</span>
             </div>
           </div>
 
@@ -239,22 +238,22 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           @if (authService.hasSection('Sales')) {
             <div
               (click)="openDraftsDrawer()"
-              class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#FB923C] shadow-lg flex flex-col justify-between cursor-pointer hover:border-[#FB923C] hover:scale-[1.01] transition-all group"
+              class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-orange-500 shadow-sm flex flex-col justify-between cursor-pointer hover:border-orange-500 hover:scale-[1.01] transition-all group"
               title="انقر لاستعراض أو استكمال المسودات المفتوحة"
             >
-              <div class="text-[11px] font-bold text-[#B9AFC2] flex items-center justify-between">
+              <div class="text-[11px] font-bold text-[#555E57] dark:text-[#B9AFC2] flex items-center justify-between">
                 <span>المسودات المعلقة</span>
-                <svg class="w-4 h-4 text-[#FB923C] group-hover:translate-x-[-2px] transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/></svg>
+                <svg class="w-4 h-4 text-orange-600 dark:text-[#FB923C] group-hover:translate-x-[-2px] transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/></svg>
               </div>
-              <div class="my-2">
-                <span class="text-xl lg:text-2xl font-black text-[#FDBA74] font-mono tracking-tight">
+              <div class="my-2 min-w-0">
+                <span class="text-xl lg:text-2xl font-black text-orange-700 dark:text-[#FDBA74] font-mono tracking-tight truncate block">
                   {{ dashboardService.activeDraftsCount() }}
+                  <span class="text-xs text-orange-700 dark:text-[#FB923C] font-bold mr-1">مسودة</span>
                 </span>
-                <span class="text-xs text-[#FB923C] font-bold mr-1">مسودة</span>
               </div>
-              <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+              <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
                 <span>قيد الانتظار</span>
-                <span class="text-[#FDBA74] underline font-semibold">استعراض المسودات</span>
+                <span class="text-orange-700 dark:text-[#FDBA74] underline font-semibold">استعراض المسودات</span>
               </div>
             </div>
           }
@@ -264,16 +263,16 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       <!-- Row 2: Today's Invoices Feed (Full-Width) — Sales section only -->
       @if (authService.hasSection('Sales')) {
       <div class="w-full space-y-4">
-        <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm space-y-4">
             <!-- Table Header Bar -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#453157]">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#D0DCD2] dark:border-[#2D3339]">
               <div class="flex items-center gap-2.5">
-                <h2 class="text-base font-bold text-[#F4EFF8]">فواتير اليوم المكتملة</h2>
-                <span class="px-2 py-0.5 rounded-full bg-[#30213D] border border-[#453157] text-xs font-mono font-bold text-[#F2BE45]">
+                <h2 class="text-base font-bold text-[#111315] dark:text-[#F4EFF8]">فواتير اليوم المكتملة</h2>
+                <span class="px-2 py-0.5 rounded-full bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] text-xs font-mono font-bold text-amber-700 dark:text-[#F2BE45]">
                   {{ filteredTodayInvoices().length }}
                 </span>
                 @if (dashboardService.isRefreshing()) {
-                  <span class="text-[11px] text-[#F2BE45] animate-pulse flex items-center gap-1 mr-2">
+                  <span class="text-[11px] text-amber-700 dark:text-[#F2BE45] animate-pulse flex items-center gap-1 mr-2">
                     <span>تحديث حي...</span>
                   </span>
                 }
@@ -285,7 +284,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                   type="button"
                   id="print-daily-sales-report-btn"
                   (click)="openDailyReportModal()"
-                  class="px-3 py-1.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] border border-[#14B8A6]/40 text-xs text-white flex items-center gap-1.5 font-bold transition-all shadow-sm cursor-pointer"
+                  class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-xs text-white flex items-center gap-1.5 font-bold transition-all shadow-sm cursor-pointer"
                   title="طباعة تقرير مبيعات اليوم على طابعة إيصالات 80mm"
                 >
                   <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -298,7 +297,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     type="text"
                     [(ngModel)]="searchQuery"
                     placeholder="بحث برقم الفاتورة أو العميل..."
-                    class="w-full px-3 py-1.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none transition-colors"
+                    class="w-full px-3 py-2 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] text-xs text-[#111315] dark:text-[#F4EFF8] placeholder-[#737C75] dark:placeholder-[#A69AA8] focus:border-amber-400 focus:outline-none transition-colors"
                   />
                 </div>
               </div>
@@ -311,34 +310,34 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                   title="لا توجد فواتير مبيعات مسجلة اليوم"
                   description="لم يتم إتمام أي عمليات بيع بتوقيت القاهرة حتى الآن، أو لا توجد نتائج مطابقة لبحثك."
                   actionLabel="بدء أول عملية بيع الآن"
-                  (action)="navigateTo('/pos')"
+                  (action)="onQuickSale()"
                 />
               </div>
             } @else {
-              <!-- Desktop Table View -->
-              <div class="hidden md:block overflow-x-auto rounded-xl border border-[#453157] touch-scroll hide-scrollbar">
-                <table class="w-full text-xs text-right select-text min-w-[640px]">
-                  <thead class="bg-[#30213D] text-[#D99B32] font-bold border-b border-[#453157]">
+              <!-- Desktop Table View with Controlled Horizontal Scroll -->
+              <div class="hidden md:block overflow-x-auto rounded-xl border border-[#D0DCD2] dark:border-[#2D3339] touch-scroll hide-scrollbar">
+                <table class="w-full text-xs text-right select-text min-w-[850px]">
+                  <thead class="bg-[#F3F5F3] dark:bg-[#25292E] text-[#555E57] dark:text-[#D99B32] font-bold border-b border-[#D0DCD2] dark:border-[#2D3339]">
                     <tr>
-                      <th class="p-3">رقم الفاتورة</th>
-                      <th class="p-3">الوقت المحلي</th>
-                      <th class="p-3">العميل</th>
-                      <th class="p-3 text-left">الإجمالي</th>
-                      <th class="p-3 text-left">المدفوع</th>
-                      <th class="p-3 text-left">المتبقي</th>
-                      <th class="p-3 text-center">حالة السداد</th>
-                      <th class="p-3 text-center">إجراءات</th>
+                      <th class="p-3 w-32 whitespace-nowrap">رقم الفاتورة</th>
+                      <th class="p-3 w-28 whitespace-nowrap">الوقت المحلي</th>
+                      <th class="p-3 min-w-[140px]">العميل</th>
+                      <th class="p-3 text-left w-28 whitespace-nowrap">الإجمالي</th>
+                      <th class="p-3 text-left w-28 whitespace-nowrap">المدفوع</th>
+                      <th class="p-3 text-left w-28 whitespace-nowrap">المتبقي</th>
+                      <th class="p-3 text-center w-32 whitespace-nowrap">حالة السداد</th>
+                      <th class="p-3 text-center w-28 whitespace-nowrap">إجراءات</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-[#453157] text-[#E5DEEC]">
+                  <tbody class="divide-y divide-[#D0DCD2] dark:divide-[#2D3339] text-[#111315] dark:text-[#E5DEEC]">
                     @for (inv of filteredTodayInvoices(); track inv.id) {
-                      <tr class="hover:bg-[#30213D]/60 transition-colors">
+                      <tr class="hover:bg-[#F8FAF8] dark:hover:bg-[#25292E]/60 transition-colors">
                         <!-- Invoice Number -->
-                        <td class="p-3 font-mono font-bold text-[#F4EFF8]">
+                        <td class="p-3 font-mono font-bold text-[#111315] dark:text-[#F4EFF8] whitespace-nowrap">
                           <div class="inline-flex items-center gap-1.5">
                             <a
                               [routerLink]="['/sales', inv.id]"
-                              class="hover:text-[#F2BE45] underline transition-colors"
+                              class="hover:text-amber-700 dark:hover:text-[#F2BE45] underline transition-colors"
                               title="عرض تفاصيل الفاتورة"
                             >
                               {{ inv.invoiceNumber }}
@@ -348,53 +347,55 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         </td>
 
                         <!-- Local Cairo Time -->
-                        <td class="p-3 font-mono text-[11px] text-[#B9AFC2]">
+                        <td class="p-3 font-mono text-[11px] text-[#555E57] dark:text-[#B9AFC2] whitespace-nowrap">
                           {{ inv.dateTimeLocal }}
                         </td>
 
                         <!-- Customer -->
-                        <td class="p-3 text-[#F4EFF8]">
+                        <td class="p-3 text-[#111315] dark:text-[#F4EFF8] font-medium">
                           {{ inv.customerName || 'عميل نقدي' }}
                         </td>
 
                         <!-- Total Amount -->
-                        <td class="p-3 font-mono font-bold text-[#F2BE45] text-left whitespace-nowrap">{{ inv.totalAmount | number:'1.2-2' }} ج.م
+                        <td class="p-3 font-mono font-bold text-amber-700 dark:text-[#F2BE45] text-left whitespace-nowrap">
+                          {{ inv.totalAmount | number:'1.2-2' }} ج.م
                         </td>
 
                         <!-- Paid Amount -->
-                        <td class="p-3 font-mono text-[#4ADE80] text-left whitespace-nowrap">{{ inv.paidAmount | number:'1.2-2' }} ج.م
+                        <td class="p-3 font-mono text-emerald-700 dark:text-[#4ADE80] font-bold text-left whitespace-nowrap">
+                          {{ inv.paidAmount | number:'1.2-2' }} ج.م
                         </td>
 
                         <!-- Remaining Amount -->
-                        <td class="p-3 font-mono text-left whitespace-nowrap" [class.text-[#F87171]]="inv.remainingAmount > 0" [class.text-[#A69AA8]]="inv.remainingAmount === 0">
+                        <td class="p-3 font-mono text-left whitespace-nowrap font-bold" [class.text-red-600]="inv.remainingAmount > 0" [class.text-[#555E57]]="inv.remainingAmount === 0" [class.dark:text-[#A69AA8]]="inv.remainingAmount === 0">
                           {{ inv.remainingAmount | number:'1.2-2' }} ج.م
                         </td>
 
                         <!-- Payment Status Badge -->
-                        <td class="p-3 text-center">
+                        <td class="p-3 text-center whitespace-nowrap">
                           @if (inv.paymentStatus === 'Paid') {
-                            <span class="px-2 py-0.5 rounded-full bg-[#14532D]/60 text-[#86EFAC] text-[10px] font-bold border border-[#22C55E]/40">
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-[#14532D]/60 text-emerald-800 dark:text-[#86EFAC] text-[10px] font-bold border border-emerald-300 dark:border-[#22C55E]/40 whitespace-nowrap inline-block">
                               مسددة بالكامل
                             </span>
                           } @else if (inv.paymentStatus === 'PartiallyPaid') {
-                            <span class="px-2 py-0.5 rounded-full bg-[#78350F]/60 text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40">
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-[#78350F]/60 text-amber-800 dark:text-[#FCD34D] text-[10px] font-bold border border-amber-300 dark:border-[#F59E0B]/40 whitespace-nowrap inline-block">
                               مسددة جزئياً
                             </span>
                           } @else {
-                            <span class="px-2 py-0.5 rounded-full bg-[#7F1D1D]/60 text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40">
+                            <span class="px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-[#7F1D1D]/60 text-red-800 dark:text-[#FCA5A5] text-[10px] font-bold border border-red-300 dark:border-[#EF4444]/40 whitespace-nowrap inline-block">
                               غير مسددة
                             </span>
                           }
                         </td>
 
                         <!-- Actions -->
-                        <td class="p-3 text-center">
+                        <td class="p-3 text-center whitespace-nowrap">
                           <div class="flex items-center justify-center gap-1.5">
                             <!-- Details View -->
                             <button
                               type="button"
                               (click)="navigateTo('/sales/' + inv.id)"
-                              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-[#F4EFF8] text-xs transition-colors"
+                              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#F2BE45] text-[#111315] dark:text-[#F4EFF8] text-xs transition-colors cursor-pointer"
                               title="عرض تفاصيل الفاتورة والمواد"
                             >
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
@@ -404,7 +405,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                             <button
                               type="button"
                               (click)="printInvoiceReceipt(inv.id)"
-                              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs transition-colors cursor-pointer"
+                              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs transition-colors cursor-pointer shadow-sm"
                               title="طباعة الإيصال البسيط (DEC-07)"
                             >
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -415,7 +416,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                               <button
                                 type="button"
                                 (click)="navigateTo('/sales/credit/' + inv.id + '/pay')"
-                                class="min-h-[32px] px-2.5 py-1 inline-flex items-center justify-center rounded-lg bg-[#78350F]/60 border border-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#100B18] text-[#FCD34D] text-xs font-bold transition-all"
+                                class="min-h-[32px] px-2.5 py-1 inline-flex items-center justify-center rounded-lg bg-amber-100 dark:bg-[#78350F]/60 border border-amber-400 dark:border-[#F59E0B] hover:bg-amber-400 hover:text-[#100B18] text-amber-900 dark:text-[#FCD34D] text-xs font-bold transition-all cursor-pointer"
                                 title="تحصيل المبلغ المتبقي"
                               >
                                 سداد
@@ -432,13 +433,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <!-- Mobile Cards View (< 768px) -->
               <div class="block md:hidden space-y-3">
                 @for (inv of filteredTodayInvoices(); track inv.id) {
-                  <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-4 shadow-sm space-y-3 transition-colors">
+                  <div class="rounded-xl border border-[#D0DCD2] dark:border-[#2D3339] bg-white dark:bg-[#1C1F23] p-4 shadow-sm space-y-3 transition-colors">
                     <!-- Top Row: Invoice Number + Badge -->
-                    <div class="flex items-center justify-between gap-2 border-b border-[#453157]/50 pb-2.5">
-                      <div class="inline-flex items-center gap-1.5 font-mono font-bold text-sm text-[#F4EFF8]">
+                    <div class="flex items-center justify-between gap-2 border-b border-[#D0DCD2] dark:border-[#2D3339] pb-2.5">
+                      <div class="inline-flex items-center gap-1.5 font-mono font-bold text-sm text-[#111315] dark:text-[#F4EFF8]">
                         <a
                           [routerLink]="['/sales', inv.id]"
-                          class="hover:text-[#F2BE45] underline transition-colors"
+                          class="hover:text-amber-700 dark:hover:text-[#F2BE45] underline transition-colors"
                         >
                           {{ inv.invoiceNumber }}
                         </a>
@@ -446,15 +447,15 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                       </div>
                       <div>
                         @if (inv.paymentStatus === 'Paid') {
-                          <span class="px-2.5 py-0.5 rounded-full bg-[#14532D]/60 text-[#86EFAC] text-[11px] font-bold border border-[#22C55E]/40">
+                          <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-[#14532D]/60 text-emerald-800 dark:text-[#86EFAC] text-[11px] font-bold border border-emerald-300 dark:border-[#22C55E]/40">
                             مسددة بالكامل
                           </span>
                         } @else if (inv.paymentStatus === 'PartiallyPaid') {
-                          <span class="px-2.5 py-0.5 rounded-full bg-[#78350F]/60 text-[#FCD34D] text-[11px] font-bold border border-[#F59E0B]/40">
+                          <span class="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-[#78350F]/60 text-amber-800 dark:text-[#FCD34D] text-[11px] font-bold border border-amber-300 dark:border-[#F59E0B]/40">
                             مسددة جزئياً
                           </span>
                         } @else {
-                          <span class="px-2.5 py-0.5 rounded-full bg-[#7F1D1D]/60 text-[#FCA5A5] text-[11px] font-bold border border-[#EF4444]/40">
+                          <span class="px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-[#7F1D1D]/60 text-red-800 dark:text-[#FCA5A5] text-[11px] font-bold border border-red-300 dark:border-[#EF4444]/40">
                             غير مسددة
                           </span>
                         }
@@ -464,28 +465,28 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     <!-- Customer & Time -->
                     <div class="grid grid-cols-2 gap-2 text-xs">
                       <div>
-                        <span class="text-[#B9AFC2] block text-[11px] mb-0.5">العميل</span>
-                        <span class="text-[#F4EFF8] font-medium">{{ inv.customerName || 'عميل نقدي' }}</span>
+                        <span class="text-[#555E57] dark:text-[#B9AFC2] block text-[11px] mb-0.5">العميل</span>
+                        <span class="text-[#111315] dark:text-[#F4EFF8] font-medium">{{ inv.customerName || 'عميل نقدي' }}</span>
                       </div>
                       <div>
-                        <span class="text-[#B9AFC2] block text-[11px] mb-0.5">الوقت المحلي</span>
-                        <span class="text-[#F4EFF8] font-mono text-[11px]">{{ inv.dateTimeLocal }}</span>
+                        <span class="text-[#555E57] dark:text-[#B9AFC2] block text-[11px] mb-0.5">الوقت المحلي</span>
+                        <span class="text-[#111315] dark:text-[#F4EFF8] font-mono text-[11px]">{{ inv.dateTimeLocal }}</span>
                       </div>
                     </div>
 
                     <!-- Financials 3-column Grid -->
-                    <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 text-center text-xs">
+                    <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#F8FAF8] dark:bg-[#25292E]/50 border border-[#D0DCD2] dark:border-[#2D3339] text-center text-xs">
                       <div>
-                        <span class="text-[#B9AFC2] block text-[10px] mb-0.5">الإجمالي</span>
-                        <span class="font-mono font-bold text-[#F2BE45]">{{ inv.totalAmount | number:'1.2-2' }}</span>
+                        <span class="text-[#555E57] dark:text-[#B9AFC2] block text-[10px] mb-0.5">الإجمالي</span>
+                        <span class="font-mono font-bold text-amber-700 dark:text-[#F2BE45]">{{ inv.totalAmount | number:'1.2-2' }}</span>
                       </div>
                       <div>
-                        <span class="text-[#B9AFC2] block text-[10px] mb-0.5">المدفوع</span>
-                        <span class="font-mono font-bold text-[#4ADE80]">{{ inv.paidAmount | number:'1.2-2' }}</span>
+                        <span class="text-[#555E57] dark:text-[#B9AFC2] block text-[10px] mb-0.5">المدفوع</span>
+                        <span class="font-mono font-bold text-emerald-700 dark:text-[#4ADE80]">{{ inv.paidAmount | number:'1.2-2' }}</span>
                       </div>
                       <div>
-                        <span class="text-[#B9AFC2] block text-[10px] mb-0.5">المتبقي</span>
-                        <span class="font-mono font-bold" [class.text-[#F87171]]="inv.remainingAmount > 0" [class.text-[#A69AA8]]="inv.remainingAmount === 0">
+                        <span class="text-[#555E57] dark:text-[#B9AFC2] block text-[10px] mb-0.5">المتبقي</span>
+                        <span class="font-mono font-bold" [class.text-red-600]="inv.remainingAmount > 0" [class.text-[#555E57]]="inv.remainingAmount === 0" [class.dark:text-[#A69AA8]]="inv.remainingAmount === 0">
                           {{ inv.remainingAmount | number:'1.2-2' }}
                         </span>
                       </div>
@@ -496,7 +497,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                       <button
                         type="button"
                         (click)="navigateTo('/sales/' + inv.id)"
-                        class="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
+                        class="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-[#111315] dark:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#D0DCD2] dark:border-[#2D3339] cursor-pointer"
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         <span>تفاصيل</span>
@@ -505,7 +506,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                       <button
                         type="button"
                         (click)="printInvoiceReceipt(inv.id)"
-                        class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                        class="min-h-[40px] px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
                         title="طباعة الإيصال"
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -516,7 +517,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         <button
                           type="button"
                           (click)="navigateTo('/sales/credit/' + inv.id + '/pay')"
-                          class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all flex items-center justify-center gap-1 shadow-sm"
+                          class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all flex items-center justify-center gap-1 shadow-sm cursor-pointer"
                         >
                           <span>سداد</span>
                         </button>
@@ -535,60 +536,70 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
         <!-- Right Section in RTL: Critical Stock Alerts — Inventory section only -->
         @if (authService.hasSection('Inventory')) {
-        <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3" [class.md:col-span-2]="!authService.hasSection('Sales')">
-          <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm space-y-3" [class.md:col-span-2]="!authService.hasSection('Sales')">
+          <div class="flex items-center justify-between pb-2 border-b border-[#D0DCD2] dark:border-[#2D3339]">
             <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-              <h3 class="text-sm font-bold text-[#F4EFF8]">تنبيهات المخزون الحرج</h3>
+              <svg class="w-4 h-4 text-red-600 dark:text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              <h3 class="text-sm font-bold text-[#111315] dark:text-[#F4EFF8]">تنبيهات المخزون الحرج</h3>
             </div>
             <span
-              class="px-2 py-0.5 rounded-full text-xs font-mono font-bold"
-              [class.bg-[#7F1D1D]]="dashboardService.lowStockItems().length > 0"
-              [class.text-[#FCA5A5]]="dashboardService.lowStockItems().length > 0"
-              [class.bg-[#30213D]]="dashboardService.lowStockItems().length === 0"
-              [class.text-[#A69AA8]]="dashboardService.lowStockItems().length === 0"
+              class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold"
+              [class.bg-red-100]="dashboardService.lowStockItems().length > 0"
+              [class.text-red-700]="dashboardService.lowStockItems().length > 0"
+              [class.dark:bg-[#7F1D1D]]="dashboardService.lowStockItems().length > 0"
+              [class.dark:text-[#FCA5A5]]="dashboardService.lowStockItems().length > 0"
+              [class.bg-[#F3F5F3]]="dashboardService.lowStockItems().length === 0"
+              [class.text-[#555E57]]="dashboardService.lowStockItems().length === 0"
+              [class.dark:bg-[#25292E]]="dashboardService.lowStockItems().length === 0"
+              [class.dark:text-[#A69AA8]]="dashboardService.lowStockItems().length === 0"
             >
               {{ dashboardService.lowStockItems().length }}
             </span>
           </div>
 
-          <p class="text-[11px] text-[#A69AA8]">
+          <p class="text-[11px] text-[#555E57] dark:text-[#A69AA8]">
             منتجات انخفض رصيدها الفعلي إلى 5 قطع أو أقل تتطلب إعادة توريد فوري.
           </p>
 
           @if (dashboardService.lowStockItems().length === 0) {
-            <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#86EFAC] space-y-1">
+            <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-center text-xs text-emerald-800 dark:text-[#86EFAC] space-y-1 border border-emerald-200 dark:border-emerald-800">
               <p>جميع المنتجات متوفرة بمستويات مخزون آمنة</p>
             </div>
           } @else {
             <div class="space-y-2 max-h-64 overflow-y-auto pr-1 touch-scroll hide-scrollbar">
               @for (item of dashboardService.lowStockItems(); track item.productId) {
-                <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#EF4444]/60 transition-colors flex items-center justify-between gap-2">
-                  <div class="space-y-0.5">
-                    <div class="text-xs font-bold text-[#F4EFF8] truncate max-w-[140px]" [title]="item.productName">
+                <div class="p-3 rounded-xl bg-[#F8FAF8] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-red-400 dark:hover:border-[#EF4444]/60 transition-colors flex items-center justify-between gap-3">
+                  <div class="space-y-0.5 min-w-0 flex-1">
+                    <div class="text-xs font-bold text-[#111315] dark:text-[#F4EFF8] truncate" [title]="item.productName">
                       {{ item.productName }}
                     </div>
-                    <div class="text-[10px] text-[#A69AA8]">
+                    <div class="text-[10px] text-[#555E57] dark:text-[#A69AA8]">
                       {{ item.categoryName || 'بدون تصنيف' }}
                     </div>
                   </div>
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 flex-shrink-0">
                     <span
                       class="px-2 py-0.5 rounded-md font-mono font-bold text-xs"
-                      [class.bg-[#7F1D1D]]="item.availableQuantity <= 2"
-                      [class.text-[#FCA5A5]]="item.availableQuantity <= 2"
-                      [class.bg-[#78350F]]="item.availableQuantity > 2"
-                      [class.text-[#FCD34D]]="item.availableQuantity > 2"
+                      [class.bg-red-100]="item.availableQuantity <= 2"
+                      [class.text-red-700]="item.availableQuantity <= 2"
+                      [class.border]="item.availableQuantity <= 2"
+                      [class.border-red-300]="item.availableQuantity <= 2"
+                      [class.dark:bg-[#7F1D1D]]="item.availableQuantity <= 2"
+                      [class.dark:text-[#FCA5A5]]="item.availableQuantity <= 2"
+                      [class.bg-amber-100]="item.availableQuantity > 2"
+                      [class.text-amber-800]="item.availableQuantity > 2"
+                      [class.dark:bg-[#78350F]]="item.availableQuantity > 2"
+                      [class.dark:text-[#FCD34D]]="item.availableQuantity > 2"
                     >
                       {{ item.availableQuantity }} ق
                     </span>
                     <button
                       type="button"
                       (click)="navigateTo('/purchases/create')"
-                      class="p-1 rounded-lg bg-[#453157] text-[#F2BE45] hover:bg-[#F2BE45] hover:text-[#100B18] text-xs transition-colors cursor-pointer"
+                      class="p-1.5 rounded-lg bg-[#F3F5F3] dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] text-amber-700 dark:text-[#F2BE45] hover:bg-[#F2BE45] hover:text-[#100B18] text-xs transition-colors cursor-pointer"
                       title="توريد مشتريات للمنتج"
                     >
-                      <svg class="w-3 h-3 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                      <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     </button>
                   </div>
                 </div>
@@ -599,7 +610,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           <button
             type="button"
             (click)="navigateTo('/inventory')"
-            class="w-full py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#E5DEEC] transition-colors cursor-pointer"
+            class="w-full py-2.5 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-xs font-bold text-[#111315] dark:text-[#E5DEEC] transition-colors cursor-pointer"
           >
             عرض سجل المخزون الشامل
           </button>
@@ -608,41 +619,41 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
         <!-- Left Section in RTL: POS Drafts — Sales section only -->
         @if (authService.hasSection('Sales')) {
-        <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3" [class.md:col-span-2]="!authService.hasSection('Inventory')">
-          <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm space-y-3" [class.md:col-span-2]="!authService.hasSection('Inventory')">
+          <div class="flex items-center justify-between pb-2 border-b border-[#D0DCD2] dark:border-[#2D3339]">
             <div class="flex items-center gap-2">
-              <h3 class="text-sm font-bold text-[#F4EFF8]">مسودات نقطة البيع</h3>
+              <h3 class="text-sm font-bold text-[#111315] dark:text-[#F4EFF8]">مسودات نقطة البيع</h3>
             </div>
-            <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-[#78350F] text-amber-800 dark:text-[#FCD34D] text-xs font-mono font-bold">
               {{ dashboardService.activeDraftsCount() }}
             </span>
           </div>
 
-          <p class="text-[11px] text-[#A69AA8]">
+          <p class="text-[11px] text-[#555E57] dark:text-[#A69AA8]">
             مسودات معلقة محفوظة على السيرفر (DEC-04). لا تؤثر على المخزون أو إيرادات اليوم حتى إتمامها.
           </p>
 
           @if (dashboardService.activeDrafts().length === 0) {
-            <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#A69AA8] space-y-1">
+            <div class="p-4 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E]/40 text-center text-xs text-[#555E57] dark:text-[#A69AA8] space-y-1">
               <p>لا توجد مسودات مبيعات معلقة حالياً</p>
             </div>
           } @else {
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1 touch-scroll hide-scrollbar">
               @for (draft of dashboardService.activeDrafts(); track draft.id) {
-                <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 transition-colors flex items-center justify-between gap-2">
-                  <div class="space-y-0.5">
-                    <div class="inline-flex items-center gap-1.5 text-xs font-bold text-[#F4EFF8] font-mono">
+                <div class="p-3 rounded-xl bg-[#F8FAF8] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#F2BE45]/60 transition-colors flex items-center justify-between gap-3">
+                  <div class="space-y-0.5 min-w-0 flex-1">
+                    <div class="inline-flex items-center gap-1.5 text-xs font-bold text-[#111315] dark:text-[#F4EFF8] font-mono truncate">
                       <span>{{ draft.invoiceNumber }}</span>
                       <app-copy-invoice-button [invoiceNumber]="draft.invoiceNumber" />
                     </div>
-                    <div class="text-[10px] text-[#B9AFC2]">
+                    <div class="text-[10px] text-[#555E57] dark:text-[#B9AFC2] truncate">
                       {{ draft.totalItems }} أصناف • {{ draft.totalAmount | number:'1.2-2' }} ج.م
                     </div>
                   </div>
                   <button
                     type="button"
                     (click)="onResumeDraft(draft.id)"
-                    class="px-2.5 py-1 rounded-lg bg-[#F2BE45] text-[#100B18] text-[11px] font-bold hover:bg-[#D99B32] transition-colors cursor-pointer"
+                    class="px-3 py-1.5 rounded-lg bg-[#F2BE45] text-[#100B18] text-xs font-bold hover:bg-[#D99B32] transition-colors cursor-pointer flex-shrink-0 shadow-sm"
                   >
                     استكمال
                   </button>
@@ -654,7 +665,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           <button
             type="button"
             (click)="openDraftsDrawer()"
-            class="w-full py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#E5DEEC] transition-colors cursor-pointer"
+            class="w-full py-2.5 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-xs font-bold text-[#111315] dark:text-[#E5DEEC] transition-colors cursor-pointer"
           >
             إدارة جميع المسودات المفتوحة
           </button>
@@ -724,7 +735,7 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
   handleKeyboardEvent(event: KeyboardEvent): void {
     if (event.key === 'F2' && this.authService.hasSection('Sales')) {
       event.preventDefault();
-      this.navigateTo('/pos');
+      this.onQuickSale();
     }
   }
 
@@ -776,6 +787,10 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
 
   navigateTo(path: string): void {
     this.router.navigateByUrl(path);
+  }
+
+  onQuickSale(): void {
+    this.router.navigate(['/pos'], { queryParams: { mode: 'invoice', newSale: 'true' } });
   }
 
   openDraftsDrawer(): void {

@@ -118,7 +118,7 @@ describe('SalesReportPrintModalComponent', () => {
     fixture.detectChanges();
 
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.textContent).toContain('FINZONE');
+    expect(element.textContent).toContain('MONO');
     expect(element.textContent).toContain('تقرير سجل المبيعات والأرباح');
     expect(element.textContent).toContain('2,500.00'); // Total sales
     expect(element.textContent).toContain('2,000.00'); // Total collected

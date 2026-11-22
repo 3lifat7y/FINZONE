@@ -126,7 +126,7 @@ export class PwaService implements OnDestroy {
           this.isInstalled.set(true);
           this.canInstall.set(false);
           this.deferredPrompt = null;
-          this.toast.showSuccess('تم تثبيت تطبيق FINZONE بنجاح!');
+          this.toast.showSuccess('تم تثبيت تطبيق MONO بنجاح!');
         });
       };
 

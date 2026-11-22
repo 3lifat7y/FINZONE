@@ -92,9 +92,9 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "FINZONE POS API",
+        Title = "MONO POS API",
         Version = "v1",
-        Description = "Backend REST API for FINZONE POS & Inventory System."
+        Description = "Backend REST API for MONO POS & Inventory System."
     });
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -188,7 +188,7 @@ if (enableSwagger)
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "FINZONE POS API v1");
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "MONO POS API v1");
         c.RoutePrefix = "swagger";
     });
 }
@@ -211,7 +211,7 @@ app.UseAuthorization();
 // Root endpoint confirming backend online status
 app.MapGet("/", () => Results.Ok(new
 {
-    name = "FINZONE POS API",
+    name = "MONO POS API",
     status = "Online",
     environment = app.Environment.EnvironmentName,
     timestamp = DateTime.UtcNow,

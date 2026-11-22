@@ -17,7 +17,6 @@
 }
 
 html, body {
-  height: 100%;
   min-height: 100dvh;
   margin: 0;
   padding: 0;
@@ -25,7 +24,7 @@ html, body {
   color: var(--text-primary);
   font-family: var(--font-family-base);
   overflow-x: hidden;
-  overflow-y: hidden;
+  /* Natural document-level vertical scrolling when content exceeds viewport */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -34,7 +33,6 @@ html, body {
 app-root {
   display: block;
   width: 100%;
-  height: 100%;
   min-height: 100dvh;
 }
 
@@ -246,9 +244,14 @@ button:active,
 /* ========================================================================= */
 /* PERMANENT DARK SIDEBAR (Requirement 2 & 3: Dark in Both Themes)           */
 /* ========================================================================= */
-app-sidebar,
+app-sidebar {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-radius: 24px !important;
+}
+
 app-sidebar aside {
-  background-color: #17191C !important;
+  background-color: #111315 !important;
   color: #F3F5F3 !important;
 }
 
@@ -259,7 +262,7 @@ body.dark app-sidebar aside,
   color: #F3F5F3 !important;
 }
 
-/* Ensure top corners of sidebar are rounded with 24px radius and never clipped */
+/* Ensure all four corners of sidebar are rounded with 24px radius and never clipped */
 app-sidebar aside:not(.rounded-none) {
   border-top-left-radius: 24px !important;
   border-top-right-radius: 24px !important;
@@ -1001,11 +1004,16 @@ body.dark {
      ========================================================================== */
   app-header,
   app-sidebar,
+  app-notification-container,
+  app-confirmation-dialog,
+  app-input-dialog,
+  .notif-card,
   app-toast-container,
   app-active-drafts-drawer,
   app-ios-install-modal,
   .no-print {
     display: none !important;
+    visibility: hidden !important;
   }
 
   body[class*="printing-"],
@@ -1023,6 +1031,8 @@ body.dark {
   app-shell,
   app-shell > div,
   app-shell > div > div,
+  app-pos-cashier-register,
+  app-pos-cashier-register > div,
   main,
   .safe-bottom {
     display: block !important;
@@ -1086,8 +1096,13 @@ body.dark {
     display: none !important;
   }
 
-  /* Suppress screen-only modal dialogs and on-screen previews when any print job is activated */
+  /* Suppress screen-only modal dialogs, notifications, and on-screen previews when any print job is activated */
   body[class*="printing-"] {
+    app-notification-container,
+    .notif-card,
+    app-confirmation-dialog,
+    app-input-dialog,
+    app-toast-container,
     .modal-backdrop,
     .modal-content-panel,
     app-modal,
@@ -1097,6 +1112,7 @@ body.dark {
     #daily-report-screen-preview,
     .report-screen-preview {
       display: none !important;
+      visibility: hidden !important;
     }
 
     /* Suppress screen page contents behind modals to keep print canvas clean and in-flow */
@@ -1186,22 +1202,22 @@ body.dark {
     background: #ffffff !important;
   }
 
-  /* 2. 72mm Printable Width Sales Thermal Receipt Print Isolation (DEC-07 / Xprinter XP-80) */
+  /* 2. 80mm Continuous Thermal Receipt Print Isolation (DEC-07 / Xprinter XP-80) */
   body.printing-thermal-receipt {
-    width: 72mm !important;
-    max-width: 72mm !important;
-    margin: 0 !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
     padding: 0 !important;
   }
 
   body.printing-thermal-receipt #thermal-receipt-isolated-container {
     display: block !important;
     position: static !important;
-    width: 72mm !important;
-    max-width: 72mm !important;
-    min-width: 72mm !important;
-    margin: 0 !important;
-    padding: 2mm 2.5mm 3mm 2.5mm !important;
+    width: 76mm !important;
+    max-width: 76mm !important;
+    min-width: 76mm !important;
+    margin: 0 auto !important;
+    padding: 2mm 3mm 3mm 3mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;

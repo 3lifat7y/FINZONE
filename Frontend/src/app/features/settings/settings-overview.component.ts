@@ -340,9 +340,9 @@ export class SettingsOverviewComponent implements OnInit {
 
   getStoreName(): string {
     try {
-      return (typeof this.authService?.activeStore === 'function' ? this.authService.activeStore()?.storeName : null) || 'FINZONE';
+      return (typeof this.authService?.activeStore === 'function' ? this.authService.activeStore()?.storeName : null) || 'MONO';
     } catch {
-      return 'FINZONE';
+      return 'MONO';
     }
   }
 

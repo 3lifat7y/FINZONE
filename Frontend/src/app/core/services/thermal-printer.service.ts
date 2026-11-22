@@ -78,7 +78,7 @@ export class ThermalPrinterService {
       <div class="thermal-receipt" style="width: 72mm; margin: 0 auto; padding: 2mm; font-family: monospace; font-size: 11px; line-height: 1.3; color: black; direction: rtl;">
         <!-- 1. Store Name -->
         <div style="text-align: center; font-weight: bold; font-size: 14px; border-bottom: 1px dashed black; padding-bottom: 4px; margin-bottom: 6px;">
-          ${receipt.storeName || 'FINZONE'}
+          ${receipt.storeName || 'MONO'}
         </div>
 
         <!-- 2. Invoice Number & 3. Cairo Date/Time -->
@@ -200,7 +200,7 @@ export class ThermalPrinterService {
     return `
       <div class="daily-report" style="width: 76mm; margin: 0 auto; padding: 2mm; font-family: monospace, sans-serif; font-size: 11px; line-height: 1.3; color: black; direction: rtl;">
         <div style="text-align: center; font-weight: bold; font-size: 14px; border-bottom: 1.5px solid black; padding-bottom: 4px; margin-bottom: 6px;">
-          ${storeName || 'FINZONE'}
+          ${storeName || 'MONO'}
           <div style="font-size: 12px; margin-top: 2px;">تقرير العمليات والمبيعات اليومية</div>
           <div style="font-size: 10px; font-weight: normal; margin-top: 2px;">تاريخ التقرير: ${summary?.dateLocal || 'اليوم'} • توقيت القاهرة</div>
         </div>
@@ -251,7 +251,7 @@ export class ThermalPrinterService {
         </table>
 
         <div style="text-align: center; font-size: 9px; padding-top: 6px; border-top: 1px dashed black;">
-          نظام FINZONE لإدارة نقاط البيع • تقرير إداري معتمد
+          نظام MONO لإدارة نقاط البيع • تقرير إداري معتمد
         </div>
       </div>
     `;

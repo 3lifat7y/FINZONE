@@ -10,11 +10,12 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
 import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to-refresh/pull-to-refresh-indicator.component';
 import { PullToRefreshService } from '../../core/services/pull-to-refresh.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
 
 /**
  * System PIN Login & Terminal Unlock Component
- * Clean, minimal, centered layout for FINZONE platform.
- * Viewport-centered card with refined 'finzone' lowercase typography,
+ * Clean, minimal, centered layout for MONO platform.
+ * Viewport-centered card with official MONO brand logo,
  * Egyptian phone and password authentication, and merchant registration CTA.
  */
 @Component({
@@ -23,7 +24,8 @@ import { ThemeService } from '../../core/services/theme.service';
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    PullToRefreshIndicatorComponent
+    PullToRefreshIndicatorComponent,
+    BrandLogoComponent
   ],
   template: `
     <div #loginContainer id="loginContainer" class="min-h-[100dvh] w-full bg-[#AAB8AF] dark:bg-[#0F1113] text-[#111315] dark:text-[#F3F5F3] flex items-center justify-center relative overflow-x-hidden overflow-y-auto select-none p-4 sm:p-6" dir="rtl">
@@ -72,12 +74,12 @@ import { ThemeService } from '../../core/services/theme.service';
           </div>
         }
 
-        <!-- Clean Brand Typography Header -->
-        <div class="text-center mb-6">
-          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight font-sans text-[#17191C] dark:text-[#E9FF78] lowercase select-none">
-            finzone
-          </h1>
-          <p class="text-xs sm:text-sm text-[#5A6860] dark:text-[#9BAAA0] mt-1.5 font-medium font-sans">
+        <!-- MONO Official Brand Logo Header -->
+        <div class="text-center mb-6 flex flex-col items-center justify-center">
+          <div class="h-12 sm:h-14 flex items-center justify-center mb-2">
+            <app-brand-logo size="xl" />
+          </div>
+          <p class="text-xs sm:text-sm text-[#5A6860] dark:text-[#9BAAA0] font-medium font-sans">
             تسجيل الدخول إلى النظام
           </p>
         </div>
@@ -355,7 +357,7 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
       next: () => {
         this.isLoading.set(false);
         this.lockService.unlockTerminal();
-        this.toastService.showSuccess('تم تسجيل الدخول بنجاح — مرحباً بك في finzone');
+        this.toastService.showSuccess('تم تسجيل الدخول بنجاح — مرحباً بك في MONO');
         this.redirectAfterLogin();
       },
       error: (error) => {

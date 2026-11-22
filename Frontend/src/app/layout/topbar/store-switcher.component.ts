@@ -1,4 +1,4 @@
-import { Component, inject, signal, HostListener, ElementRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, computed, HostListener, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -39,7 +39,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
 
           <!-- Active Store Name -->
           <span class="max-w-[120px] sm:max-w-[160px] truncate">
-            {{ auth.activeStore()?.storeName || 'الفرع الرئيسي' }}
+            {{ sanitizeStoreName(auth.activeStore()?.storeName) }}
           </span>
 
           <!-- Chevron Indicator -->
@@ -89,7 +89,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
 
                     <div class="min-w-0">
                       <p class="font-bold text-[#111315] dark:text-[#F3F5F3] truncate">
-                        {{ store.storeName }}
+                        {{ sanitizeStoreName(store.storeName) }}
                       </p>
                       <p class="text-[10px] text-[#5A6860] dark:text-[#9BAAA0] font-mono">
                         {{ store.tenantId.substring(0, 8) }}...
@@ -127,7 +127,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
           </svg>
           <span class="max-w-[140px] truncate">
-            {{ auth.activeStore()?.storeName || 'الفرع الرئيسي' }}
+            {{ sanitizeStoreName(auth.activeStore()?.storeName) }}
           </span>
         </div>
       }
@@ -154,6 +154,13 @@ export class StoreSwitcherComponent {
     if (this.isOpen()) {
       this.isOpen.set(false);
     }
+  }
+
+  sanitizeStoreName(name?: string | null): string {
+    if (!name || name.trim() === 'متجر تجريبي' || name.trim() === 'demo-store') {
+      return 'الفرع الرئيسي';
+    }
+    return name;
   }
 
   toggleDropdown(event: MouseEvent): void {

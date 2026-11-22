@@ -10,6 +10,7 @@ export type PrintDocumentType =
 export interface PrintOptions {
   documentType: PrintDocumentType;
   pageCss: string;
+  jobTitle?: string;
   onBeforePrint?: () => void;
   onAfterPrint?: () => void;
 }
@@ -109,9 +110,9 @@ export class PrintManagerService {
 
     const bodyClass = `printing-${options.documentType}`;
 
-    // Suppress unwanted browser headers that print the HTML page title (prevents duplicate store logo/title)
+    // Set clean document title for Windows print spooler if provided, otherwise clear to avoid header printing
     const originalTitle = document.title;
-    document.title = '';
+    document.title = options.jobTitle || '';
 
     // 1. Inject or update the dynamic @page stylesheet in document.head
     this.injectPrintStyle(options.pageCss);
@@ -158,14 +159,14 @@ export class PrintManagerService {
   }
 
   /**
-   * Helper to print dynamic sales thermal receipts (72mm printable width for 80mm rolls on Xprinter XP-80).
+   * Helper to print dynamic sales thermal receipts (for standard 80mm rolls on thermal printers such as Xprinter XP-80).
    * Fully adapts page height dynamically to rendered content with zero page margins.
    */
-  printThermalReceipt(containerId: string, onAfterPrint?: () => void): void {
-    const heightMm = this.measureElementHeightMm(containerId, 72);
+  printThermalReceipt(containerId: string, onAfterPrint?: () => void, jobTitle?: string): void {
+    const heightMm = this.measureElementHeightMm(containerId, 76);
     const pageCss = `
       @page {
-        size: 72mm ${heightMm}mm;
+        size: 80mm ${heightMm}mm;
         margin: 0;
       }
     `;
@@ -173,6 +174,7 @@ export class PrintManagerService {
     this.printDocument({
       documentType: 'thermal-receipt',
       pageCss,
+      jobTitle,
       onAfterPrint
     });
   }

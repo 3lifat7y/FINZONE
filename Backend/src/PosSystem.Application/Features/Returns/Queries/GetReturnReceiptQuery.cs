@@ -39,7 +39,7 @@ public class GetReturnReceiptQueryHandler : IRequestHandler<GetReturnReceiptQuer
         }
 
         var targetTenantId = returnEntity.TenantId != Guid.Empty ? returnEntity.TenantId : (_tenantContext?.TenantId ?? Guid.Empty);
-        string storeName = "FINZONE";
+        string storeName = "MONO";
         string storeSubtitle = "نظام نقاط البيع وإدارة الأعمال";
         if (targetTenantId != Guid.Empty)
         {

@@ -31,11 +31,12 @@ describe('SidebarComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should display the brand name "finzone" in lowercase at the top of the sidebar', () => {
+  it('should display the official MONO brand logo at the top of the sidebar', () => {
+    fixture.componentRef.setInput('collapsed', false);
+    fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    const brandElement = compiled.querySelector('h1');
-    expect(brandElement).toBeTruthy();
-    expect(brandElement?.textContent?.trim()).toBe('finzone');
+    const brandLogo = compiled.querySelector('app-brand-logo');
+    expect(brandLogo).toBeTruthy();
   });
 
   it('should have a top header height strictly class h-16 matching the Navbar', () => {
@@ -125,9 +126,11 @@ describe('SidebarComponent', () => {
       expect(link.querySelector('svg')).toBeTruthy();
     });
 
-    // Collapsed header shows expand toggle button
+    // Collapsed header restores expand button, removes small logo, and button emits toggleCollapse
     const expandButton = compiled.querySelector('button[aria-label="توسيع القائمة الجانبية"]');
     expect(expandButton).toBeTruthy();
+    const brandLogo = compiled.querySelector('app-brand-logo');
+    expect(brandLogo).toBeFalsy();
   });
 
   it('should completely omit the perfume showcase and image at the bottom when expanded', () => {

@@ -240,7 +240,9 @@ public class ApplicationDbContextInitializer
         }
 
         // 4. Provision Initial Store Owner Membership (Phase 04)
-        var primaryOwnerPhone = Environment.GetEnvironmentVariable("FINZONE_PRIMARY_STORE_OWNER_PHONE")
+        var primaryOwnerPhone = Environment.GetEnvironmentVariable("MONO_PRIMARY_STORE_OWNER_PHONE")
+            ?? Environment.GetEnvironmentVariable("FINZONE_PRIMARY_STORE_OWNER_PHONE")
+            ?? _configuration["MONO_PRIMARY_STORE_OWNER_PHONE"]
             ?? _configuration["FINZONE_PRIMARY_STORE_OWNER_PHONE"]
             ?? initialAdminPhone;
 
@@ -387,7 +389,7 @@ public class ApplicationDbContextInitializer
                 ManualPaymentMethodCodes.VodafoneCash,
                 "فودافون كاش (Vodafone Cash)",
                 "01000000000",
-                "Finzone Subscriptions",
+                "MONO Subscriptions",
                 "قم بتحويل قيمة الاشتراك إلى محفظة فودافون كاش الموضحة، ثم أدخل رقم الهاتف المحول منه وارفع صورة إيصال التحويل.",
                 true);
             await _context.ManualPaymentConfigurations.AddAsync(vfCash);
@@ -400,8 +402,8 @@ public class ApplicationDbContextInitializer
             instaPay = new ManualPaymentConfiguration(
                 ManualPaymentMethodCodes.InstaPay,
                 "انستاباي (InstaPay)",
-                "finzone@instapay",
-                "Finzone Software Solutions",
+                "mono@instapay",
+                "MONO Software Solutions",
                 "قم بتحويل قيمة الاشتراك عبر تطبيق انستاباي إلى العنوان الموضح (IPA) وارفع صورة تأكيد التحويل.",
                 true);
             await _context.ManualPaymentConfigurations.AddAsync(instaPay);
@@ -415,7 +417,7 @@ public class ApplicationDbContextInitializer
                 ManualPaymentMethodCodes.WhatsApp,
                 "تواصل عبر واتساب (WhatsApp Direct)",
                 "+20100000000",
-                "فريق مبيعات ودعم Finzone",
+                "فريق مبيعات ودعم MONO",
                 "تواصل مباشرة مع فريق المبيعات للاستفسار وتفعيل الاشتراك يدوياً.",
                 true);
             await _context.ManualPaymentConfigurations.AddAsync(whatsApp);

@@ -155,6 +155,15 @@ import { NotificationMessage, NotificationType } from '../../../core/models/noti
       .notif-info .notif-close-btn { color: #1E40AF; }
       .notif-info .notif-close-btn:hover { color: #1E3A8A; background-color: rgba(30, 58, 138, 0.1); }
     }
+
+    @media print {
+      :host,
+      div,
+      .notif-card {
+        display: none !important;
+        visibility: hidden !important;
+      }
+    }
   `]
 })
 export class NotificationContainerComponent {

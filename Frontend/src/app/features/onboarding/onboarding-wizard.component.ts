@@ -6,6 +6,7 @@ import { OnboardingService } from './services/onboarding.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
+import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
 import {
   ServiceCatalogDto,
   IndustryDto,
@@ -18,46 +19,57 @@ import {
   selector: 'app-onboarding-wizard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, BrandLogoComponent],
   template: `
-    <div class="min-h-screen w-full bg-[#AAB8AF] dark:bg-[#0F1113] text-[#111315] dark:text-[#F3F5F3] flex flex-col items-center justify-start py-3 sm:py-4 px-3 sm:px-6 select-none relative" dir="rtl">
+    <div class="min-h-[100dvh] w-full bg-[#AAB8AF] dark:bg-[#0F1113] text-[#111315] dark:text-[#F3F5F3] flex flex-col items-center select-none relative overflow-x-hidden p-3 sm:p-5 md:p-6 lg:p-8" dir="rtl">
       
-      <!-- Fixed Global Viewport Theme Toggle (Consistent Top-Left Position) -->
-      <button
-        type="button"
-        (click)="theme.toggleTheme()"
-        class="fixed top-3 left-3 sm:top-4 sm:left-4 z-50 min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-full bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#E9FF78] hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] transition-all cursor-pointer shadow-sm focus:outline-none focus:ring-2 focus:ring-[#E9FF78]"
-        [attr.title]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
-        [attr.aria-label]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
-        data-testid="global-theme-toggle"
-      >
-        @if (theme.isDarkMode()) {
-          <svg class="w-5 h-5 text-[#E9FF78]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-          </svg>
-        } @else {
-          <svg class="w-5 h-5 text-[#111315]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-          </svg>
-        }
-      </button>
+      <!-- Adaptive Center Shell: Centered vertically via my-auto when content fits; expands naturally & scrolls when content overflows -->
+      <div class="w-full max-w-4xl my-auto flex flex-col gap-2.5 sm:gap-3.5">
 
-      <!-- Top-Level Page Header -->
-      <header role="banner" class="mb-2 sm:mb-3 flex items-center justify-between w-full max-w-4xl px-2">
-        <div class="flex items-center gap-2.5">
-          <span class="text-2xl sm:text-3xl font-black font-sans text-[#17191C] dark:text-[#E9FF78] lowercase tracking-tight select-none">finzone</span>
+        <!-- Top Navigation & Brand Bar: Spacious, responsive flex layout with separated actions -->
+        <div class="flex items-center justify-between w-full px-1 sm:px-2">
+          <!-- Right: Official MONO Brand Identity Header -->
+          <header role="banner" class="flex items-center gap-2 sm:gap-3">
+            <app-brand-logo size="lg" />
+          </header>
+
+          <!-- Left: Action Cluster (Login Link + Global Theme Toggle) -->
+          <div class="flex items-center gap-2 sm:gap-3">
+            <a
+              routerLink="/login"
+              class="text-xs sm:text-sm font-bold text-[#17191C] dark:text-[#E9FF78] hover:underline flex items-center gap-1 sm:gap-1.5 cursor-pointer py-1.5 px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-all"
+            >
+              <span>تسجيل الدخول</span>
+              <span class="hidden sm:inline"> للمتاجر القائمة</span>
+              <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 rtl:rotate-180 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+              </svg>
+            </a>
+
+            <!-- Global Theme Toggle: Cleanly separated from branding, outside header and main, scrolls with page -->
+            <button
+              type="button"
+              (click)="theme.toggleTheme()"
+              class="min-h-[38px] min-w-[38px] sm:min-h-[42px] sm:min-w-[42px] flex items-center justify-center p-2 rounded-full bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#E9FF78] hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] transition-all cursor-pointer shadow-xs focus:outline-none focus:ring-2 focus:ring-[#E9FF78]"
+              [attr.title]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
+              [attr.aria-label]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
+              data-testid="global-theme-toggle"
+            >
+              @if (theme.isDarkMode()) {
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-[#E9FF78]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+              } @else {
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-[#111315]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+              }
+            </button>
+          </div>
         </div>
 
-        <div class="flex items-center">
-          <a routerLink="/login" class="text-xs sm:text-sm font-bold text-[#17191C] dark:text-[#E9FF78] hover:underline flex items-center gap-1.5 cursor-pointer">
-            <span>تسجيل الدخول للمتاجر القائمة</span>
-            <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-          </a>
-        </div>
-      </header>
-
-      <!-- Main Floating Wizard Card (Comfortably fits 1280x800 desktop viewport) -->
-      <main class="w-full max-w-4xl bg-white dark:bg-[#1C1F23] rounded-[24px] sm:rounded-[28px] border border-[#D0DCD2] dark:border-[#2D3339] shadow-xl p-4 sm:p-6 lg:p-6 relative overflow-hidden">
+        <!-- Main Floating Wizard Card -->
+        <main class="w-full bg-white dark:bg-[#1C1F23] rounded-[20px] sm:rounded-[28px] border border-[#D0DCD2] dark:border-[#2D3339] shadow-xl p-3.5 sm:p-6 lg:p-7 relative">
         
         <!-- Wizard Stepper Indicator (7 Steps) -->
         <div class="mb-3 sm:mb-4 pb-3 border-b border-[#D0DCD2] dark:border-[#2D3339]">
@@ -97,7 +109,7 @@ import {
           @if (currentStep() === 1) {
             <section aria-label="اختيار الخدمة" class="space-y-2.5 sm:space-y-3">
               <p class="text-xs sm:text-sm text-[#5A6860] dark:text-[#9BAAA0]">
-                اختر الخدمة السحابية الأساسية التي ترغب في تشغيلها لمتجرك على منصة finzone:
+                اختر الخدمة السحابية الأساسية التي ترغب في تشغيلها لمتجرك على منصة MONO:
               </p>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -537,14 +549,14 @@ import {
         </div>
 
         <!-- Wizard Navigation Footer (Back / Next / Confirm) -->
-        <footer class="mt-4 sm:mt-5 pt-3 sm:pt-4 border-t border-[#D0DCD2] dark:border-[#2D3339] flex items-center justify-between">
+        <footer class="mt-4 sm:mt-5 pt-3 sm:pt-4 border-t border-[#D0DCD2] dark:border-[#2D3339] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <!-- Back Button -->
           @if (currentStep() > 1) {
             <button
               type="button"
               (click)="prevStep()"
               [disabled]="isSubmitting()"
-              class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-[#E9EFEB] dark:bg-[#242A30] text-[#111315] dark:text-[#F3F5F3] hover:bg-[#DFE7E1] dark:hover:bg-[#2C3036] border border-[#D0DCD2] dark:border-[#3E454E] cursor-pointer transition-all disabled:opacity-50"
+              class="px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-[#E9EFEB] dark:bg-[#242A30] text-[#111315] dark:text-[#F3F5F3] hover:bg-[#DFE7E1] dark:hover:bg-[#2C3036] border border-[#D0DCD2] dark:border-[#3E454E] cursor-pointer transition-all disabled:opacity-50"
             >
               الرجوع للخلف
             </button>
@@ -558,7 +570,7 @@ import {
               type="button"
               (click)="nextStep()"
               [disabled]="!canProceed()"
-              class="px-7 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-[#E9FF78] text-[#111315] hover:bg-[#D7EE58] active:bg-[#C5DD42] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all shadow-sm"
+              class="px-5 sm:px-7 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-[#E9FF78] text-[#111315] hover:bg-[#D7EE58] active:bg-[#C5DD42] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all shadow-sm"
             >
               متابعة الخطوة التالية
             </button>
@@ -567,7 +579,7 @@ import {
               type="button"
               (click)="onConfirmAndRegister()"
               [disabled]="isSubmitting() || !isStep7Valid()"
-              class="px-7 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-[#E9FF78] text-[#111315] hover:bg-[#D7EE58] active:bg-[#C5DD42] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all shadow-md flex items-center gap-2"
+              class="px-5 sm:px-7 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-[#E9FF78] text-[#111315] hover:bg-[#D7EE58] active:bg-[#C5DD42] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all shadow-md flex items-center gap-2"
             >
               @if (isSubmitting()) {
                 <svg class="animate-spin w-4 h-4 text-[#111315]" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -579,6 +591,7 @@ import {
           }
         </footer>
       </main>
+      </div>
     </div>
   `
 })
@@ -782,12 +795,22 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
   nextStep(): void {
     if (this.canProceed() && this.currentStep() < 7) {
       this.currentStep.set(this.currentStep() + 1);
+      this.scrollToTop();
     }
   }
 
   prevStep(): void {
     if (this.currentStep() > 1) {
       this.currentStep.set(this.currentStep() - 1);
+      this.scrollToTop();
+    }
+  }
+
+  private scrollToTop(): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
     }
   }
 

@@ -40,7 +40,7 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
         }
 
         var targetTenantId = invoice.TenantId != Guid.Empty ? invoice.TenantId : (_tenantContext?.TenantId ?? Guid.Empty);
-        string storeName = "FINZONE";
+        string storeName = "MONO";
         if (targetTenantId != Guid.Empty)
         {
             var tenant = await _context.Tenants

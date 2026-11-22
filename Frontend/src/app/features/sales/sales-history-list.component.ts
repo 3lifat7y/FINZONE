@@ -56,12 +56,12 @@ export function getCairoTodayIso(): string {
   template: `
     <div class="space-y-4" dir="rtl">
       <!-- Screen Header -->
-      <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md">
+      <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm">
         <div>
-          <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
+          <h1 class="text-xl font-bold text-[#111315] dark:text-[#F3F5F3] flex items-center gap-2">
             <span>سجل المبيعات والتدقيق الزمني</span>
           </h1>
-          <p class="text-xs text-[#B9AFC2] mt-1">
+          <p class="text-xs text-[#5A6860] dark:text-[#AAB8AF] mt-1">
             استعراض الفواتير المكتملة وتدقيق الإيرادات بتوقيت القاهرة (Africa/Cairo) - استبعاد تلقائي للمسودات (DEC-04)
           </p>
         </div>
@@ -83,7 +83,7 @@ export function getCairoTodayIso(): string {
 
           <a
             routerLink="/pos"
-            class="px-4 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-md flex items-center gap-1.5 cursor-pointer"
+            class="px-4 py-2 rounded-lg bg-[#17191C] dark:bg-[#E9FF78] text-white dark:text-[#111315] hover:bg-[#2A2E33] dark:hover:bg-[#D7EE58] text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
             <span>الانتقال لنقطة البيع (POS)</span>
           </a>
@@ -91,14 +91,14 @@ export function getCairoTodayIso(): string {
       </div>
 
       <!-- Chronological Period Filter Tabs (Cairo Time) -->
-      <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md space-y-4">
+      <div class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm space-y-4">
         <!-- Tab Navigation Buttons & Invoice Number Search Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#453157] pb-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8E3] dark:border-[#2D3339] pb-3">
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
               (click)="selectPeriod('daily')"
-              [ngClass]="activePeriod() === 'daily' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+              [ngClass]="activePeriod() === 'daily' ? 'bg-[#17191C] dark:bg-[#E9FF78] text-white dark:text-[#111315] font-bold shadow-sm' : 'bg-[#E9EFEB] dark:bg-[#242A30] text-[#5A6860] dark:text-[#AAB8AF] hover:bg-[#DFE7E1] dark:hover:bg-[#2D353D]'"
               class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
             >
               اليومي (Daily)
@@ -106,7 +106,7 @@ export function getCairoTodayIso(): string {
             <button
               type="button"
               (click)="selectPeriod('weekly')"
-              [ngClass]="activePeriod() === 'weekly' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+              [ngClass]="activePeriod() === 'weekly' ? 'bg-[#17191C] dark:bg-[#E9FF78] text-white dark:text-[#111315] font-bold shadow-sm' : 'bg-[#E9EFEB] dark:bg-[#242A30] text-[#5A6860] dark:text-[#AAB8AF] hover:bg-[#DFE7E1] dark:hover:bg-[#2D353D]'"
               class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
             >
               الأسبوعي (Weekly)
@@ -114,7 +114,7 @@ export function getCairoTodayIso(): string {
             <button
               type="button"
               (click)="selectPeriod('monthly')"
-              [ngClass]="activePeriod() === 'monthly' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+              [ngClass]="activePeriod() === 'monthly' ? 'bg-[#17191C] dark:bg-[#E9FF78] text-white dark:text-[#111315] font-bold shadow-sm' : 'bg-[#E9EFEB] dark:bg-[#242A30] text-[#5A6860] dark:text-[#AAB8AF] hover:bg-[#DFE7E1] dark:hover:bg-[#2D353D]'"
               class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
             >
               الشهري (Monthly)
@@ -122,7 +122,7 @@ export function getCairoTodayIso(): string {
             <button
               type="button"
               (click)="selectPeriod('custom')"
-              [ngClass]="activePeriod() === 'custom' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+              [ngClass]="activePeriod() === 'custom' ? 'bg-[#17191C] dark:bg-[#E9FF78] text-white dark:text-[#111315] font-bold shadow-sm' : 'bg-[#E9EFEB] dark:bg-[#242A30] text-[#5A6860] dark:text-[#AAB8AF] hover:bg-[#DFE7E1] dark:hover:bg-[#2D353D]'"
               class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
             >
               مخصص (Custom Range)
@@ -131,7 +131,7 @@ export function getCairoTodayIso(): string {
 
           <!-- Invoice Number Search Input (Debounced) -->
           <div class="relative w-full sm:w-72">
-            <span class="absolute inset-y-0 right-3 flex items-center text-[#B9AFC2] pointer-events-none">
+            <span class="absolute inset-y-0 right-3 flex items-center text-[#8B9690] pointer-events-none">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
               </svg>
@@ -142,14 +142,14 @@ export function getCairoTodayIso(): string {
               [ngModel]="searchInvoiceQuery()"
               (ngModelChange)="onInvoiceSearchChange($event)"
               placeholder="بحث برقم الفاتورة (كامل أو جزئي)..."
-              class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] pr-9 pl-8 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] transition-all"
+              class="w-full rounded-lg bg-[#F8FAF9] dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] placeholder-[#8B9690] pr-9 pl-8 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#17191C] dark:focus:ring-[#E9FF78] transition-all"
             />
             @if (searchInvoiceQuery()) {
               <button
                 type="button"
                 id="clearInvoiceSearchBtn"
                 (click)="clearInvoiceSearch()"
-                class="absolute inset-y-0 left-2.5 flex items-center text-[#B9AFC2] hover:text-[#F4EFF8] cursor-pointer"
+                class="absolute inset-y-0 left-2.5 flex items-center text-[#8B9690] hover:text-[#EF4444] cursor-pointer"
                 title="مسح البحث"
                 aria-label="مسح البحث"
               >
@@ -164,13 +164,13 @@ export function getCairoTodayIso(): string {
           <!-- Daily Control -->
           @if (activePeriod() === 'daily') {
             <div class="flex items-center gap-2">
-              <label for="dailyDate" class="text-[#B9AFC2] font-medium">تاريخ اليوم:</label>
+              <label for="dailyDate" class="text-[#5A6860] dark:text-[#AAB8AF] font-medium">تاريخ اليوم:</label>
               <input
                 id="dailyDate"
                 type="date"
                 [ngModel]="dailyDate()"
                 (ngModelChange)="onDailyDateChange($event)"
-                class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                class="rounded-lg bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#17191C] dark:focus:ring-[#E9FF78]"
               />
             </div>
           }
@@ -178,15 +178,15 @@ export function getCairoTodayIso(): string {
           <!-- Weekly Control -->
           @if (activePeriod() === 'weekly') {
             <div class="flex items-center gap-2">
-              <label for="weeklyDate" class="text-[#B9AFC2] font-medium">بداية الأسبوع:</label>
+              <label for="weeklyDate" class="text-[#5A6860] dark:text-[#AAB8AF] font-medium">بداية الأسبوع:</label>
               <input
                 id="weeklyDate"
                 type="date"
                 [ngModel]="weeklyStartDate()"
                 (ngModelChange)="onWeeklyDateChange($event)"
-                class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                class="rounded-lg bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#17191C] dark:focus:ring-[#E9FF78]"
               />
-              <span class="text-[11px] text-[#B9AFC2]">(يمتد 7 أيام من التاريخ المحدد)</span>
+              <span class="text-[11px] text-[#5A6860] dark:text-[#AAB8AF]">(يمتد 7 أيام من التاريخ المحدد)</span>
             </div>
           }
 
@@ -194,12 +194,12 @@ export function getCairoTodayIso(): string {
           @if (activePeriod() === 'monthly') {
             <div class="flex items-center flex-wrap gap-2.5 sm:gap-3">
               <div class="flex items-center gap-2">
-                <label for="monthlyMonth" class="text-[#B9AFC2] font-medium">الشهر:</label>
+                <label for="monthlyMonth" class="text-[#5A6860] dark:text-[#AAB8AF] font-medium">الشهر:</label>
                 <select
                   id="monthlyMonth"
                   [ngModel]="monthlyMonth()"
                   (ngModelChange)="onMonthlyMonthChange($event)"
-                  class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                  class="rounded-lg bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#17191C] dark:focus:ring-[#E9FF78]"
                 >
                   @for (m of arabicMonths; track m.value) {
                     <option [value]="m.value">{{ m.name }}</option>
@@ -208,12 +208,12 @@ export function getCairoTodayIso(): string {
               </div>
 
               <div class="flex items-center gap-2">
-                <label for="monthlyYear" class="text-[#B9AFC2] font-medium">السنة:</label>
+                <label for="monthlyYear" class="text-[#5A6860] dark:text-[#AAB8AF] font-medium">السنة:</label>
                 <select
                   id="monthlyYear"
                   [ngModel]="monthlyYear()"
                   (ngModelChange)="onMonthlyYearChange($event)"
-                  class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                  class="rounded-lg bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#17191C] dark:focus:ring-[#E9FF78]"
                 >
                   @for (yr of availableYears; track yr) {
                     <option [value]="yr">{{ yr }}</option>
@@ -227,31 +227,31 @@ export function getCairoTodayIso(): string {
           @if (activePeriod() === 'custom') {
             <div class="flex flex-wrap items-center gap-3">
               <div class="flex items-center gap-2">
-                <label for="customStart" class="text-[#B9AFC2] font-medium">من تاريخ:</label>
+                <label for="customStart" class="text-[#5A6860] dark:text-[#AAB8AF] font-medium">من تاريخ:</label>
                 <input
                   id="customStart"
                   type="date"
                   [ngModel]="customStartDate()"
                   (ngModelChange)="onCustomStartChange($event)"
-                  class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                  class="rounded-lg bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#17191C] dark:focus:ring-[#E9FF78]"
                 />
               </div>
 
               <div class="flex items-center gap-2">
-                <label for="customEnd" class="text-[#B9AFC2] font-medium">إلى تاريخ:</label>
+                <label for="customEnd" class="text-[#5A6860] dark:text-[#AAB8AF] font-medium">إلى تاريخ:</label>
                 <input
                   id="customEnd"
                   type="date"
                   [ngModel]="customEndDate()"
                   (ngModelChange)="onCustomEndChange($event)"
-                  class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                  class="rounded-lg bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#17191C] dark:focus:ring-[#E9FF78]"
                 />
               </div>
 
               <button
                 type="button"
                 (click)="applyCustomFilter()"
-                class="min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                class="min-h-[38px] px-4 py-2 rounded-lg bg-[#17191C] dark:bg-[#E9FF78] hover:bg-[#2A2E33] dark:hover:bg-[#D7EE58] text-white dark:text-[#111315] font-bold text-xs sm:text-sm transition-colors cursor-pointer shadow-sm"
               >
                 تطبيق الفلتر
               </button>
@@ -271,83 +271,83 @@ export function getCairoTodayIso(): string {
       <!-- Period Aggregate Summary Cards (Responsive Grid) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <!-- Card 1: Total Sales -->
-        <div class="p-4 rounded-xl bg-[#1C1426] border-2 border-[#D99B32]/70 shadow-lg space-y-1.5 flex flex-col justify-between">
-          <div class="flex items-center justify-between text-xs text-[#B9AFC2]">
+        <div class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-[#D99B32] shadow-sm space-y-1.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-[#5A6860] dark:text-[#AAB8AF]">
             <span class="font-semibold">إجمالي المبيعات (الفترة):</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#30213D] text-[#D99B32] font-mono">صفر ضريبة</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#E9EFEB] dark:bg-[#242A30] text-[#111315] dark:text-[#E9FF78] font-mono font-bold">صفر ضريبة</span>
           </div>
           <div class="flex items-baseline gap-2">
-            <span id="periodTotalSalesAmount" class="text-2xl sm:text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
+            <span id="periodTotalSalesAmount" class="text-2xl sm:text-3xl font-black text-[#111315] dark:text-[#E9FF78] font-mono tracking-tight">
               {{ periodTotalAmount() | number:'1.2-2' }}
             </span>
-            <span class="text-xs sm:text-sm font-bold text-[#D99B32]">ج.م</span>
+            <span class="text-xs sm:text-sm font-bold text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
           </div>
-          <p class="text-[10px] text-[#B9AFC2]">صافي إيرادات الفواتير المكتملة</p>
+          <p class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF]">صافي إيرادات الفواتير المكتملة</p>
         </div>
 
-        <!-- Card 2: Total Profit (New Required Summary Card) -->
+        <!-- Card 2: Total Profit (Critical High-Contrast Green/Red) -->
         <div
-          class="p-4 rounded-xl bg-[#1C1426] shadow-lg space-y-1.5 flex flex-col justify-between transition-all"
-          [ngClass]="periodTotalProfit() >= 0 ? 'border-2 border-[#22C55E]/70' : 'border-2 border-[#EF4444]/70'"
+          class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] shadow-sm space-y-1.5 flex flex-col justify-between transition-all border-t-4"
+          [ngClass]="periodTotalProfit() >= 0 ? 'border border-[#D0DCD2] dark:border-[#2D3339] border-t-emerald-600 dark:border-t-emerald-500' : 'border border-[#D0DCD2] dark:border-[#2D3339] border-t-red-600 dark:border-t-red-500'"
         >
-          <div class="flex items-center justify-between text-xs text-[#B9AFC2]">
+          <div class="flex items-center justify-between text-xs text-[#5A6860] dark:text-[#AAB8AF]">
             <span class="font-semibold">إجمالي الأرباح (الفترة):</span>
             @if (periodTotalProfit() >= 0) {
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#14532D]/60 text-[#4ADE80] font-bold border border-[#22C55E]/40">صافي ربح</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-bold border border-emerald-300 dark:border-emerald-700">صافي ربح</span>
             } @else {
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#7F1D1D]/60 text-[#FCA5A5] font-bold border border-[#EF4444]/40">صافي خسارة</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-950/70 text-red-800 dark:text-red-300 font-bold border border-red-300 dark:border-red-700">صافي خسارة</span>
             }
           </div>
           <div class="flex items-baseline gap-2">
             <span
               id="periodTotalProfitAmount"
               class="text-2xl sm:text-3xl font-black font-mono tracking-tight"
-              [ngClass]="periodTotalProfit() >= 0 ? 'text-[#4ADE80]' : 'text-[#EF4444]'"
+              [ngClass]="periodTotalProfit() >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'"
             >
               {{ (periodTotalProfit() > 0 ? '+' : '') + (periodTotalProfit() | number:'1.2-2') }}
             </span>
-            <span class="text-xs sm:text-sm font-bold" [ngClass]="periodTotalProfit() >= 0 ? 'text-[#4ADE80]' : 'text-[#EF4444]'">ج.م</span>
+            <span class="text-xs sm:text-sm font-bold" [ngClass]="periodTotalProfit() >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'">ج.م</span>
           </div>
           @if (invoicesWithMissingCostCount() > 0) {
-            <p class="text-[10px] text-[#FCD34D] truncate flex items-center gap-1" title="يوجد {{ invoicesWithMissingCostCount() }} فاتورة سابقة تفتقر لسجل التكلفة تم استبعادها منعاً للتقدير الجزافي">
-              <svg class="w-3.5 h-3.5 text-[#FCD34D] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <p class="text-[10px] text-amber-700 dark:text-amber-400 truncate flex items-center gap-1" title="يوجد {{ invoicesWithMissingCostCount() }} فاتورة سابقة تفتقر لسجل التكلفة تم استبعادها منعاً للتقدير الجزافي">
+              <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <span>مستبعد {{ invoicesWithMissingCostCount() }} فاتورة لغياب التكلفة</span>
             </p>
           } @else {
-            <p class="text-[10px] text-[#4ADE80]">محسوبة من تكلفة الشراء التاريخية المجمدة</p>
+            <p class="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">محسوبة من تكلفة الشراء التاريخية المجمدة</p>
           }
         </div>
 
         <!-- Card 3: Completed Invoices Count -->
-        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md space-y-1.5 flex flex-col justify-between">
-          <p class="text-xs text-[#B9AFC2] font-semibold">عدد الفواتير المكتملة:</p>
+        <div class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-[#3B82F6] shadow-sm space-y-1.5 flex flex-col justify-between">
+          <p class="text-xs text-[#5A6860] dark:text-[#AAB8AF] font-semibold">عدد الفواتير المكتملة:</p>
           <div class="flex items-baseline gap-2">
-            <span id="periodTotalInvoicesCount" class="text-2xl sm:text-3xl font-black text-[#F4EFF8] font-mono tracking-tight">
+            <span id="periodTotalInvoicesCount" class="text-2xl sm:text-3xl font-black text-[#111315] dark:text-[#F3F5F3] font-mono tracking-tight">
               {{ totalCount() }}
             </span>
-            <span class="text-xs text-[#B9AFC2]">فاتورة</span>
+            <span class="text-xs text-[#5A6860] dark:text-[#AAB8AF]">فاتورة</span>
           </div>
-          <p class="text-[10px] text-[#B9AFC2]">فواتير مكتملة مستبعد منها المسودات</p>
+          <p class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF]">فواتير مكتملة مستبعد منها المسودات</p>
         </div>
 
         <!-- Card 4: Average Invoice Value -->
-        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md space-y-1.5 flex flex-col justify-between">
-          <p class="text-xs text-[#B9AFC2] font-semibold">متوسط قيمة الفاتورة:</p>
+        <div class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-[#8B5CF6] shadow-sm space-y-1.5 flex flex-col justify-between">
+          <p class="text-xs text-[#5A6860] dark:text-[#AAB8AF] font-semibold">متوسط قيمة الفاتورة:</p>
           <div class="flex items-baseline gap-2">
-            <span id="periodAverageInvoiceAmount" class="text-2xl sm:text-3xl font-black text-[#38BDF8] font-mono tracking-tight">
+            <span id="periodAverageInvoiceAmount" class="text-2xl sm:text-3xl font-black text-[#2563EB] dark:text-[#60A5FA] font-mono tracking-tight">
               {{ averageInvoiceAmount() | number:'1.2-2' }}
             </span>
-            <span class="text-xs sm:text-sm font-bold text-[#38BDF8]">ج.م</span>
+            <span class="text-xs sm:text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">ج.م</span>
           </div>
-          <p class="text-[10px] text-[#B9AFC2]">معدل القيمة الإجمالية لكل فاتورة</p>
+          <p class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF]">معدل القيمة الإجمالية لكل فاتورة</p>
         </div>
       </div>
 
       <!-- Completed Sales Invoices Data Table -->
-      <div class="rounded-xl bg-[#1C1426] border border-[#453157] shadow-md overflow-hidden">
+      <div class="rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm overflow-hidden">
         <!-- Error State -->
         @if (error()) {
-          <div class="p-4 bg-[#7F1D1D]/30 border-b border-[#EF4444]/40 text-xs text-[#FCA5A5] flex items-center justify-between">
+          <div class="p-4 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-center justify-between">
             <div class="flex items-center gap-2">
               <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <span>{{ error() }}</span>
@@ -365,13 +365,13 @@ export function getCairoTodayIso(): string {
         <!-- Loading State -->
         @if (isLoading() && invoices().length === 0) {
           <div class="p-12 flex flex-col items-center justify-center text-center space-y-3">
-            <div class="w-8 h-8 border-4 border-[#F2BE45] border-t-transparent rounded-full animate-spin"></div>
-            <p class="text-xs text-[#B9AFC2]">جاري تحميل سجل المبيعات والتدقيق الزمني...</p>
+            <div class="w-8 h-8 border-4 border-[#17191C] dark:border-[#E9FF78] border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-xs text-[#5A6860] dark:text-[#AAB8AF]">جاري تحميل سجل المبيعات والتدقيق الزمني...</p>
           </div>
         } @else if (invoices().length === 0) {
           <!-- Empty State -->
-          <div class="p-12 flex flex-col items-center justify-center text-center space-y-2 text-[#B9AFC2]">
-            <p class="text-sm font-bold text-[#F4EFF8]">
+          <div class="p-12 flex flex-col items-center justify-center text-center space-y-2 text-[#5A6860] dark:text-[#AAB8AF]">
+            <p class="text-sm font-bold text-[#111315] dark:text-[#F3F5F3]">
               @if (searchInvoiceQuery()) {
                 لا توجد فواتير مبيعات تطابق رقم الفاتورة "{{ searchInvoiceQuery() }}"
               } @else {
@@ -390,109 +390,96 @@ export function getCairoTodayIso(): string {
                 type="button"
                 id="emptyStateClearSearchBtn"
                 (click)="clearInvoiceSearch()"
-                class="mt-2 px-3 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-semibold border border-[#453157] transition-colors cursor-pointer"
+                class="mt-2 px-3 py-1.5 rounded-lg bg-[#E9EFEB] dark:bg-[#242A30] hover:bg-[#DFE7E1] dark:hover:bg-[#2D353D] text-[#111315] dark:text-[#E9FF78] text-xs font-semibold border border-[#D0DCD2] dark:border-[#2D3339] transition-colors cursor-pointer"
               >
                 مسح البحث وعرض كل فواتير الفترة
               </button>
             }
           </div>
         } @else {
-          <!-- Desktop & Tablet Table View -->
-          <div class="hidden md:block overflow-x-auto touch-scroll hide-scrollbar">
-            <table class="w-full text-right text-xs min-w-[680px]">
-              <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
+          <!-- Desktop & Tablet Table View with Optimized Column Layout and Prominent Actions -->
+          <div class="hidden md:block overflow-x-auto touch-scroll">
+            <table class="w-full text-right text-xs border-collapse">
+              <thead class="bg-[#E9EFEB] dark:bg-[#242A30] text-[#111315] dark:text-[#F3F5F3] font-bold border-b border-[#D0DCD2] dark:border-[#2D3339]">
                 <tr>
-                  <th class="px-4 py-3 w-12 text-center">#</th>
-                  <th class="px-4 py-3">رقم الفاتورة</th>
-                  <th class="px-4 py-3">تاريخ ووقت الفاتورة (توقيت القاهرة)</th>
-                  <th class="px-4 py-3">سجلت بواسطة</th>
-                  <th class="px-4 py-3">العميل</th>
-                  <th class="px-4 py-3 text-center">الإجمالي (ج.م)</th>
-                  <th class="px-4 py-3 text-center">المدفوع (ج.م)</th>
-                  <th class="px-4 py-3 text-center">المتبقي (ج.م)</th>
-                  <th class="px-4 py-3 text-center">ربح الفاتورة (ج.م)</th>
-                  <th class="px-4 py-3 text-center">حالة السداد</th>
-                  <th class="px-4 py-3 text-center w-28">إجراءات</th>
+                  <th class="px-2 py-3 w-8 text-center">#</th>
+                  <th class="px-2 py-3 whitespace-nowrap">رقم الفاتورة</th>
+                  <th class="px-2 py-3 whitespace-nowrap">التاريخ والوقت</th>
+                  <th class="px-2 py-3 whitespace-nowrap">سجلت بواسطة</th>
+                  <th class="px-2 py-3 whitespace-nowrap">العميل</th>
+                  <th class="px-2 py-3 text-center whitespace-nowrap">الإجمالي (ج.م)</th>
+                  <th class="px-2 py-3 text-center whitespace-nowrap">حالة السداد</th>
+                  <th class="px-2 py-3 text-center whitespace-nowrap">الإجراءات</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
+              <tbody class="divide-y divide-[#E2E8E3] dark:divide-[#2D3339] bg-white dark:bg-[#1C1F23]">
                 @for (inv of invoices(); track inv.id; let idx = $index) {
-                  <tr class="hover:bg-[#30213D]/40 transition-colors">
-                    <td class="px-4 py-3 text-center text-[#B9AFC2] font-mono">
+                  <tr class="hover:bg-[#F3F5F3] dark:hover:bg-[#242A30]/60 transition-colors">
+                    <td class="px-2 py-3 text-center text-[#5A6860] dark:text-[#AAB8AF] font-mono whitespace-nowrap">
                       {{ (currentPage() - 1) * pageSize() + idx + 1 }}
                     </td>
-                    <td class="px-4 py-3 font-mono font-bold text-[#F2BE45]">
+                    <td class="px-2 py-3 font-mono font-bold text-[#111315] dark:text-[#E9FF78] whitespace-nowrap">
                       <div class="inline-flex items-center gap-1.5">
                         <span>{{ inv.invoiceNumber }}</span>
                         <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
                       </div>
                     </td>
-                    <td class="px-4 py-3 text-[#F4EFF8] font-mono text-[11px]">
+                    <td class="px-2 py-3 text-[#5A6860] dark:text-[#AAB8AF] font-mono text-[11px] whitespace-nowrap">
                       {{ inv.invoiceDateTimeLocal }}
                     </td>
-                    <td class="px-4 py-3 text-[#F2BE45] font-semibold text-xs">
+                    <td class="px-2 py-3 text-[#111315] dark:text-[#F3F5F3] font-semibold text-xs whitespace-nowrap max-w-[110px] truncate" [title]="inv.recordedByUserName || 'غير معروف'">
                       {{ inv.recordedByUserName || 'غير معروف' }}
                     </td>
-                    <td class="px-4 py-3 text-[#F4EFF8]">
+                    <td class="px-2 py-3 text-[#111315] dark:text-[#F3F5F3] max-w-[140px] truncate" [title]="inv.customerName || 'عميل نقدي'">
                       {{ inv.customerName || 'عميل نقدي' }}
                     </td>
-                    <td class="px-4 py-3 text-center font-mono font-bold text-[#F4EFF8]">
+                    <td class="px-2 py-3 text-center font-mono font-bold text-[#111315] dark:text-[#F3F5F3] whitespace-nowrap">
                       {{ inv.totalAmount | number:'1.2-2' }}
                     </td>
-                    <td class="px-4 py-3 text-center font-mono text-[#4ADE80]">
-                      {{ inv.paidAmount | number:'1.2-2' }}
-                    </td>
-                    <td class="px-4 py-3 text-center font-mono" [ngClass]="inv.remainingAmount > 0 ? 'text-[#F59E0B] font-bold' : 'text-[#B9AFC2]'">
-                      {{ inv.remainingAmount | number:'1.2-2' }}
-                    </td>
-                    <td class="px-4 py-3 text-center font-mono">
-                      @if (inv.hasUndeterminedCost || inv.profit == null) {
-                        <span class="text-[#8E829B] text-[11px] font-sans" title="تكلفة الشراء التاريخية غير متوفرة لهذه الفاتورة">غير محدد</span>
-                      } @else if (inv.profit > 0) {
-                        <span class="inline-block px-2 py-0.5 rounded bg-[#14532D]/30 border border-[#22C55E]/30 text-[#4ADE80] font-bold text-xs">
-                          +{{ inv.profit | number:'1.2-2' }}
-                        </span>
-                      } @else if (inv.profit < 0) {
-                        <span class="inline-block px-2 py-0.5 rounded bg-[#7F1D1D]/30 border border-[#EF4444]/30 text-[#FCA5A5] font-bold text-xs">
-                          {{ inv.profit | number:'1.2-2' }}
-                        </span>
-                      } @else {
-                        <span class="text-[#B9AFC2] font-semibold">0.00</span>
-                      }
-                    </td>
-                    <td class="px-4 py-3 text-center">
+                    <td class="px-2 py-3 text-center whitespace-nowrap">
                       @if (inv.paymentStatus === 'Paid') {
-                        <span class="px-2 py-0.5 rounded-full bg-[#14532D] text-[#4ADE80] text-[10px] font-bold border border-[#22C55E]/40">
+                        <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-700 whitespace-nowrap">
                           مسددة بالكامل
                         </span>
                       } @else if (inv.paymentStatus === 'PartiallyPaid') {
-                        <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40">
+                        <span class="inline-block px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold border border-amber-300 dark:border-amber-700 whitespace-nowrap">
                           مسددة جزئياً
                         </span>
                       } @else {
-                        <span class="px-2 py-0.5 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40">
+                        <span class="inline-block px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 text-red-800 dark:text-red-300 text-[10px] font-bold border border-red-300 dark:border-red-700 whitespace-nowrap">
                           غير مسددة
                         </span>
                       }
                     </td>
-                    <td class="px-4 py-3 text-center">
-                      <div class="inline-flex items-center gap-1.5">
+                    <td class="px-2 py-3 text-center whitespace-nowrap">
+                      <div class="inline-flex items-center justify-center gap-1">
                         <!-- Details View Button -->
                         <a
                           [routerLink]="['/sales', inv.id]"
-                          class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
-                          title="عرض تفاصيل الفاتورة والبنود المجمدة"
+                          id="view-invoice-btn-{{ inv.id }}"
+                          class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#E9EFEB] dark:bg-[#242A30] hover:bg-[#DFE7E1] dark:hover:bg-[#2D353D] text-[#111315] dark:text-[#F3F5F3] border border-[#D0DCD2] dark:border-[#2D3339] text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+                          title="عرض تفاصيل الفاتورة"
+                          aria-label="عرض تفاصيل الفاتورة"
                         >
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                          </svg>
+                          <span>عرض</span>
                         </a>
                         <!-- Thermal Receipt Print Button -->
                         <button
                           type="button"
                           (click)="reprintReceipt(inv.id)"
-                          class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors cursor-pointer"
-                          title="إعادة طباعة الإيصال البسيط (DEC-07)"
+                          id="print-receipt-btn-{{ inv.id }}"
+                          class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+                          title="إعادة طباعة الإيصال (DEC-07)"
+                          aria-label="طباعة إيصال الفاتورة"
                         >
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                          </svg>
+                          <span>طباعة</span>
                         </button>
                       </div>
                     </td>
@@ -505,25 +492,25 @@ export function getCairoTodayIso(): string {
           <!-- Mobile Card-Based Responsive View (DEC-15) -->
           <div class="block md:hidden p-3 space-y-3">
             @for (inv of invoices(); track inv.id; let idx = $index) {
-              <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm space-y-3 hover:border-[#F2BE45]/40 transition-colors">
+              <div class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm space-y-3 hover:border-[#17191C] dark:hover:border-[#E9FF78]/60 transition-colors">
                 <!-- Header: # + Invoice Number + Copy Button + Status Badge -->
-                <div class="flex items-center justify-between gap-2 border-b border-[#453157]/60 pb-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-[#E2E8E3] dark:border-[#2D3339] pb-2.5">
                   <div class="flex items-center gap-1.5 font-mono">
-                    <span class="text-xs text-[#B9AFC2]">#{{ (currentPage() - 1) * pageSize() + idx + 1 }}</span>
-                    <span class="font-bold text-[#F2BE45] text-sm">{{ inv.invoiceNumber }}</span>
+                    <span class="text-xs text-[#5A6860] dark:text-[#AAB8AF]">#{{ (currentPage() - 1) * pageSize() + idx + 1 }}</span>
+                    <span class="font-bold text-[#111315] dark:text-[#E9FF78] text-sm">{{ inv.invoiceNumber }}</span>
                     <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
                   </div>
                   <div>
                     @if (inv.paymentStatus === 'Paid') {
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#14532D] text-[#4ADE80] text-[10px] font-bold border border-[#22C55E]/40">
+                      <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-700 whitespace-nowrap">
                         مسددة بالكامل
                       </span>
                     } @else if (inv.paymentStatus === 'PartiallyPaid') {
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40">
+                      <span class="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold border border-amber-300 dark:border-amber-700 whitespace-nowrap">
                         مسددة جزئياً
                       </span>
                     } @else {
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40">
+                      <span class="px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 text-red-800 dark:text-red-300 text-[10px] font-bold border border-red-300 dark:border-red-700 whitespace-nowrap">
                         غير مسددة
                       </span>
                     }
@@ -533,62 +520,62 @@ export function getCairoTodayIso(): string {
                 <!-- Customer & Date -->
                 <div class="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <span class="text-[#B9AFC2] block text-[11px]">العميل</span>
-                    <span class="font-bold text-[#F4EFF8] mt-0.5 block truncate">{{ inv.customerName || 'عميل نقدي' }}</span>
+                    <span class="text-[#5A6860] dark:text-[#AAB8AF] block text-[11px]">العميل</span>
+                    <span class="font-bold text-[#111315] dark:text-[#F3F5F3] mt-0.5 block truncate">{{ inv.customerName || 'عميل نقدي' }}</span>
                   </div>
                   <div class="text-left font-mono">
-                    <span class="text-[#B9AFC2] block text-[11px]">التاريخ والوقت</span>
-                    <span class="text-[#F4EFF8] text-[11px] mt-0.5 block">{{ inv.invoiceDateTimeLocal }}</span>
+                    <span class="text-[#5A6860] dark:text-[#AAB8AF] block text-[11px]">التاريخ والوقت</span>
+                    <span class="text-[#111315] dark:text-[#F3F5F3] text-[11px] mt-0.5 block">{{ inv.invoiceDateTimeLocal }}</span>
                   </div>
                 </div>
 
                 <!-- Creator Attribution (DEC-15) -->
-                <div class="flex items-center justify-between text-xs px-1 py-1 rounded bg-[#30213D]/25 border border-[#453157]/30">
-                  <span class="text-[#B9AFC2]">سجلت بواسطة:</span>
-                  <span class="font-bold text-[#F2BE45]">{{ inv.recordedByUserName || 'غير معروف' }}</span>
+                <div class="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-[#F8FAF9] dark:bg-[#242A30] border border-[#E2E8E3] dark:border-[#2D3339]">
+                  <span class="text-[#5A6860] dark:text-[#AAB8AF]">سجلت بواسطة:</span>
+                  <span class="font-bold text-[#111315] dark:text-[#F3F5F3]">{{ inv.recordedByUserName || 'غير معروف' }}</span>
                 </div>
 
                 <!-- Financials Grid (4 metrics: Total, Paid, Remaining, Profit) -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg bg-[#30213D]/40 border border-[#453157]/40 text-center text-xs">
-                  <div class="p-1 rounded bg-[#1C1426]/50">
-                    <span class="text-[10px] text-[#B9AFC2] block">الإجمالي</span>
-                    <span class="font-bold font-mono text-[#F2BE45] text-sm mt-0.5 block">{{ inv.totalAmount | number:'1.2-2' }}</span>
-                    <span class="text-[9px] text-[#D99B32]">ج.م</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg bg-[#F8FAF9] dark:bg-[#242A30] border border-[#E2E8E3] dark:border-[#2D3339] text-center text-xs">
+                  <div class="p-1 rounded bg-white dark:bg-[#1C1F23]">
+                    <span class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF] block">الإجمالي</span>
+                    <span class="font-bold font-mono text-[#111315] dark:text-[#F3F5F3] text-sm mt-0.5 block">{{ inv.totalAmount | number:'1.2-2' }}</span>
+                    <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
                   </div>
-                  <div class="p-1 rounded bg-[#1C1426]/50">
-                    <span class="text-[10px] text-[#B9AFC2] block">المدفوع</span>
-                    <span class="font-bold font-mono text-[#4ADE80] text-sm mt-0.5 block">{{ inv.paidAmount | number:'1.2-2' }}</span>
-                    <span class="text-[9px] text-[#B9AFC2]">ج.م</span>
+                  <div class="p-1 rounded bg-white dark:bg-[#1C1F23]">
+                    <span class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF] block">المدفوع</span>
+                    <span class="font-bold font-mono text-emerald-700 dark:text-emerald-400 text-sm mt-0.5 block">{{ inv.paidAmount | number:'1.2-2' }}</span>
+                    <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
                   </div>
-                  <div class="p-1 rounded bg-[#1C1426]/50">
-                    <span class="text-[10px] text-[#B9AFC2] block">المتبقي</span>
-                    <span class="font-bold font-mono text-sm mt-0.5 block" [ngClass]="inv.remainingAmount > 0 ? 'text-[#F59E0B]' : 'text-[#B9AFC2]'">
+                  <div class="p-1 rounded bg-white dark:bg-[#1C1F23]">
+                    <span class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF] block">المتبقي</span>
+                    <span class="font-bold font-mono text-sm mt-0.5 block" [ngClass]="inv.remainingAmount > 0 ? 'text-amber-700 dark:text-amber-400 font-bold' : 'text-[#5A6860] dark:text-[#AAB8AF]'">
                       {{ inv.remainingAmount | number:'1.2-2' }}
                     </span>
-                    <span class="text-[9px] text-[#B9AFC2]">ج.م</span>
+                    <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
                   </div>
-                  <div class="p-1 rounded bg-[#1C1426]/50">
-                    <span class="text-[10px] text-[#B9AFC2] block">ربح الفاتورة</span>
+                  <div class="p-1 rounded bg-white dark:bg-[#1C1F23]">
+                    <span class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF] block">ربح الفاتورة</span>
                     @if (inv.hasUndeterminedCost || inv.profit == null) {
-                      <span class="font-bold text-xs mt-1 block text-[#8E829B]">غير محدد</span>
+                      <span class="font-bold text-xs mt-1 block text-[#8B9690]">غير محدد</span>
                     } @else if (inv.profit > 0) {
-                      <span class="font-bold font-mono text-[#4ADE80] text-sm mt-0.5 block">+{{ inv.profit | number:'1.2-2' }}</span>
-                      <span class="text-[9px] text-[#4ADE80]">ج.م</span>
+                      <span class="font-bold font-mono text-emerald-700 dark:text-emerald-400 text-sm mt-0.5 block">+{{ inv.profit | number:'1.2-2' }}</span>
+                      <span class="text-[9px] text-emerald-700 dark:text-emerald-400">ج.م</span>
                     } @else if (inv.profit < 0) {
-                      <span class="font-bold font-mono text-[#FCA5A5] text-sm mt-0.5 block">{{ inv.profit | number:'1.2-2' }}</span>
-                      <span class="text-[9px] text-[#FCA5A5]">ج.م</span>
+                      <span class="font-bold font-mono text-red-700 dark:text-red-400 text-sm mt-0.5 block">{{ inv.profit | number:'1.2-2' }}</span>
+                      <span class="text-[9px] text-red-700 dark:text-red-400">ج.م</span>
                     } @else {
-                      <span class="font-bold font-mono text-[#B9AFC2] text-sm mt-0.5 block">0.00</span>
-                      <span class="text-[9px] text-[#B9AFC2]">ج.م</span>
+                      <span class="font-bold font-mono text-[#5A6860] dark:text-[#AAB8AF] text-sm mt-0.5 block">0.00</span>
+                      <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
                     }
                   </div>
                 </div>
 
                 <!-- Action Buttons Footer -->
-                <div class="flex items-center gap-2 pt-1 border-t border-[#453157]/40">
+                <div class="flex items-center gap-2 pt-1 border-t border-[#E2E8E3] dark:border-[#2D3339]">
                   <a
                     [routerLink]="['/sales', inv.id]"
-                    class="flex-1 min-h-[40px] py-2 px-3.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    class="flex-1 min-h-[40px] py-2 px-3.5 rounded-xl bg-[#E9EFEB] dark:bg-[#242A30] hover:bg-[#DFE7E1] dark:hover:bg-[#2D353D] text-[#111315] dark:text-[#F3F5F3] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     <span>عرض التفاصيل</span>
@@ -607,21 +594,21 @@ export function getCairoTodayIso(): string {
           </div>
 
           <!-- Pagination Bar -->
-          <div class="px-4 py-3 border-t border-[#453157] bg-[#30213D]/30 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div class="flex items-center gap-2 text-[#B9AFC2]">
-              <span>إجمالي السجلات: <strong class="text-[#F2BE45] font-mono">{{ totalCount() }}</strong></span>
+          <div class="px-4 py-3 border-t border-[#D0DCD2] dark:border-[#2D3339] bg-[#F8FAF9] dark:bg-[#242A30] flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 text-[#5A6860] dark:text-[#AAB8AF]">
+              <span>إجمالي السجلات: <strong class="text-[#111315] dark:text-[#E9FF78] font-mono">{{ totalCount() }}</strong></span>
               <span>|</span>
-              <span>صفحة <strong class="text-[#F4EFF8] font-mono">{{ currentPage() }}</strong> من <strong class="text-[#F4EFF8] font-mono">{{ totalPages() }}</strong></span>
+              <span>صفحة <strong class="text-[#111315] dark:text-[#F3F5F3] font-mono">{{ currentPage() }}</strong> من <strong class="text-[#111315] dark:text-[#F3F5F3] font-mono">{{ totalPages() }}</strong></span>
             </div>
 
             <div class="flex items-center gap-2">
-              <div class="flex items-center gap-1 text-[#B9AFC2]">
+              <div class="flex items-center gap-1 text-[#5A6860] dark:text-[#AAB8AF]">
                 <label for="pageSizeSelect">السطور:</label>
                 <select
                   id="pageSizeSelect"
                   [ngModel]="pageSize()"
                   (ngModelChange)="onPageSizeChange($event)"
-                  class="rounded bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-2 py-1 focus:outline-none"
+                  class="rounded bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] px-2 py-1 focus:outline-none"
                 >
                   <option [value]="10">10</option>
                   <option [value]="20">20</option>
@@ -634,7 +621,7 @@ export function getCairoTodayIso(): string {
                   type="button"
                   (click)="goToPage(currentPage() - 1)"
                   [disabled]="currentPage() <= 1"
-                  class="px-2.5 py-1 rounded bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  class="px-2.5 py-1 rounded bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] hover:bg-[#E9EFEB] dark:hover:bg-[#2D3339] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   السابق
                 </button>
@@ -642,7 +629,7 @@ export function getCairoTodayIso(): string {
                   type="button"
                   (click)="goToPage(currentPage() + 1)"
                   [disabled]="currentPage() >= totalPages()"
-                  class="px-2.5 py-1 rounded bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  class="px-2.5 py-1 rounded bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] hover:bg-[#E9EFEB] dark:hover:bg-[#2D3339] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   التالي
                 </button>

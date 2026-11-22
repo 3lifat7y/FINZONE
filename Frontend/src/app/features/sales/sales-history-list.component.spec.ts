@@ -438,7 +438,7 @@ describe('SalesHistoryListComponent', () => {
       const profitCardEl = fixture.nativeElement.querySelector('#periodTotalProfitAmount') as HTMLElement;
       expect(profitCardEl).toBeTruthy();
       expect(profitCardEl.textContent).toContain('+350.00');
-      expect(profitCardEl.classList.contains('text-[#4ADE80]')).toBeTrue();
+      expect(profitCardEl.classList.contains('text-emerald-700')).toBeTrue();
     });
 
     it('should display negative profit (net loss) with error color and negative sign', () => {
@@ -448,7 +448,7 @@ describe('SalesHistoryListComponent', () => {
       const profitCardEl = fixture.nativeElement.querySelector('#periodTotalProfitAmount') as HTMLElement;
       expect(profitCardEl).toBeTruthy();
       expect(profitCardEl.textContent).toContain('-150.00');
-      expect(profitCardEl.classList.contains('text-[#EF4444]')).toBeTrue();
+      expect(profitCardEl.classList.contains('text-red-700')).toBeTrue();
     });
 
     it('should show notice when there are historical invoices with undetermined cost', () => {
@@ -459,42 +459,50 @@ describe('SalesHistoryListComponent', () => {
       expect(card.textContent).toContain('مستبعد 3 فاتورة لغياب التكلفة');
     });
 
-    it('should render Invoice Profit column in the desktop table with positive and loss formatting', () => {
+    it('should not display Paid Amount, Remaining Amount, or Profit in the main desktop table to prioritize invoice actions', () => {
       fixture.detectChanges();
 
       const headers = Array.from(fixture.nativeElement.querySelectorAll('table th')) as HTMLElement[];
+      const remainingHeader = headers.find(th => th.textContent?.includes('المتبقي'));
+      const paidHeader = headers.find(th => th.textContent?.includes('المدفوع'));
       const profitHeader = headers.find(th => th.textContent?.includes('ربح الفاتورة'));
-      expect(profitHeader).toBeTruthy();
+      expect(remainingHeader).toBeFalsy();
+      expect(paidHeader).toBeFalsy();
+      expect(profitHeader).toBeFalsy();
+
+      const actionHeader = headers.find(th => th.textContent?.includes('الإجراءات'));
+      expect(actionHeader).toBeTruthy();
+    });
+
+    it('should display prominent View Invoice and Print Receipt action buttons for every row', () => {
+      fixture.detectChanges();
 
       const rows = fixture.nativeElement.querySelectorAll('table tbody tr');
       expect(rows.length).toBe(2);
 
-      // Row 0 has profit +500.00
-      expect(rows[0].textContent).toContain('+500.00');
-      // Row 1 has loss -150.00
-      expect(rows[1].textContent).toContain('-150.00');
+      const firstRow = rows[0];
+      const viewBtn = firstRow.querySelector('a[title="عرض تفاصيل الفاتورة"]');
+      const printBtn = firstRow.querySelector('button[title*="طباعة"]');
+
+      expect(viewBtn).toBeTruthy();
+      expect(viewBtn.textContent).toContain('عرض');
+      expect(viewBtn.getAttribute('href')).toContain('/sales/10');
+
+      expect(printBtn).toBeTruthy();
+      expect(printBtn.textContent).toContain('طباعة');
     });
 
-    it('should display "غير محدد" in table row when invoice has undetermined cost', () => {
-      const invoicesWithUndetermined: HistoricalSalesInvoiceDto[] = [
-        {
-          id: 12,
-          invoiceNumber: 'INV-20261105-0012',
-          invoiceDateTimeLocal: '05/11/2026 12:00 م',
-          totalAmount: 500.00,
-          paidAmount: 500.00,
-          remainingAmount: 0.00,
-          paymentStatus: 'Paid',
-          customerName: null,
-          profit: null,
-          hasUndeterminedCost: true
-        }
-      ];
-      mockSalesService.invoices.set(invoicesWithUndetermined);
+    it('should call reprintReceipt when Print Receipt button is clicked in desktop table', () => {
       fixture.detectChanges();
 
-      const rows = fixture.nativeElement.querySelectorAll('table tbody tr');
-      expect(rows[0].textContent).toContain('غير محدد');
+      const printBtn = fixture.nativeElement.querySelector('table tbody tr button[title*="طباعة"]');
+      expect(printBtn).toBeTruthy();
+
+      spyOn(component, 'reprintReceipt').and.callThrough();
+      printBtn.click();
+
+      expect(component.reprintReceipt).toHaveBeenCalledWith(10);
+      expect(mockSalesService.printSalesReceipt).toHaveBeenCalledWith(10);
     });
 
     it('should render invoice profit in the responsive mobile card view', () => {

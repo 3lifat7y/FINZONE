@@ -6,6 +6,7 @@ import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PwaService } from '../../core/services/pwa.service';
 import { AuthService } from '../../core/services/auth.service';
+import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
 
 export interface NavItem {
   label: string;
@@ -36,32 +37,33 @@ export interface NavSection {
   selector: 'app-sidebar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, BrandLogoComponent],
   template: `
     <aside
       [ngClass]="[
-        'h-full flex flex-col justify-between bg-[#17191C] dark:bg-[#111315] border border-transparent dark:border-[#2A2E33] text-[#F3F5F3] select-none z-30 transition-all duration-200 overflow-hidden',
-        isMobileDrawer() ? 'w-full h-full border-l-0 rounded-none' : (collapsed() ? 'w-16 rounded-[24px]' : 'w-56 xl:w-64 rounded-[24px]')
+        'h-full flex flex-col justify-between bg-[#111315] text-[#F3F5F3] select-none z-30 transition-all duration-200 overflow-hidden rounded-[24px]',
+        isMobileDrawer()
+          ? 'w-full h-full border border-[#2D3339] shadow-2xl'
+          : (collapsed()
+              ? 'w-16 shadow-[0_10px_30px_-5px_rgba(17,19,21,0.18),0_4px_10px_-2px_rgba(17,19,21,0.10)] border border-[#2D3339]'
+              : 'w-56 xl:w-64 shadow-[0_10px_30px_-5px_rgba(17,19,21,0.18),0_4px_10px_-2px_rgba(17,19,21,0.10)] border border-[#2D3339]')
       ]"
     >
-      <!-- Top Brand Identity Header & Toggle Button (Strictly h-16 matching Top Navbar) -->
+      <!-- Top Brand Identity Header & Toggle Button (Strictly h-16 matching Top Navbar, Always Black Background) -->
       <div
-        class="h-16 px-3 sm:px-4 border-b border-[#24272C] dark:border-[#2A2E33] bg-[#111315]/90 flex items-center justify-between flex-shrink-0 select-none"
-        [class.rounded-t-[24px]]="!isMobileDrawer()"
+        class="h-16 px-3 sm:px-4 border-b border-[#24272C] bg-[#000000] flex items-center justify-between flex-shrink-0 select-none transition-colors rounded-t-[24px]"
       >
         @if (isMobileDrawer() || !collapsed()) {
-          <!-- Expanded or Mobile Header: Bold Brand 'finzone' with Logo Removed -->
+          <!-- Expanded or Mobile Header: Official MONO Brand Logo (Always Fluorescent) -->
           <div class="flex items-center gap-2.5 overflow-hidden">
-            <h1 class="text-2xl font-black text-[#E9FF78] leading-none tracking-tight truncate drop-shadow-sm font-sans lowercase">
-              finzone
-            </h1>
+            <app-brand-logo size="lg" forceTheme="dark" />
           </div>
 
-          <!-- Collapse / Close Button (Top of Sidebar, 44px min touch target) -->
+          <!-- Collapse / Close Button (Top of Sidebar, 40px touch target) -->
           <button
             type="button"
             (click)="toggleCollapse.emit()"
-            class="min-w-[44px] min-h-[44px] p-2.5 rounded-full bg-[#24272C] border border-[#2D3339] text-[#8B9690] hover:text-[#E9FF78] hover:bg-[#2C3036] focus:outline-none focus:ring-1 focus:ring-[#E9FF78] flex items-center justify-center flex-shrink-0 cursor-pointer"
+            class="min-w-[40px] min-h-[40px] p-2 rounded-full bg-[#24272C] border border-[#2D3339] text-[#8B9690] hover:text-[#E9FF78] hover:bg-[#2C3036] focus:outline-none focus:ring-1 focus:ring-[#E9FF78] flex items-center justify-center flex-shrink-0 cursor-pointer shadow-xs transition-colors"
             [title]="isMobileDrawer() ? 'إغلاق القائمة' : 'طي القائمة الجانبية'"
             [attr.aria-label]="isMobileDrawer() ? 'إغلاق القائمة' : 'طي القائمة الجانبية'"
           >
@@ -76,16 +78,16 @@ export interface NavSection {
             }
           </button>
         } @else {
-          <!-- Collapsed Header: Centered Expand Toggle Button inside collapsed sidebar (64px width) -->
+          <!-- Collapsed Header: Centered Restored Expand Toggle Button (No MONO logo in collapsed state) -->
           <div class="w-full h-full flex items-center justify-center">
             <button
               type="button"
               (click)="toggleCollapse.emit()"
-              class="w-11 h-11 min-w-[44px] min-h-[44px] p-2.5 rounded-full bg-[#24272C] border border-[#2D3339] text-[#8B9690] hover:text-[#E9FF78] hover:bg-[#2C3036] focus:outline-none focus:ring-1 focus:ring-[#E9FF78] flex items-center justify-center cursor-pointer shadow-sm"
+              class="w-10 h-10 min-w-[40px] min-h-[40px] p-2 rounded-full bg-[#24272C] border border-[#2D3339] text-[#8B9690] hover:text-[#E9FF78] hover:bg-[#2C3036] focus:outline-none focus:ring-1 focus:ring-[#E9FF78] flex items-center justify-center cursor-pointer shadow-xs transition-colors"
               title="توسيع القائمة الجانبية"
               aria-label="توسيع القائمة الجانبية"
             >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
@@ -181,6 +183,9 @@ export interface NavSection {
     :host {
       display: block;
       height: 100%;
+      background: transparent !important;
+      background-color: transparent !important;
+      border-radius: 24px;
     }
     .active-nav-item {
       background-color: #2C3036 !important;

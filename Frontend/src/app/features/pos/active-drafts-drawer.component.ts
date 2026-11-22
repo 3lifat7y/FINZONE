@@ -39,9 +39,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     >
       <div class="space-y-4 select-none" dir="rtl">
         <!-- Invariant Notice Banner -->
-        <div class="p-3 rounded-xl bg-[#1E1B4B]/60 border border-[#4338CA]/60 text-xs text-[#C7D2FE]">
-          <span class="font-bold text-[#A5B4FC]">مسودات السيرفر المؤقتة (DEC-04):</span>
-          <p class="text-[11px] text-[#E0E7FF] mt-0.5">
+        <div class="p-3 rounded-xl bg-indigo-50 dark:bg-[#1E1B4B]/60 border border-indigo-200 dark:border-[#4338CA]/60 text-xs text-indigo-900 dark:text-[#C7D2FE]">
+          <span class="font-bold text-indigo-700 dark:text-[#A5B4FC]">مسودات السيرفر المؤقتة (DEC-04):</span>
+          <p class="text-[11px] text-indigo-800 dark:text-[#E0E7FF] mt-0.5">
             لا تخصم المسودات من المخزون ولا تؤثر على إجماليات المبيعات حتى يتم إتمام البيع.
           </p>
         </div>
@@ -58,40 +58,40 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         } @else {
           <div class="space-y-3">
             @for (draft of drafts(); track draft.id) {
-              <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] shadow-md hover:border-[#F2BE45]/60 transition-all space-y-3">
+              <div class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm hover:border-amber-400 dark:hover:border-[#F2BE45]/60 transition-all space-y-3">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-2">
-                    <span class="text-xs px-2 py-0.5 rounded-md bg-[#78350F] text-[#FCD34D] font-mono font-bold">
+                    <span class="text-xs px-2 py-0.5 rounded-md bg-amber-100 dark:bg-[#78350F] text-amber-900 dark:text-[#FCD34D] font-mono font-bold">
                       مسودة
                     </span>
                     <div class="inline-flex items-center gap-1.5">
-                      <span class="font-mono font-bold text-[#F2BE45] text-sm">
+                      <span class="font-mono font-bold text-amber-700 dark:text-[#F2BE45] text-sm">
                         {{ draft.invoiceNumber }}
                       </span>
                       <app-copy-invoice-button [invoiceNumber]="draft.invoiceNumber" />
                     </div>
                   </div>
 
-                  <span class="text-[11px] text-[#B9AFC2]">
+                  <span class="text-[11px] text-[#555E57] dark:text-[#B9AFC2]">
                     {{ draft.createdAtUtc | date:'yyyy/MM/dd HH:mm' }}
                   </span>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2 text-xs border-y border-[#453157]/60 py-2">
+                <div class="grid grid-cols-2 gap-2 text-xs border-y border-[#D0DCD2] dark:border-[#2D3339] py-2">
                   <div>
-                    <span class="text-[#B9AFC2] text-[11px]">العميل: </span>
-                    <span class="font-medium text-[#F4EFF8]">{{ draft.customerName || 'عميل نقدي عام' }}</span>
+                    <span class="text-[#555E57] dark:text-[#B9AFC2] text-[11px]">العميل: </span>
+                    <span class="font-medium text-[#111315] dark:text-[#F4EFF8]">{{ draft.customerName || 'عميل نقدي عام' }}</span>
                   </div>
                   <div>
-                    <span class="text-[#B9AFC2] text-[11px]">عدد الأصناف: </span>
-                    <span class="font-mono font-bold text-[#F4EFF8]">{{ draft.totalItems }} صنفاً</span>
+                    <span class="text-[#555E57] dark:text-[#B9AFC2] text-[11px]">عدد الأصناف: </span>
+                    <span class="font-mono font-bold text-[#111315] dark:text-[#F4EFF8]">{{ draft.totalItems }} صنفاً</span>
                   </div>
                 </div>
 
                 <div class="flex items-center justify-between pt-1">
                   <div>
-                    <span class="text-[11px] text-[#B9AFC2]">إجمالي المسودة: </span>
-                    <span class="font-mono font-bold text-[#F2BE45] text-sm">
+                    <span class="text-[11px] text-[#555E57] dark:text-[#B9AFC2]">إجمالي المسودة: </span>
+                    <span class="font-mono font-bold text-amber-700 dark:text-[#F2BE45] text-sm">
                       {{ draft.totalAmount | number:'1.2-2' }} ج.م
                     </span>
                   </div>

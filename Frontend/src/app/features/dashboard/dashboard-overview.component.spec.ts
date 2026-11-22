@@ -159,7 +159,12 @@ describe('DashboardOverviewComponent', () => {
     component.handleKeyboardEvent(event);
 
     expect(event.preventDefault).toHaveBeenCalled();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/pos');
+    expect(router.navigate).toHaveBeenCalledWith(['/pos'], { queryParams: { mode: 'invoice', newSale: 'true' } });
+  });
+
+  it('should navigate to /pos with invoice mode on onQuickSale()', () => {
+    component.onQuickSale();
+    expect(router.navigate).toHaveBeenCalledWith(['/pos'], { queryParams: { mode: 'invoice', newSale: 'true' } });
   });
 
   it('should open and close active drafts drawer', () => {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <style>
+    :root {
+      --bg: #111315;
+      --mark: #E9FF78;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #FFFFFF;
+        --mark: #111315;
+      }
+    }
+  </style>
+  <rect width="512" height="512" rx="112" fill="var(--bg)"/>
+  <!-- MONO Official M Brand Mark Path -->
+  <path fill="var(--mark)" d="M 120 140 C 145 140 165 155 178 180 L 256 295 L 334 180 C 347 155 367 140 392 140 C 425 140 452 167 452 200 L 452 360 C 452 372 442 382 430 382 L 370 382 C 358 382 348 372 348 360 L 348 275 L 285 365 C 273 382 239 382 227 365 L 164 275 L 164 360 C 164 372 154 382 142 382 L 82 382 C 70 382 60 372 60 360 L 60 200 C 60 167 87 140 120 140 Z"/>
+</svg>

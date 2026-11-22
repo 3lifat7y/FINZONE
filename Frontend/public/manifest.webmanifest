@@ -1,7 +1,7 @@
 {
-  "name": "FINZONE POS",
-  "short_name": "FINZONE",
-  "description": "نظام نقاط البيع وإدارة المبيعات والمخزون - FINZONE POS",
+  "name": "MONO POS",
+  "short_name": "MONO",
+  "description": "نظام نقاط البيع وإدارة المبيعات والمخزون - MONO POS",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -9,8 +9,8 @@
   "orientation": "any",
   "dir": "rtl",
   "lang": "ar",
-  "theme_color": "#1C1426",
-  "background_color": "#100B18",
+  "theme_color": "#111315",
+  "background_color": "#111315",
   "categories": ["business", "productivity", "shopping"],
   "icons": [
     {
