@@ -23,7 +23,7 @@ import { StoreSwitcherComponent } from './store-switcher.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, StoreSwitcherComponent],
   template: `
-    <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#F3F5F3] dark:bg-[#1C1F23] border-b border-[#E2E8E3] dark:border-[#2D3339] flex items-center justify-between flex-shrink-0 z-30 text-[#111315] dark:text-[#F3F5F3] select-none" dir="rtl">
+    <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#F3F5F3] dark:bg-[#1C1F23] flex items-center justify-between flex-shrink-0 z-30 text-[#111315] dark:text-[#F3F5F3] select-none" dir="rtl">
       <!-- Right (in RTL): Mobile Menu Toggle & Store Identity -->
       <div class="flex items-center gap-2 sm:gap-3 md:gap-4 z-10 min-w-0">
         <!-- Mobile/Tablet Toggle Button (44px min touch target) -->

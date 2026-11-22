@@ -73,7 +73,7 @@ export interface RegisterTenantRequest {
   planCode: string;
   fullName: string;
   phoneNumber: string;
-  verificationToken: string;
+  verificationToken?: string;
   password: string;
   storeName: string;
   currency: string;

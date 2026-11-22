@@ -21,6 +21,7 @@ public class TenantProvisioningService : ITenantProvisioningService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IRefreshTokenService _refreshTokenService;
+    private readonly ICurrentUserService? _currentUserService;
     private readonly ILogger<TenantProvisioningService> _logger;
 
     public TenantProvisioningService(
@@ -32,7 +33,8 @@ public class TenantProvisioningService : ITenantProvisioningService
         IPasswordHasher passwordHasher,
         IJwtTokenService jwtTokenService,
         IRefreshTokenService refreshTokenService,
-        ILogger<TenantProvisioningService> logger)
+        ILogger<TenantProvisioningService> logger,
+        ICurrentUserService? currentUserService = null)
     {
         _context = context;
         _tenantContext = tenantContext;
@@ -43,16 +45,13 @@ public class TenantProvisioningService : ITenantProvisioningService
         _jwtTokenService = jwtTokenService;
         _refreshTokenService = refreshTokenService;
         _logger = logger;
+        _currentUserService = currentUserService;
     }
 
     public async Task<TenantProvisioningResultDto> ProvisionTenantAsync(RegisterTenantCommand command, CancellationToken ct = default)
     {
-        // 1. Verify Phone Token
+        // 1. Normalize phone number (OTP verification removed per approved public registration rule)
         var normalizedPhone = AppUser.NormalizePhoneNumber(command.PhoneNumber);
-        if (!_phoneVerificationService.ValidateVerificationToken(normalizedPhone, command.VerificationToken))
-        {
-            throw new BusinessRuleValidationException("INVALID_VERIFICATION_TOKEN", "رمز التحقق من الهاتف غير صالح أو انتهت صلاحيته.");
-        }
 
         // 2. Normalize and validate Personal 6-digit PIN
         var normalizedPin = _personalPinService.NormalizeAndValidatePin(command.PersonalPin);
@@ -97,10 +96,14 @@ public class TenantProvisioningService : ITenantProvisioningService
 
         if (existingUser != null)
         {
-            // Existing user: verify password before linking new store
-            if (!_passwordHasher.VerifyPassword(existingUser.PasswordHash, command.Password))
+            // Public registration flow is now for new phone numbers only.
+            // Existing merchants who need additional stores must use the authenticated account flow.
+            // Do not allow an unauthenticated user to link an existing AppUser merely by entering its phone number.
+            if (_currentUserService == null || !_currentUserService.IsAuthenticated || _currentUserService.UserId != existingUser.Id)
             {
-                throw new BusinessRuleValidationException("INVALID_PASSWORD", "كلمة المرور الخاصة بحسابك الحالي غير صحيحة. يرجى إدخال كلمة المرور الصحيحة لربط المتجر بحسابك.");
+                throw new BusinessRuleValidationException(
+                    "PHONE_ALREADY_REGISTERED",
+                    "رقم الهاتف مسجل بالفعل. يرجى تسجيل الدخول إلى حسابك.");
             }
 
             if (!existingUser.IsActive)
@@ -143,6 +146,11 @@ public class TenantProvisioningService : ITenantProvisioningService
             _logger.LogWarning("Slug collision detected during store creation for tenant {TenantId}. Retrying with deterministic fallback slug.", newTenantId);
             var fallbackSlug = _storeSlugService.GenerateFallbackSlug(newTenantId);
             return await ExecuteProvisioningTransactionAsync(command, user, isNewUser, newTenantId, plan, subtype, normalizedPin, fallbackSlug, ct);
+        }
+        catch (DbUpdateException ex) when (IsPhoneConstraintConflict(ex))
+        {
+            _logger.LogWarning(ex, "Duplicate phone number constraint violation for {PhoneNumber}.", normalizedPhone);
+            throw new BusinessRuleValidationException("PHONE_ALREADY_REGISTERED", "رقم الهاتف مسجل بالفعل. يرجى تسجيل الدخول إلى حسابك.");
         }
     }
 
@@ -259,9 +267,6 @@ public class TenantProvisioningService : ITenantProvisioningService
             // M. Commit SQL Transaction
             await transaction.CommitAsync(ct);
 
-            // N. Invalidate/Consume the verification token to prevent replay
-            _phoneVerificationService.ConsumeVerificationToken(command.VerificationToken);
-
             _logger.LogInformation(
                 "Tenant '{StoreName}' ({TenantId}) with slug '{Slug}' successfully provisioned for user {UserId}. Trial plan: {PlanCode}.",
                 tenant.Name, tenant.Id, tenant.Slug, user.Id, plan.Code);
@@ -310,5 +315,12 @@ public class TenantProvisioningService : ITenantProvisioningService
         var message = ex.InnerException?.Message ?? ex.Message;
         return message.Contains("IX_Tenants_Slug", StringComparison.OrdinalIgnoreCase) ||
                message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase) && message.Contains("Slug", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsPhoneConstraintConflict(DbUpdateException ex)
+    {
+        var message = ex.InnerException?.Message ?? ex.Message;
+        return message.Contains("IX_AppUsers_PhoneNumber", StringComparison.OrdinalIgnoreCase) ||
+               (message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase) && message.Contains("PhoneNumber", StringComparison.OrdinalIgnoreCase));
     }
 }

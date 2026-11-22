@@ -34,9 +34,6 @@ public class RegisterTenantCommandValidator : AbstractValidator<RegisterTenantCo
             .Matches(@"^(01[0125]\d{8}|\+?[1-9]\d{7,14})$")
             .WithMessage("صيغة رقم الهاتف غير صالحة.");
 
-        RuleFor(x => x.VerificationToken)
-            .NotEmpty().WithMessage("رمز التحقق من الهاتف مطلوب.");
-
         RuleFor(x => x.Password)
             .NotEmpty().WithMessage("كلمة المرور مطلوبة.")
             .MinimumLength(6).WithMessage("كلمة المرور يجب ألا تقل عن 6 أحرف.");

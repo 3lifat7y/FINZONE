@@ -247,7 +247,7 @@ export interface LookupProductDisplay {
               </div>
             } @else {
               <!-- Scanned Product Luxury Price Card -->
-              <div class="w-full max-w-xl p-6 sm:p-8 rounded-2xl bg-[#1C1426] border-2 border-[#F2BE45]/60 shadow-[0_0_30px_rgba(242,190,69,0.2)] space-y-5 animate-fade-in">
+              <div class="w-full max-w-xl p-6 sm:p-8 rounded-2xl bg-[#1C1426] border-2 border-[#F2BE45]/60 shadow-xl space-y-5 animate-fade-in">
                 <div class="flex items-center justify-between pb-3 border-b border-[#453157]">
                   <span class="px-2.5 py-1 rounded-md bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#4ADE80] text-xs font-bold flex items-center gap-1.5">
                     <svg class="w-3.5 h-3.5 text-[#4ADE80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">

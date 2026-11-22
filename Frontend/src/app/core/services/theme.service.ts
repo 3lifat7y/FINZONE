@@ -97,10 +97,10 @@ export class ThemeService {
       root.classList.add('dark');
     }
 
-    // Synchronize meta theme-color for browser chrome and PWA titlebars (#FAF9F6 in soft-white light mode)
+    // Synchronize meta theme-color for browser chrome and PWA titlebars (#0F1113 in dark mode, #F3F5F3 in light mode)
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', theme === 'dark' ? '#1C1426' : '#FAF9F6');
+      metaThemeColor.setAttribute('content', theme === 'dark' ? '#0F1113' : '#F3F5F3');
     }
   }
 

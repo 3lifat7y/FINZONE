@@ -40,31 +40,21 @@ export interface NavSection {
   template: `
     <aside
       [ngClass]="[
-        'h-full flex flex-col justify-between bg-[#17191C] dark:bg-[#111315] border border-transparent dark:border-[#2A2E33] text-[#F3F5F3] select-none z-30 transition-all duration-200',
+        'h-full flex flex-col justify-between bg-[#17191C] dark:bg-[#111315] border border-transparent dark:border-[#2A2E33] text-[#F3F5F3] select-none z-30 transition-all duration-200 overflow-hidden',
         isMobileDrawer() ? 'w-full h-full border-l-0 rounded-none' : (collapsed() ? 'w-16 rounded-[24px]' : 'w-56 xl:w-64 rounded-[24px]')
       ]"
     >
       <!-- Top Brand Identity Header & Toggle Button (Strictly h-16 matching Top Navbar) -->
       <div
         class="h-16 px-3 sm:px-4 border-b border-[#24272C] dark:border-[#2A2E33] bg-[#111315]/90 flex items-center justify-between flex-shrink-0 select-none"
+        [class.rounded-t-[24px]]="!isMobileDrawer()"
       >
         @if (isMobileDrawer() || !collapsed()) {
-          <!-- Expanded or Mobile Header: Bold Brand 'FINZONE' with Icon -->
+          <!-- Expanded or Mobile Header: Bold Brand 'finzone' with Logo Removed -->
           <div class="flex items-center gap-2.5 overflow-hidden">
-            <div class="w-9 h-9 rounded-xl bg-[#E9FF78] p-0.5 flex items-center justify-center flex-shrink-0">
-              <div class="w-full h-full bg-[#17191C] rounded-[10px] flex items-center justify-center text-[#E9FF78]">
-                <img
-                  src="assets/images/finzone-logo.png"
-                  alt="شعار FINZONE"
-                  class="w-6 h-6 object-contain pointer-events-none select-none drop-shadow-sm"
-                />
-              </div>
-            </div>
-            <div class="overflow-hidden">
-              <h1 class="text-2xl font-black text-[#E9FF78] leading-none tracking-wide truncate drop-shadow-sm font-sans">
-                FINZONE
-              </h1>
-            </div>
+            <h1 class="text-2xl font-black text-[#E9FF78] leading-none tracking-tight truncate drop-shadow-sm font-sans lowercase">
+              finzone
+            </h1>
           </div>
 
           <!-- Collapse / Close Button (Top of Sidebar, 44px min touch target) -->
@@ -188,6 +178,10 @@ export interface NavSection {
     </aside>
   `,
   styles: [`
+    :host {
+      display: block;
+      height: 100%;
+    }
     .active-nav-item {
       background-color: #2C3036 !important;
       color: #FFFFFF !important;

@@ -130,4 +130,24 @@ describe('SystemPinLoginComponent', () => {
     expect(component.errorMessage()).toContain('رقم الهاتف أو كلمة المرور');
     expect(component.isLoading()).toBeFalse();
   });
+
+  it('should render brand name as lowercase "finzone" without any logo image', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const brandElement = compiled.querySelector('h1');
+    expect(brandElement).toBeTruthy();
+    expect(brandElement?.textContent?.trim()).toBe('finzone');
+
+    const logoImg = compiled.querySelector('main img');
+    expect(logoImg).toBeNull();
+  });
+
+  it('should render fixed global theme toggle and toggle theme on click', () => {
+    spyOn(component.theme, 'toggleTheme').and.callThrough();
+
+    const toggleBtn: HTMLButtonElement | null = fixture.nativeElement.querySelector('[data-testid="global-theme-toggle"]');
+    expect(toggleBtn).toBeTruthy();
+    toggleBtn?.click();
+
+    expect(component.theme.toggleTheme).toHaveBeenCalled();
+  });
 });

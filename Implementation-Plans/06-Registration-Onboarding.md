@@ -24,7 +24,7 @@ To ensure complete transparency and prevent architectural drift, the table below
 | **Personal PIN Architecture** | - `PersonalPinService.NormalizeAndValidatePin` already implements:<br>  * Eastern/Persian numeral normalization (`٠-٩`, `۰-۹` -> `0-9`).<br>  * Strict 6-digit decimal length enforcement.<br>  * Rejection of identical digits (`WEAK_PIN_REPEATING_DIGITS`).<br>  * Rejection of sequential digits (`WEAK_PIN_SEQUENTIAL`).<br>  * Rejection of repeating patterns (`WEAK_PIN_REPEATING_PATTERN`).<br>- PBKDF2-HMAC-SHA512 hashing (220,000 rounds, 128-bit salt, `FINZONE_PIN_PEPPER_V1`).<br>- PIN belongs exclusively to `TenantMembership`, NOT global `AppUser`.<br>- Standalone PIN login permanently rejected; PIN unlocks terminal sessions only. | - Frontend 6-digit PIN input with confirmation and real-time anti-pattern hints.<br>- Calling `NormalizeAndValidatePin` and `HashPin` during Step 7.<br>- Enrolling hashed PIN on new `TenantMembership` (`Role: TenantOwner`) during onboarding. |
 | **Subscription & Quotas** | - `SubscriptionPlan` with quotas (`MaxProducts`, `MaxUsers`, `MaxMonthlyAiScans`, `TrialDays: 14`).<br>- All 3 standard plans seeded with `IsActive = false` (ADR-006 / ADL-16).<br>- `SubscriptionLifecycleService.InitializeTrialAsync` provisions 14-day trial without checking `IsActive`.<br>- `TenantSubscription.IsOperational()` returns `true` during 14-day trial.<br>- `EntitlementService` and `UsageTrackingService` resolve features and quotas based on `IsOperational()`, NOT `Plan.IsActive`.<br>- No payment approval required for trial. | - Onboarding API (`GET /api/onboarding/plans`) exposing standard plans for trial registration.<br>- Atomic creation of `TenantSubscription` (Trial status, 14 days) and initial `TenantUsageRecord` entries inside provisioning transaction.<br>- Preserving draft commercial pricing state (`IsActive = false`). |
 | **Industry Catalog** | - Currently no industry catalog tables exist in SQL Server.<br>- No dynamic industry APIs exist. | - New SQL tables: `Industries`, `BusinessSubtypes`, `TenantIndustryProfiles`.<br>- Platform seed data for 6 industries and 8 subtypes with default capabilities and configurations.<br>- Public APIs (`GET /api/onboarding/services`, `GET /api/onboarding/industries`).<br>- Prepared for Super Admin CRUD in Phase 11. |
-| **Phone Verification & OTP** | - No public phone verification service exists. | - `IPhoneVerificationService` abstraction.<br>- Mock provider (`123456`) in Development and Testing.<br>- Production provider configuration requirements (deferred).<br>- Rate limits, 5-minute TTL, attempt limits, single-use `VerificationToken`, and defense-in-depth anti-enumeration. |
+| **Phone Verification & Registration Rule** | - No public phone verification service exists. | - **Superseded Owner Decision:** OTP removed from public registration.<br>- Public registration mandates Egyptian mobile format and Backend uniqueness check against `IX_AppUsers_PhoneNumber`.<br>- Existing registered phones rejected with friendly message (`رقم الهاتف مسجل بالفعل. يرجى تسجيل الدخول إلى حسابك.`) and redirected to `/login`.<br>- Authenticated multi-store addition strictly preserved for logged-in merchants.<br>- Concurrent registration protection via SQL filtered unique index and `DbUpdateException` conflict detection. |
 | **Frontend UI/UX** | - Global Design System tokens (`tokens.scss`) and shared components in `Frontend/src/app/shared/components/`.<br>- `system-pin-login.component.ts` on Sage canvas (`#AAB8AF`). | - 7-step Onboarding Wizard component on Sage canvas with floating 28px card.<br>- Responsive Lucide icon cards, full pill buttons (`#E9FF78`), standard 0-9 digits across RTL.<br>- Adding "تسجيل متجر جديد" CTA link to login page. |
 
 ---
@@ -90,16 +90,17 @@ flowchart LR
   - **Enterprise (خطة المؤسسات):** 10,000 Products, 15 Cashiers/Users, 3 Branches, Kitchen Orders, Table Management, 250 AI Scans/Month, 14-Day Free Trial.
 - **Commercial Invariant:** All plans are initialized in `Trial` status for 14 days without requiring immediate credit card or payment gateway capture.
 
-#### Step 5: Account Information & Verification
-- **Purpose:** Establish merchant identity, verify mobile phone ownership, and enforce credential security.
+#### Step 5: Account Information (New Merchant Registration - OTP Superseded)
+- **Purpose:** Establish new merchant identity and credentials with strict uniqueness enforcement.
 - **Fields:**
   - **الاسم بالكامل (Full Name):** 2 to 100 characters.
   - **رقم الهاتف المحمول (Mobile Phone):** Egyptian (`010`, `011`, `012`, `015` - 11 digits) or international E.164. Normalized via `AppUser.NormalizePhoneNumber`.
-  - **رمز التحقق (Phone Verification OTP):** 6-digit code requested via SMS/WhatsApp. 5-minute expiry countdown timer with 60-second resend throttle.
-  - **كلمة المرور (Password):** Minimum 8 characters, requiring uppercase, lowercase, number, and symbol.
-- **Account Linking Flow (Multi-Store Operator):**
-  - If the phone number already belongs to an existing `AppUser`, the UI transitions the password field to: *"رقم الهاتف مسجل بالفعل. أدخل كلمة مرور حسابك لربط المتجر الجديد به"*.
-  - Requires valid OTP verification AND valid existing password authentication.
+  - **كلمة المرور (Password):** Minimum 6 characters.
+- **Approved Registration Rule (OTP Removal & Phone Uniqueness):**
+  - **New Phone Number:** Accepted after Egyptian mobile format validation; proceeds directly to Step 6 without OTP.
+  - **Existing Phone Number:** Public registration is strictly rejected with a clear message: `"رقم الهاتف مسجل بالفعل. يرجى تسجيل الدخول إلى حسابك."` and directs the user to `/login`.
+  - **Multi-Store Management:** Existing merchants adding stores must use the authenticated in-app flow, preventing unauthenticated account linking attempts.
+  - **Database Uniqueness & Concurrency:** Enforced via SQL filtered index `IX_AppUsers_PhoneNumber` and `DbUpdateException` conflict detection.
 
 #### Step 6: Store Information & Branding Defaults
 - **Purpose:** Configure store identity, operating locale, currency, and initial branding.
@@ -302,12 +303,16 @@ The table below summarizes all architectural decisions for Phase 06, clearly ide
 
 ## 7. Approved Owner Decisions & Governance
 
-Formal owner sign-off was confirmed for all four core architectural decisions:
+Formal owner sign-off was confirmed for the architectural decisions, including approved refinements:
 
-1. **DEC-P06-01 Approved:** Mock OTP provider implementation with deterministic code `123456` in Development and Test environments, with `IPhoneVerificationService` abstraction ready for future telecom providers.
-2. **DEC-P06-02 Approved:** OTP-gated account detection preventing mass enumeration, disclosing account status only upon HMAC-SHA256 verification token generation.
+1. **DEC-P06-01 (SUPERSEDED):** Mock OTP provider implementation. Superseded by DEC-P06-05.
+2. **DEC-P06-02 (SUPERSEDED):** OTP-gated account detection. Superseded by DEC-P06-05.
 3. **DEC-P06-03 Approved:** Arabic phonetic transliteration engine backed by 38-character deterministic fallback `store-{tenantId:N}`, protected by unique index `IX_Tenants_Slug` and retry logic.
 4. **DEC-P06-04 Approved:** 14-day free trial across Starter, Professional, and Enterprise plans with zero payment requirement, fully preserving Phase 05 pricing draft status (`IsActive = false`).
+5. **DEC-P06-05 Approved (OTP Removal & Phone Uniqueness):** The owner explicitly removed OTP verification from public merchant registration. Public registration validates Egyptian mobile format (`01[0125]\d{8}`) and performs a strict Backend uniqueness check against `IX_AppUsers_PhoneNumber`. Already-registered phones are rejected with `"رقم الهاتف مسجل بالفعل. يرجى تسجيل الدخول إلى حسابك."` and a direct button to `/login`. Concurrent duplicate registrations are blocked via database unique index constraints and `DbUpdateException` conflict detection. Multi-store creation is reserved exclusively for authenticated sessions.
+6. **DEC-P06-06 Approved (Persistent Theme Toggle in Wizard):** A Dark Mode / Light Mode toggle button is placed in the top branding bar of the registration wizard, remaining visible across all 7 steps. It switches theme immediately without page reload, leveraging `ThemeService` and localStorage persistence.
+7. **DEC-P06-07 Approved (Login Page Redesign):** Minimal, viewport-centered login experience without decorative animations, halo rings, lock badges, or logo image. Displays clean typography `finzone` in lowercase, retains phone and password authentication with registration CTA, and displays the Arabic submit action label `"تسجيل الدخول"` without `(Enter)`.
+8. **DEC-P06-08 Approved (Global Dark & Light Theme Refinement):** Complete elimination of burgundy/maroon colors in Dark Mode and royal plum/lavender/gold in Light Mode. Both themes mapped to the approved FINZONE Sage (`#AAB8AF` / `#0F1113`), Charcoal (`#17191C` / `#111315`), Lime (`#E9FF78`), and Mint (`#E9EFEB` / `#2D353D`) tokens across all surfaces, cards, tables, inputs, buttons, and Cashier/POS pages.
 
 ---
 

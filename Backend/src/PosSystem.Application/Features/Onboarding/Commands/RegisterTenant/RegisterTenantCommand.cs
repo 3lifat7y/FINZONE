@@ -21,7 +21,7 @@ public record RegisterTenantCommand : IRequest<TenantProvisioningResultDto>
     // Step 5: Account Info
     public string FullName { get; init; } = string.Empty;
     public string PhoneNumber { get; init; } = string.Empty;
-    public string VerificationToken { get; init; } = string.Empty;
+    public string? VerificationToken { get; init; }
     public string Password { get; init; } = string.Empty;
 
     // Step 6: Store Info

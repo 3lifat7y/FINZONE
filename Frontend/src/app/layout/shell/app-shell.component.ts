@@ -36,89 +36,84 @@ import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-mod
     TerminalLockModalComponent
   ],
   template: `
-    <!-- Layer 1: Viewport Outer Sage Green Canvas -->
-    <div class="h-full min-h-screen h-[100dvh] w-full bg-[#AAB8AF] dark:bg-[#0F1113] text-[#111315] dark:text-[#F3F5F3] p-1 sm:p-2.5 lg:p-3 xl:p-4 flex flex-col justify-center items-center overflow-hidden select-none" dir="rtl">
-      
-      <!-- Layer 2: Floating Application Container (Radius 28px, Warm Off-White Canvas) -->
-      <div class="w-full h-full rounded-[24px] sm:rounded-[28px] bg-[#F3F5F3] dark:bg-[#1C1F23] border border-[#E2E8E3] dark:border-[#2D3339] shadow-2xl flex overflow-hidden relative">
+    <!-- Full-Screen Application Shell Container (Edge-to-Edge Viewport, No Outer Frame) -->
+    <div class="h-screen h-[100dvh] w-full bg-[#F3F5F3] dark:bg-[#1C1F23] text-[#111315] dark:text-[#F3F5F3] flex overflow-hidden relative select-none" dir="rtl">
 
-        <!-- Layer 3: Persistent Desktop Floating Sidebar (Collapsed by default on desktop) -->
-        <div class="hidden lg:flex flex-shrink-0 my-2.5 mr-2.5 lg:my-3 lg:mr-3">
-          <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
-        </div>
+      <!-- Persistent Desktop Floating Sidebar (Rounded in both expanded and collapsed states) -->
+      <div class="hidden lg:flex flex-shrink-0 my-2 mr-2 ml-1.5 lg:my-3 lg:mr-3 lg:ml-2">
+        <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
+      </div>
 
-        <!-- Mobile / Tablet Slide-out Drawer Sidebar (Overlay above content) -->
-        @if (mobileMenuOpen()) {
+      <!-- Mobile / Tablet Slide-out Drawer Sidebar (Overlay above content) -->
+      @if (mobileMenuOpen()) {
+        <div
+          class="fixed inset-0 z-50 lg:hidden bg-[#17191C]/80"
+          (click)="closeMobileMenu()"
+          role="dialog"
+          aria-modal="true"
+          aria-label="قائمة التنقل الجانبية"
+        >
           <div
-            class="fixed inset-0 z-50 lg:hidden bg-[#17191C]/80"
-            (click)="closeMobileMenu()"
-            role="dialog"
-            aria-modal="true"
-            aria-label="قائمة التنقل الجانبية"
+            class="fixed inset-y-0 right-0 w-64 max-w-[85vw] bg-[#17191C] dark:bg-[#111315] border-l border-[#2D3339] z-50 shadow-2xl flex flex-col justify-between"
+            (click)="$event.stopPropagation()"
           >
-            <div
-              class="fixed inset-y-0 right-0 w-64 max-w-[85vw] bg-[#17191C] dark:bg-[#111315] border-l border-[#2D3339] z-50 shadow-2xl flex flex-col justify-between"
-              (click)="$event.stopPropagation()"
-            >
-              <app-sidebar
-                [collapsed]="false"
-                [isMobileDrawer]="true"
-                (toggleCollapse)="closeMobileMenu()"
-                (navItemClick)="closeMobileMenu()"
-              />
+            <app-sidebar
+              [collapsed]="false"
+              [isMobileDrawer]="true"
+              (toggleCollapse)="closeMobileMenu()"
+              (navItemClick)="closeMobileMenu()"
+            />
+          </div>
+        </div>
+      }
+
+      <!-- Main Operational Area (Header + Main Viewport Canvas - Seamless Continuous Surface) -->
+      <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[#F3F5F3] dark:bg-[#1C1F23]">
+        <!-- Persistent Topbar Header with Centered Cairo Clock & Mobile Hamburger -->
+        <app-header
+          (menuToggle)="toggleMobileMenu()"
+          (draftsClick)="openDraftsDrawer()"
+        />
+
+        <!-- Global Offline Warning Banner -->
+        @if (!pwa.isOnline()) {
+          <div class="bg-[#EF4444] text-white px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-md z-40 transition-all" role="alert">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 4.243a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.121-5.658m12.728 0a9 9 0 00-2.121-5.658M3 3l18 18" />
+              </svg>
+              <span>وضع عدم الاتصال بالإنترنت (Offline): يتم عرض واجهة النظام، بينما تتطلب العمليات المالية والمبيعات اتصالاً نشطاً.</span>
             </div>
+            <span class="text-[10px] sm:text-xs bg-white/20 px-2 py-0.5 rounded-full font-mono">غير متصل</span>
           </div>
         }
 
-        <!-- Layer 4: Main Operational Area (Header + Main Viewport Canvas) -->
-        <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          <!-- Persistent Topbar Header with Centered Cairo Clock & Mobile Hamburger -->
-          <app-header
-            (menuToggle)="toggleMobileMenu()"
-            (draftsClick)="openDraftsDrawer()"
-          />
-
-          <!-- Global Offline Warning Banner -->
-          @if (!pwa.isOnline()) {
-            <div class="bg-[#EF4444] text-white px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-md z-40 transition-all" role="alert">
-              <div class="flex items-center gap-2">
-                <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 4.243a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.121-5.658m12.728 0a9 9 0 00-2.121-5.658M3 3l18 18" />
-                </svg>
-                <span>وضع عدم الاتصال بالإنترنت (Offline): يتم عرض واجهة النظام، بينما تتطلب العمليات المالية والمبيعات اتصالاً نشطاً.</span>
-              </div>
-              <span class="text-[10px] sm:text-xs bg-white/20 px-2 py-0.5 rounded-full font-mono">غير متصل</span>
+        <!-- PWA Service Worker Update Banner -->
+        @if (pwa.updateAvailable()) {
+          <div class="bg-[#E9FF78] text-[#111315] px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-sm z-40 animate-fade-in">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>تحديث جديد متوفر لنظام FINZONE POS! يرجى إعادة التحميل لتطبيق أحدث الميزات.</span>
             </div>
-          }
+            <button
+              type="button"
+              (click)="pwa.activateUpdate()"
+              class="px-4 py-1 bg-[#17191C] text-[#E9FF78] hover:bg-[#2A2E33] rounded-full text-xs font-bold transition-all shadow-sm"
+            >
+              تحديث الآن
+            </button>
+          </div>
+        }
 
-          <!-- PWA Service Worker Update Banner -->
-          @if (pwa.updateAvailable()) {
-            <div class="bg-[#E9FF78] text-[#111315] px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-sm z-40 animate-fade-in">
-              <div class="flex items-center gap-2">
-                <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                <span>تحديث جديد متوفر لنظام FINZONE POS! يرجى إعادة التحميل لتطبيق أحدث الميزات.</span>
-              </div>
-              <button
-                type="button"
-                (click)="pwa.activateUpdate()"
-                class="px-4 py-1 bg-[#17191C] text-[#E9FF78] hover:bg-[#2A2E33] rounded-full text-xs font-bold transition-all shadow-sm"
-              >
-                تحديث الآن
-              </button>
-            </div>
-          }
+        <!-- Main Viewport Canvas (Fluid touch scrolling and responsive padding) -->
+        <main #mainViewport class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-transparent focus:outline-none touch-scroll safe-bottom relative">
+          <!-- Mobile & PWA Pull-to-Refresh Indicator -->
+          <app-pull-to-refresh-indicator />
 
-          <!-- Main Viewport Canvas (Fluid touch scrolling and responsive padding) -->
-          <main #mainViewport class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-transparent focus:outline-none touch-scroll safe-bottom relative">
-            <!-- Mobile & PWA Pull-to-Refresh Indicator -->
-            <app-pull-to-refresh-indicator />
-
-            <router-outlet />
-          </main>
-        </div>
-
+          <router-outlet />
+        </main>
       </div>
 
       <!-- Active Drafts Drawer Shell (F7) — Only rendered for operators with Sales permission -->

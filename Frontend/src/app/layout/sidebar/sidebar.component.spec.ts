@@ -31,11 +31,11 @@ describe('SidebarComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should display the brand name "FINZONE" at the top of the sidebar', () => {
+  it('should display the brand name "finzone" in lowercase at the top of the sidebar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const brandElement = compiled.querySelector('h1');
     expect(brandElement).toBeTruthy();
-    expect(brandElement?.textContent?.trim()).toContain('FINZONE');
+    expect(brandElement?.textContent?.trim()).toBe('finzone');
   });
 
   it('should have a top header height strictly class h-16 matching the Navbar', () => {
@@ -185,6 +185,41 @@ describe('SidebarComponent', () => {
       expect(component.getRouterLinkActiveOptions('/products').exact).toBeFalse();
       expect(component.getRouterLinkActiveOptions('/purchases').exact).toBeFalse();
       expect(component.getRouterLinkActiveOptions('/customers').exact).toBeFalse();
+    });
+  });
+
+  describe('Rounded Geometry in Both States', () => {
+    it('should maintain rounded outer corners (rounded-[24px]) in expanded state', () => {
+      fixture.componentRef.setInput('collapsed', false);
+      fixture.detectChanges();
+
+      const aside = fixture.nativeElement.querySelector('aside');
+      expect(aside).toBeTruthy();
+      expect(aside.classList.contains('rounded-[24px]')).toBeTrue();
+      expect(aside.classList.contains('w-56') || aside.classList.contains('xl:w-64')).toBeTrue();
+    });
+
+    it('should maintain rounded outer corners (rounded-[24px]) in collapsed state', () => {
+      fixture.componentRef.setInput('collapsed', true);
+      fixture.detectChanges();
+
+      const aside = fixture.nativeElement.querySelector('aside');
+      expect(aside).toBeTruthy();
+      expect(aside.classList.contains('rounded-[24px]')).toBeTrue();
+      expect(aside.classList.contains('w-16')).toBeTrue();
+    });
+
+    it('should preserve rounded geometry across collapse/expand transitions', () => {
+      // Toggle to collapsed
+      fixture.componentRef.setInput('collapsed', true);
+      fixture.detectChanges();
+      const aside = fixture.nativeElement.querySelector('aside');
+      expect(aside.classList.contains('rounded-[24px]')).toBeTrue();
+
+      // Toggle back to expanded
+      fixture.componentRef.setInput('collapsed', false);
+      fixture.detectChanges();
+      expect(aside.classList.contains('rounded-[24px]')).toBeTrue();
     });
   });
 });

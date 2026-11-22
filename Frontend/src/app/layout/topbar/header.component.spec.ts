@@ -210,4 +210,11 @@ describe('HeaderComponent', () => {
     expect(pwaService.promptInstall).toHaveBeenCalled();
     expect(component.isDropdownOpen()).toBeFalse();
   });
+
+  it('should not have a bottom border divider separating the header from main content', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const headerEl = compiled.querySelector('header');
+    expect(headerEl).toBeTruthy();
+    expect(headerEl?.classList.contains('border-b')).toBeFalse();
+  });
 });

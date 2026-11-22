@@ -437,6 +437,40 @@ The following 12 decisions govern the operational boundaries, security limits, a
 
 ---
 
+#### DEC-24: Public Merchant Registration OTP Removal & Phone Uniqueness
+- **Context:** The owner updated the public merchant registration requirements to remove OTP verification while maintaining account security.
+- **Decision:**
+  - OTP verification is eliminated from the public registration wizard.
+  - Egyptian phone format validation is enforced on client and server.
+  - Server verifies uniqueness against `AppUsers` (`IX_AppUsers_PhoneNumber`).
+  - Existing registered numbers are rejected with `"رقم الهاتف مسجل بالفعل. يرجى تسجيل الدخول إلى حسابك."` and routed to `/login`.
+  - Multi-store additions remain supported exclusively via authenticated in-app store creation.
+  - Race conditions are blocked at DB level via filtered unique index and `DbUpdateException` conflict handling.
+- **Approval Status:** **`[APPROVED & IMPLEMENTED]`**
+
+---
+
+#### DEC-25: Persistent Theme Toggle in Registration Wizard
+- **Context:** Registration wizard required immediate theme switching across all 7 steps.
+- **Decision:** Add persistent Dark/Light mode toggle in the top branding bar across all wizard steps, syncing with `ThemeService` and localStorage persistence without page reload.
+- **Approval Status:** **`[APPROVED & IMPLEMENTED]`**
+
+---
+
+#### DEC-26: Login Page Redesign (Minimal Viewport-Centered)
+- **Context:** Login page was overly decorated with animated concentric rings, lock badge illustrations, oversized logo graphic, and button text containing literal `(Enter)`.
+- **Decision:** Redesign login to a clean, minimal, viewport-centered card with elegant lowercase `finzone` typography, no logo image, no decorative animations, and Arabic action label `"تسجيل الدخول"` without `(Enter)`.
+- **Approval Status:** **`[APPROVED & IMPLEMENTED]`**
+
+---
+
+#### DEC-27: Global Dark & Light Theme Refinement (FINZONE Brand Tokens)
+- **Context:** Dark Mode contained unintended burgundy/maroon colors (`#1C1426`, `#30213D`, `#453157`), and Light Mode contained royal plum/lavender/gold overrides.
+- **Decision:** Remove all burgundy/maroon and royal plum overrides. Map all surfaces, cards, tables, inputs, buttons, and POS cashier pages to the approved FINZONE tokens: Sage (`#AAB8AF` / `#0F1113`), Charcoal (`#17191C` / `#111315`), Lime (`#E9FF78`), and Mint (`#E9EFEB` / `#2D353D`) in both Light and Dark modes.
+- **Approval Status:** **`[APPROVED & IMPLEMENTED]`**
+
+---
+
 ### Additional Commercial Sign-Offs Pending:
 - **ADL-16 (Subscription Pricing):** Proposed tiers ($19 Starter, $49 Pro, $99 Enterprise) seeded as Draft/Inactive pending owner pricing sign-off.
 - **ADL-17 (Cloud Hosting Provider):** Selection between Azure (App Service + Azure SQL), AWS (ECS + RDS), or dedicated VPS (Hetzner / MonsterASP).

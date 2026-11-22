@@ -80,29 +80,10 @@ public class OnboardingEndpointIntegrationTests : IClassFixture<CustomWebApplica
     }
 
     [Fact]
-    public async Task EndToEnd_RegistrationWorkflow_ExecutesSuccessfully()
+    public async Task EndToEnd_RegistrationWorkflow_ExecutesSuccessfully_WithoutOtp()
     {
-        // 1. Request OTP
+        // 1. Direct registration without OTP requirement
         var phone = "0100" + Random.Shared.Next(1000000, 9999999).ToString();
-        var reqResponse = await _client.PostAsJsonAsync("/api/onboarding/request-otp", new { PhoneNumber = phone });
-        reqResponse.EnsureSuccessStatusCode();
-
-        var otpResult = await reqResponse.Content.ReadFromJsonAsync<OtpRequestResultDto>();
-        Assert.NotNull(otpResult);
-        Assert.True(otpResult.Success);
-        Assert.Equal(300, otpResult.ExpiresInSeconds);
-
-        // 2. Verify OTP (using Dev/Test Mock OTP: 123456)
-        var verifyResponse = await _client.PostAsJsonAsync("/api/onboarding/verify-otp", new { PhoneNumber = phone, Code = "123456" });
-        verifyResponse.EnsureSuccessStatusCode();
-
-        var verifyResult = await verifyResponse.Content.ReadFromJsonAsync<OtpVerificationResultDto>();
-        Assert.NotNull(verifyResult);
-        Assert.True(verifyResult.Success);
-        Assert.NotNull(verifyResult.VerificationToken);
-        Assert.False(verifyResult.AccountExists);
-
-        // 3. Register Store
         var command = new RegisterTenantCommand
         {
             ServiceCode = "POS",
@@ -112,7 +93,6 @@ public class OnboardingEndpointIntegrationTests : IClassFixture<CustomWebApplica
             PlanCode = "Professional",
             FullName = "أحمد التاجر",
             PhoneNumber = phone,
-            VerificationToken = verifyResult.VerificationToken,
             Password = "Password@2026!",
             StoreName = "سوبرماركت البركة والتيسير",
             Currency = "EGP",
@@ -134,5 +114,41 @@ public class OnboardingEndpointIntegrationTests : IClassFixture<CustomWebApplica
         Assert.Equal("سوبرماركت البركة والتيسير", result.TenantName);
         Assert.Equal("TenantOwner", result.Role);
         Assert.NotEmpty(result.AvailableStores);
+    }
+
+    [Fact]
+    public async Task Register_DuplicatePhone_ReturnsBadRequest_PhoneAlreadyRegistered()
+    {
+        var phone = "0102" + Random.Shared.Next(1000000, 9999999).ToString();
+        var command = new RegisterTenantCommand
+        {
+            ServiceCode = "POS",
+            IndustryCode = "RETAIL_FOOD",
+            BusinessSubtypeCode = "FOOD_SUPERMARKET",
+            SelectedCapabilities = ["ExpiryTracking"],
+            PlanCode = "Starter",
+            FullName = "تاجر أول",
+            PhoneNumber = phone,
+            Password = "Password@2026!",
+            StoreName = "المتجر الأول",
+            Currency = "EGP",
+            Timezone = "Africa/Cairo",
+            PersonalPin = "592814",
+            ConfirmPersonalPin = "592814"
+        };
+
+        // First registration succeeds
+        var firstResponse = await _client.PostAsJsonAsync("/api/onboarding/register", command);
+        Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+
+        // Second registration with the same phone must be rejected
+        var duplicateCommand = command with { StoreName = "متجر متكرر" };
+        var duplicateResponse = await _client.PostAsJsonAsync("/api/onboarding/register", duplicateCommand);
+        Assert.Equal(HttpStatusCode.BadRequest, duplicateResponse.StatusCode);
+
+        var problem = await duplicateResponse.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal("PHONE_ALREADY_REGISTERED", problem.Extensions["code"]?.ToString());
+        Assert.Contains("رقم الهاتف مسجل بالفعل", problem.Detail);
     }
 }

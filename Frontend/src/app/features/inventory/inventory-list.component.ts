@@ -102,28 +102,28 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
         <button
           type="button"
           (click)="setStockFilter('ALL')"
-          class="p-4 rounded-xl border text-right transition-all duration-200 select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+          class="p-4 rounded-xl border text-right transition-all duration-200 select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#17191C] dark:focus:ring-[#E9FF78]"
           [ngClass]="activeStockFilter() === 'ALL'
-            ? 'bg-[#30213D] border-[#F2BE45] ring-1 ring-[#F2BE45]/50 shadow-md'
-            : 'bg-[#1C1426] border-[#453157] hover:border-[#F2BE45]/60 hover:bg-[#251A30]'"
+            ? 'bg-[#E9EFEB] dark:bg-[#2D353D] border-[#17191C] dark:border-[#E9FF78] ring-1 ring-[#17191C]/30 dark:ring-[#E9FF78]/50 shadow-md'
+            : 'bg-[#FFFFFF] dark:bg-[#1C1F23] border-[#D0DCD2] dark:border-[#2D3339] hover:bg-[#F3F5F3] dark:hover:bg-[#252A30]'"
           title="عرض كافة الأصناف بالمخزن وإلغاء أي تصفية إحصائية"
         >
           <div class="flex items-center justify-between">
-            <p class="text-[11px] text-[#B9AFC2]">الأصناف بالمخزن</p>
+            <p class="text-[11px] text-[#5A6860] dark:text-[#AAB8AF] font-medium">الأصناف بالمخزن</p>
             @if (activeStockFilter() === 'ALL') {
-              <span class="px-1.5 py-0.5 rounded bg-[#F2BE45]/20 text-[#F2BE45] text-[10px] font-bold">الكل</span>
+              <span class="px-1.5 py-0.5 rounded bg-[#17191C]/10 dark:bg-[#E9FF78]/20 text-[#17191C] dark:text-[#E9FF78] text-[10px] font-bold">الكل</span>
             }
           </div>
-          <p class="text-lg md:text-xl font-bold text-[#F4EFF8] font-mono mt-0.5">
-            {{ totalDistinctProducts() }} <span class="text-xs text-[#B9AFC2] font-normal">صنفاً</span>
+          <p class="text-lg md:text-xl font-bold text-[#111315] dark:text-[#F3F5F3] font-mono mt-0.5">
+            {{ totalDistinctProducts() }} <span class="text-xs text-[#5A6860] dark:text-[#AAB8AF] font-normal">صنفاً</span>
           </p>
         </button>
 
         <!-- Total Available Units (Card 2: Informative non-filter per Requirement 4) -->
-        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm select-none">
-          <p class="text-[11px] text-[#B9AFC2]">إجمالي العبوات المتوفرة</p>
-          <p class="text-lg md:text-xl font-bold text-[#F2BE45] font-mono mt-0.5">
-            {{ totalAvailableUnits() | number }} <span class="text-xs text-[#B9AFC2] font-normal">عبوة</span>
+        <div class="p-4 rounded-xl bg-[#FFFFFF] dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm select-none">
+          <p class="text-[11px] text-[#5A6860] dark:text-[#AAB8AF] font-medium">إجمالي العبوات المتوفرة</p>
+          <p class="text-lg md:text-xl font-bold text-[#111315] dark:text-[#E9FF78] font-mono mt-0.5">
+            {{ totalAvailableUnits() | number }} <span class="text-xs text-[#5A6860] dark:text-[#AAB8AF] font-normal">عبوة</span>
           </p>
         </div>
 
@@ -133,21 +133,21 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
           (click)="setStockFilter('LOW_STOCK')"
           class="p-4 rounded-xl border text-right transition-all duration-200 select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F59E0B]"
           [ngClass]="activeStockFilter() === 'LOW_STOCK'
-            ? 'bg-[#78350F]/50 border-[#F59E0B] ring-2 ring-[#F59E0B]/60 shadow-lg'
-            : 'bg-[#1C1426] border-[#78350F]/60 hover:border-[#F59E0B] hover:bg-[#78350F]/20'"
+            ? 'bg-[#FFFBEB] dark:bg-[#2C2416] border-[#F59E0B] ring-2 ring-[#F59E0B]/60 shadow-lg'
+            : 'bg-[#FFFFFF] dark:bg-[#1C1F23] border-[#D0DCD2] dark:border-[#2D3339] hover:bg-[#FFFBEB] dark:hover:bg-[#2C2416]/40'"
           title="تصفية الجدول لعرض أصناف الرصيد المنخفض فقط (انقر مرة أخرى للإلغاء)"
         >
           <div class="flex items-center justify-between">
-            <p class="text-[11px] text-[#FCD34D]">أصناف قرب ينفذ مخزونها (≤ 5)</p>
+            <p class="text-[11px] text-[#D97706] dark:text-[#FCD34D] font-medium">أصناف قرب ينفذ مخزونها (≤ 5)</p>
             @if (activeStockFilter() === 'LOW_STOCK') {
-              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F59E0B] text-[#1C1426] text-[10px] font-bold">
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F59E0B] text-[#17191C] text-[10px] font-bold">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                 <span>نشط</span>
               </span>
             }
           </div>
-          <p class="text-lg md:text-xl font-bold text-[#F59E0B] font-mono mt-0.5">
-            {{ lowStockCount() }} <span class="text-xs text-[#B9AFC2] font-normal">أصناف</span>
+          <p class="text-lg md:text-xl font-bold text-[#D97706] dark:text-[#F59E0B] font-mono mt-0.5">
+            {{ lowStockCount() }} <span class="text-xs text-[#5A6860] dark:text-[#AAB8AF] font-normal">أصناف</span>
           </p>
         </button>
 
@@ -157,12 +157,12 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
           (click)="setStockFilter('OUT_OF_STOCK')"
           class="p-4 rounded-xl border text-right transition-all duration-200 select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#EF4444]"
           [ngClass]="activeStockFilter() === 'OUT_OF_STOCK'
-            ? 'bg-[#7F1D1D]/50 border-[#EF4444] ring-2 ring-[#EF4444]/60 shadow-lg'
-            : 'bg-[#1C1426] border-[#7F1D1D]/60 hover:border-[#EF4444] hover:bg-[#7F1D1D]/20'"
+            ? 'bg-[#FEF2F2] dark:bg-[#2C1818] border-[#EF4444] ring-2 ring-[#EF4444]/60 shadow-lg'
+            : 'bg-[#FFFFFF] dark:bg-[#1C1F23] border-[#D0DCD2] dark:border-[#2D3339] hover:bg-[#FEF2F2] dark:hover:bg-[#2C1818]/40'"
           title="تصفية الجدول لعرض الأصناف النافدة أو بالعجز فقط (انقر مرة أخرى للإلغاء)"
         >
           <div class="flex items-center justify-between">
-            <p class="text-[11px] text-[#FCA5A5]">أصناف نافدة أو بالعجز (≤ 0)</p>
+            <p class="text-[11px] text-[#DC2626] dark:text-[#FCA5A5] font-medium">أصناف نافدة أو بالعجز (≤ 0)</p>
             @if (activeStockFilter() === 'OUT_OF_STOCK') {
               <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#EF4444] text-white text-[10px] font-bold">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
@@ -170,8 +170,8 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
               </span>
             }
           </div>
-          <p class="text-lg md:text-xl font-bold text-[#EF4444] font-mono mt-0.5">
-            {{ outOfStockCount() }} <span class="text-xs text-[#B9AFC2] font-normal">أصناف</span>
+          <p class="text-lg md:text-xl font-bold text-[#DC2626] dark:text-[#EF4444] font-mono mt-0.5">
+            {{ outOfStockCount() }} <span class="text-xs text-[#5A6860] dark:text-[#AAB8AF] font-normal">أصناف</span>
           </p>
         </button>
       </div>

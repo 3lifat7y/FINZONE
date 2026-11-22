@@ -154,4 +154,154 @@ describe('OnboardingWizardComponent', () => {
     });
     expect(component.isStep7Valid()).toBeTrue();
   });
+
+  it('should validate Step 5 directly without requiring OTP', () => {
+    component.currentStep.set(5);
+
+    component.accountForm.patchValue({
+      fullName: 'أحمد محمود',
+      phoneNumber: '01012345678',
+      password: 'Password123'
+    });
+
+    expect(component.accountForm.valid).toBeTrue();
+    expect(component.canProceed()).toBeTrue();
+  });
+
+  it('should prevent proceed in Step 5 if phone format is invalid', () => {
+    component.currentStep.set(5);
+
+    component.accountForm.patchValue({
+      fullName: 'أحمد محمود',
+      phoneNumber: '123',
+      password: 'Password123'
+    });
+
+    expect(component.accountForm.valid).toBeFalse();
+    expect(component.canProceed()).toBeFalse();
+  });
+
+  it('should prevent proceed in Step 5 if phone is already registered', () => {
+    component.currentStep.set(5);
+
+    component.accountForm.patchValue({
+      fullName: 'أحمد محمود',
+      phoneNumber: '01012345678',
+      password: 'Password123'
+    });
+
+    component.phoneAlreadyRegistered.set(true);
+    expect(component.canProceed()).toBeFalse();
+
+    // Changing phone resets the flag
+    component.accountForm.patchValue({ phoneNumber: '01098765432' });
+    expect(component.phoneAlreadyRegistered()).toBeFalse();
+    expect(component.canProceed()).toBeTrue();
+  });
+
+  it('should support toggling theme from the persistent fixed global toggle', () => {
+    spyOn(component.theme, 'toggleTheme').and.callThrough();
+
+    const toggleBtn: HTMLButtonElement | null = fixture.nativeElement.querySelector('[data-testid="global-theme-toggle"]');
+    expect(toggleBtn).toBeTruthy();
+    toggleBtn?.click();
+
+    expect(component.theme.toggleTheme).toHaveBeenCalled();
+  });
+
+  it('should have exactly ONE theme toggle placed at the fixed top-left viewport edge outside header and main', () => {
+    const allThemeToggles = fixture.nativeElement.querySelectorAll('[data-testid="global-theme-toggle"]');
+    expect(allThemeToggles.length).toBe(1);
+
+    const headerToggle = fixture.nativeElement.querySelector('header[role="banner"] [data-testid="global-theme-toggle"]');
+    expect(headerToggle).toBeNull();
+
+    const mainToggle = fixture.nativeElement.querySelector('main [data-testid="global-theme-toggle"]');
+    expect(mainToggle).toBeNull();
+  });
+
+  it('should display brand name as lowercase "finzone" without any logo image in header', () => {
+    const header = fixture.nativeElement.querySelector('header[role="banner"]');
+    expect(header).toBeTruthy();
+
+    const brandSpan = header?.querySelector('span.lowercase');
+    expect(brandSpan?.textContent?.trim()).toBe('finzone');
+
+    const logoImg = header?.querySelector('img');
+    expect(logoImg).toBeNull();
+  });
+
+  it('should clear sensitive credentials on init and reset on destroy', () => {
+    // On init, credentials must be empty
+    expect(component.accountForm.get('phoneNumber')?.value).toBe('');
+    expect(component.accountForm.get('password')?.value).toBe('');
+    expect(component.pinForm.get('personalPin')?.value).toBe('');
+
+    // Fill form
+    component.accountForm.patchValue({
+      fullName: 'علي حسن',
+      phoneNumber: '01012345678',
+      password: 'SecretPassword123'
+    });
+    component.pinForm.patchValue({
+      personalPin: '592814',
+      confirmPersonalPin: '592814'
+    });
+
+    // Destroy component
+    component.ngOnDestroy();
+
+    // Verify wiped
+    expect(component.accountForm.get('phoneNumber')?.value).toBe('');
+    expect(component.accountForm.get('password')?.value).toBe('');
+    expect(component.pinForm.get('personalPin')?.value).toBe('');
+  });
+
+  it('should never render any duplicate theme toggle across all 7 steps', () => {
+    for (let step = 1; step <= 7; step++) {
+      component.currentStep.set(step);
+      fixture.detectChanges();
+
+      const mainDuplicateToggles = fixture.nativeElement.querySelectorAll(
+        'main [data-testid="global-theme-toggle"], main button[title*="الوضع"], main button[title*="التبديل"]'
+      );
+      expect(mainDuplicateToggles.length).toBe(
+        0,
+        `Expected 0 theme toggles inside step ${step} main content`
+      );
+
+      const headerToggles = fixture.nativeElement.querySelectorAll('header[role="banner"] [data-testid="global-theme-toggle"]');
+      expect(headerToggles.length).toBe(
+        0,
+        `Expected 0 theme toggles in header at step ${step}`
+      );
+
+      const globalToggles = fixture.nativeElement.querySelectorAll('[data-testid="global-theme-toggle"]');
+      expect(globalToggles.length).toBe(
+        1,
+        `Expected exactly 1 global theme toggle at step ${step}`
+      );
+    }
+  });
+
+  it('should preserve theme state without resetting when navigating between wizard steps', () => {
+    const initialMode = component.theme.isDarkMode();
+    component.theme.toggleTheme();
+    const switchedMode = component.theme.isDarkMode();
+    expect(switchedMode).toBe(!initialMode);
+
+    // Navigate through all steps
+    for (let step = 1; step <= 7; step++) {
+      component.currentStep.set(step);
+      fixture.detectChanges();
+      expect(component.theme.isDarkMode()).toBe(switchedMode);
+    }
+
+    // Step backwards
+    for (let step = 7; step >= 1; step--) {
+      component.currentStep.set(step);
+      fixture.detectChanges();
+      expect(component.theme.isDarkMode()).toBe(switchedMode);
+    }
+  });
 });
