@@ -19,6 +19,7 @@ describe('UserProfileEditComponent', () => {
     isAdmin: ReturnType<typeof signal<boolean>>;
     getCurrentUser: jasmine.Spy;
     updateProfile: jasmine.Spy;
+    changePersonalPin: jasmine.Spy;
   };
 
   let mockToastService: {
@@ -51,7 +52,8 @@ describe('UserProfileEditComponent', () => {
         ...sampleProfile,
         fullName: 'أحمد محمود المحدث',
         phoneNumber: '01009876543'
-      }))
+      })),
+      changePersonalPin: jasmine.createSpy('changePersonalPin').and.returnValue(of(void 0))
     };
 
     mockToastService = {
@@ -156,5 +158,92 @@ describe('UserProfileEditComponent', () => {
   it('should navigate back to /settings on cancel', () => {
     component.onCancel();
     expect(router.navigate).toHaveBeenCalledWith(['/settings']);
+  });
+
+  describe('Personal PIN Management', () => {
+    it('should validate PIN form required fields and 4-digit numeric pattern', () => {
+      expect(component.pinForm).toBeDefined();
+      expect(component.pinForm.valid).toBeFalse();
+
+      component.pinForm.patchValue({
+        currentPin: '12',
+        newPin: 'abc',
+        confirmNewPin: '123'
+      });
+      expect(component.pinForm.valid).toBeFalse();
+
+      component.pinForm.patchValue({
+        currentPin: '1357',
+        newPin: '2468',
+        confirmNewPin: '2468'
+      });
+      expect(component.pinForm.valid).toBeTrue();
+    });
+
+    it('should invalidate mismatched new PIN and confirmation', () => {
+      component.pinForm.patchValue({
+        currentPin: '1357',
+        newPin: '2468',
+        confirmNewPin: '2469'
+      });
+      expect(component.pinForm.errors?.['pinMismatch']).toBeTrue();
+      expect(component.pinForm.valid).toBeFalse();
+    });
+
+    it('should accept repeating PIN digits like 1111 or 0000', () => {
+      component.pinForm.patchValue({
+        currentPin: '1357',
+        newPin: '1111',
+        confirmNewPin: '1111'
+      });
+      expect(component.pinForm.valid).toBeTrue();
+    });
+
+    it('should accept sequential PIN digits like 1234', () => {
+      component.pinForm.patchValue({
+        currentPin: '1357',
+        newPin: '1234',
+        confirmNewPin: '1234'
+      });
+      expect(component.pinForm.valid).toBeTrue();
+    });
+
+    it('should successfully submit changePersonalPin and reset pin form', () => {
+      component.pinForm.patchValue({
+        currentPin: '1357',
+        newPin: '9517',
+        confirmNewPin: '9517'
+      });
+
+      component.onPinSubmit();
+
+      expect(mockAuthService.changePersonalPin).toHaveBeenCalledWith({
+        currentPin: '1357',
+        newPin: '9517',
+        confirmNewPin: '9517'
+      });
+      expect(component.pinSuccessMessage()).toBe('تم تغيير رمز PIN الشخصي بنجاح.');
+      expect(mockToastService.showSuccess).toHaveBeenCalledWith('تم تغيير رمز PIN بنجاح');
+      expect(component.isPinSubmitting()).toBeFalse();
+      expect(component.pinForm.get('currentPin')?.value).toBeNull();
+    });
+
+    it('should handle changePersonalPin error gracefully and display error message', () => {
+      mockAuthService.changePersonalPin.and.returnValue(throwError(() => ({
+        error: { detail: 'رمز PIN الحالي غير صحيح. تبقى لك محاولتان قبل قفل الحساب.' }
+      })));
+
+      component.pinForm.patchValue({
+        currentPin: '1357',
+        newPin: '9517',
+        confirmNewPin: '9517'
+      });
+
+      component.onPinSubmit();
+
+      expect(component.pinErrorMessage()).toBe('رمز PIN الحالي غير صحيح. تبقى لك محاولتان قبل قفل الحساب.');
+      expect(mockToastService.showError).toHaveBeenCalledWith('رمز PIN الحالي غير صحيح. تبقى لك محاولتان قبل قفل الحساب.');
+      expect(component.isPinSubmitting()).toBeFalse();
+    });
   });
 });

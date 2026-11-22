@@ -14,7 +14,10 @@ import {
   SwitchStoreResponse,
   UnlockTerminalRequest,
   LockTerminalRequest,
-  EnrollPinRequest
+  EnrollPersonalPinRequest,
+  EnrollPinRequest,
+  ChangePersonalPinRequest,
+  DecodedToken
 } from '../models/auth.models';
 
 /**
@@ -61,6 +64,7 @@ export class AuthService {
    */
   readonly tenantId = signal<string | null>(this.getStoredTenantId());
   readonly sessionId = signal<string | null>(this.getStoredSessionId());
+  readonly membershipId = signal<string | null>(this.getStoredMembershipId());
   readonly isLocked = signal<boolean>(false);
   readonly requiresPinEnrollment = signal<boolean>(this.getStoredRequiresPinEnrollment());
   readonly availableStores = signal<TenantStoreDto[]>(this.getStoredAvailableStores());
@@ -128,13 +132,13 @@ export class AuthService {
    * Two-phase Store Switching protocol (Phase 04)
    * Calls POST /api/v1/auth/switch-store
    */
-  switchStore(targetTenantId: string, challenge?: string): Observable<SwitchStoreResponse> {
+  switchStore(targetTenantId: string, recoveryChallenge?: string): Observable<SwitchStoreResponse> {
     const url = `${environment.apiBaseUrl}/auth/switch-store`;
     const operationId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : this.generateUuid();
     const req: SwitchStoreRequest = {
       targetTenantId,
       operationId,
-      challenge: challenge || operationId
+      recoveryChallenge: recoveryChallenge || operationId
     };
 
     return this.http.post<SwitchStoreResponse>(url, req).pipe(
@@ -148,11 +152,11 @@ export class AuthService {
    * Recovery for Store Switching when SQL commits but network fails (Phase 04)
    * Calls POST /api/v1/auth/switch-store/recover
    */
-  recoverStoreSwitch(operationId: string, challenge: string): Observable<SwitchStoreResponse> {
+  recoverStoreSwitch(operationId: string, recoveryChallenge: string): Observable<SwitchStoreResponse> {
     const url = `${environment.apiBaseUrl}/auth/switch-store/recover`;
-    return this.http.post<SwitchStoreResponse>(url, { operationId, challenge }).pipe(
+    return this.http.post<SwitchStoreResponse>(url, { operationId, recoveryChallenge }).pipe(
       tap((res) => {
-        this.applySwitchStoreResult(res, res.tenantId);
+        this.applySwitchStoreResult(res, res.targetTenantId || res.tenantId || '');
       })
     );
   }
@@ -163,7 +167,11 @@ export class AuthService {
    */
   lockTerminal(reason = 'Manual'): Observable<void> {
     const url = `${environment.apiBaseUrl}/auth/lock-terminal`;
-    return this.http.post<void>(url, { reason }).pipe(
+    const sessionId = this.sessionId();
+    const req: LockTerminalRequest = {
+      sessionId: sessionId || ''
+    };
+    return this.http.post<void>(url, req).pipe(
       tap(() => {
         this.setLocked(true);
       })
@@ -176,7 +184,12 @@ export class AuthService {
    */
   unlockTerminal(pin: string): Observable<void> {
     const url = `${environment.apiBaseUrl}/auth/unlock-terminal`;
-    return this.http.post<void>(url, { pin }).pipe(
+    const sessionId = this.sessionId();
+    const req: UnlockTerminalRequest = {
+      sessionId: sessionId || '',
+      pin
+    };
+    return this.http.post<void>(url, req).pipe(
       tap(() => {
         this.setLocked(false);
       })
@@ -187,9 +200,14 @@ export class AuthService {
    * Confidential personal 6-digit PIN enrollment (Phase 04)
    * Calls POST /api/v1/auth/enroll-pin
    */
-  enrollPin(pin: string, confirmPin: string): Observable<void> {
+  enrollPin(pin: string, membershipId?: string): Observable<void> {
     const url = `${environment.apiBaseUrl}/auth/enroll-pin`;
-    return this.http.post<void>(url, { pin, confirmPin }).pipe(
+    const resolvedMembershipId = membershipId || this.membershipId();
+    const req: EnrollPersonalPinRequest = {
+      membershipId: resolvedMembershipId || '',
+      pin
+    };
+    return this.http.post<void>(url, req).pipe(
       tap(() => {
         this.requiresPinEnrollment.set(false);
         const info = this.getStoredUserInfo() || {};
@@ -197,6 +215,15 @@ export class AuthService {
         this.saveStoredUserInfo(info);
       })
     );
+  }
+
+  /**
+   * Change personal 6-digit PIN for authenticated user's store membership.
+   * Calls POST /api/v1/auth/change-pin
+   */
+  changePersonalPin(request: ChangePersonalPinRequest): Observable<void> {
+    const url = `${environment.apiBaseUrl}/auth/change-pin`;
+    return this.http.post<void>(url, request);
   }
 
   /**
@@ -222,21 +249,34 @@ export class AuthService {
   }
 
   private applySwitchStoreResult(res: SwitchStoreResponse, targetTenantId: string): void {
-    this.tokenStorage.setToken(res.token);
-    this.tenantId.set(res.tenantId);
-    this.sessionId.set(res.sessionId);
+    const token = res.accessToken || res.token || '';
+    const resolvedTenantId = res.targetTenantId || res.tenantId || targetTenantId;
+    const resolvedSessionId = res.targetSessionId || res.sessionId || '';
+
+    this.tokenStorage.setToken(token);
+    this.tenantId.set(resolvedTenantId);
+    this.sessionId.set(resolvedSessionId);
     this.expiresAtUtc.set(res.expiresAtUtc);
+
+    const decoded = token ? this.decodeToken(token) : null;
+    const resolvedMembershipId = decoded?.membership_id || null;
+    if (resolvedMembershipId) {
+      this.membershipId.set(resolvedMembershipId);
+    }
 
     const currentStores = this.availableStores();
     const updatedStores = currentStores.map(store => ({
       ...store,
-      isCurrent: store.tenantId.toLowerCase() === targetTenantId.toLowerCase()
+      isCurrent: store.tenantId.toLowerCase() === resolvedTenantId.toLowerCase()
     }));
     this.availableStores.set(updatedStores);
 
     const info = this.getStoredUserInfo() || {};
-    info.tenantId = res.tenantId;
-    info.sessionId = res.sessionId;
+    info.tenantId = resolvedTenantId;
+    info.sessionId = resolvedSessionId;
+    if (resolvedMembershipId) {
+      info.membershipId = resolvedMembershipId;
+    }
     info.expiresAtUtc = res.expiresAtUtc;
     info.availableStores = updatedStores;
     if (res.refreshToken) {
@@ -356,6 +396,7 @@ export class AuthService {
     this.expiresAtUtc.set(null);
     this.tenantId.set(null);
     this.sessionId.set(null);
+    this.membershipId.set(null);
     this.availableStores.set([]);
     this.isLocked.set(false);
     this.requiresPinEnrollment.set(false);
@@ -384,6 +425,9 @@ export class AuthService {
     const phone = response.phoneNumber || '';
     const sections = response.assignedSections || (role === 'Admin' || role === 'TenantOwner' ? ['Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings', 'Dashboard'] : []);
 
+    const decoded = response.token ? this.decodeToken(response.token) : null;
+    const resolvedMembershipId = response.membershipId || decoded?.membership_id || null;
+
     this.userId.set(response.userId || 1);
     this.userRole.set(role);
     this.username.set(response.username || name);
@@ -397,6 +441,9 @@ export class AuthService {
     }
     if (response.sessionId) {
       this.sessionId.set(response.sessionId);
+    }
+    if (resolvedMembershipId) {
+      this.membershipId.set(resolvedMembershipId);
     }
     if (response.requiresPinEnrollment !== undefined) {
       this.requiresPinEnrollment.set(response.requiresPinEnrollment);
@@ -415,6 +462,7 @@ export class AuthService {
       expiresAtUtc: response.expiresAtUtc,
       tenantId: response.tenantId,
       sessionId: response.sessionId,
+      membershipId: resolvedMembershipId,
       requiresPinEnrollment: response.requiresPinEnrollment,
       availableStores: response.availableStores,
       refreshToken: response.refreshToken
@@ -431,6 +479,35 @@ export class AuthService {
     } catch {
       // Memory fallback
     }
+  }
+
+  private decodeToken(token: string): DecodedToken | null {
+    try {
+      const parts = token.split('.');
+      if (parts.length < 2) return null;
+      const base64Url = parts[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split('')
+          .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+          .join('')
+      );
+      return JSON.parse(jsonPayload);
+    } catch {
+      return null;
+    }
+  }
+
+  private getStoredMembershipId(): string | null {
+    const info = this.getStoredUserInfo();
+    if (info?.membershipId) return info.membershipId;
+    const token = this.tokenStorage.getToken();
+    if (token) {
+      const decoded = this.decodeToken(token);
+      return decoded?.membership_id ?? null;
+    }
+    return null;
   }
 
   private getStoredTenantId(): string | null {
@@ -493,6 +570,7 @@ export class AuthService {
     expiresAtUtc?: string;
     tenantId?: string;
     sessionId?: string;
+    membershipId?: string;
     requiresPinEnrollment?: boolean;
     availableStores?: TenantStoreDto[];
     refreshToken?: string;

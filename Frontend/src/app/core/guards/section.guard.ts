@@ -24,11 +24,11 @@ export function sectionGuard(...sectionKeys: string[]): CanActivateFn {
       return true;
     }
 
-    // Silent redirect — no toast, no error notification
-    if (authService.hasSection('Sales')) {
-      return router.createUrlTree(['/pos']);
-    } else if (authService.hasSection('Dashboard')) {
+    // Silent redirect — no toast, no error notification (prefer Dashboard as primary landing)
+    if (authService.hasSection('Dashboard')) {
       return router.createUrlTree(['/dashboard']);
+    } else if (authService.hasSection('Sales')) {
+      return router.createUrlTree(['/pos']);
     } else if (authService.hasSection('Products')) {
       return router.createUrlTree(['/products']);
     } else if (authService.hasSection('Purchases') || authService.hasSection('Suppliers')) {

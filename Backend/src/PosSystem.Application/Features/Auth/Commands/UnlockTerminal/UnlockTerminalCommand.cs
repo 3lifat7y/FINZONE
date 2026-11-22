@@ -19,12 +19,12 @@ public class UnlockTerminalCommandValidator : AbstractValidator<UnlockTerminalCo
             {
                 if (string.IsNullOrWhiteSpace(pin)) return false;
                 var trimmed = pin.Trim();
-                if (trimmed.Length != 6) return false;
+                if (trimmed.Length < 4 || trimmed.Length > 6) return false;
                 return trimmed.All(ch =>
                     (ch >= '0' && ch <= '9') ||
                     (ch >= '\u0660' && ch <= '\u0669') ||
                     (ch >= '\u06F0' && ch <= '\u06F9'));
-            }).WithMessage("يجب أن يتكون رمز PIN من 6 أرقام تماماً وبدون مسافات.");
+            }).WithMessage("يجب أن يتكون رمز PIN من 4 إلى 6 أرقام وبدون مسافات.");
     }
 }
 

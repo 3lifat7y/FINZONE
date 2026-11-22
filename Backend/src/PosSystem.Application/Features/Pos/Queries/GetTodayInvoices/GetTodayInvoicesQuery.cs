@@ -13,10 +13,14 @@ public record GetTodayInvoicesQuery : IRequest<IReadOnlyList<SalesInvoiceSummary
 public class GetTodayInvoicesQueryHandler : IRequestHandler<GetTodayInvoicesQuery, IReadOnlyList<SalesInvoiceSummaryDto>>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ISalesVisibilityService _salesVisibilityService;
 
-    public GetTodayInvoicesQueryHandler(IApplicationDbContext context)
+    public GetTodayInvoicesQueryHandler(
+        IApplicationDbContext context,
+        ISalesVisibilityService salesVisibilityService)
     {
         _context = context;
+        _salesVisibilityService = salesVisibilityService;
     }
 
     public async Task<IReadOnlyList<SalesInvoiceSummaryDto>> Handle(GetTodayInvoicesQuery request, CancellationToken cancellationToken)
@@ -29,13 +33,17 @@ public class GetTodayInvoicesQueryHandler : IRequestHandler<GetTodayInvoicesQuer
         var utcStart = TimeZoneInfo.ConvertTimeToUtc(cairoStartOfDay, cairoZone);
         var utcEnd = TimeZoneInfo.ConvertTimeToUtc(cairoEndOfDay, cairoZone);
 
-        var invoices = await _context.SalesInvoices
+        var invoicesQuery = _context.SalesInvoices
             .AsNoTracking()
             .Include(i => i.CashierUser)
             .Include(i => i.Customer)
             .Where(i => i.Status == SalesInvoiceStatus.Completed &&
                         i.InvoiceDate >= utcStart &&
-                        i.InvoiceDate < utcEnd)
+                        i.InvoiceDate < utcEnd);
+
+        invoicesQuery = await _salesVisibilityService.ApplySalesFilterAsync(invoicesQuery, cancellationToken);
+
+        var invoices = await invoicesQuery
             .OrderByDescending(i => i.InvoiceDate)
             .ToListAsync(cancellationToken);
 

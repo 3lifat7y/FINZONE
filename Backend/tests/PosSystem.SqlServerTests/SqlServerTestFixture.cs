@@ -128,6 +128,7 @@ public class TestCurrentUserService : ICurrentUserService
     public string? Role => Roles.Admin;
     public Guid? TenantId { get; }
     public Guid? SessionId => null;
+    public Guid? MembershipId => null;
     public bool IsAuthenticated => true;
 
     public TestCurrentUserService(int? userId, Guid? tenantId = null)

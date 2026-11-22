@@ -21,6 +21,7 @@ export interface LoginResponseDto {
   refreshToken?: string;
   tenantId?: string;
   sessionId?: string;
+  membershipId?: string;
   requiresPinEnrollment?: boolean;
   availableStores?: TenantStoreDto[];
 }
@@ -31,33 +32,51 @@ export interface TenantStoreDto {
   role: string;
   isActive: boolean;
   isCurrent: boolean;
+  membershipId?: string;
 }
 
 export interface SwitchStoreRequest {
   targetTenantId: string;
-  operationId?: string;
-  challenge?: string;
+  operationId: string;
+  recoveryChallenge: string;
+  deviceId?: string;
 }
 
 export interface SwitchStoreResponse {
-  token: string;
+  token?: string;
+  accessToken?: string;
   refreshToken?: string;
-  tenantId: string;
-  sessionId: string;
+  tenantId?: string;
+  targetTenantId?: string;
+  sessionId?: string;
+  targetSessionId?: string;
   expiresAtUtc: string;
+  operationId?: string;
 }
 
 export interface UnlockTerminalRequest {
+  sessionId: string;
   pin: string;
 }
 
 export interface LockTerminalRequest {
-  reason?: string;
+  sessionId: string;
+}
+
+export interface EnrollPersonalPinRequest {
+  membershipId: string;
+  pin: string;
 }
 
 export interface EnrollPinRequest {
+  membershipId: string;
   pin: string;
-  confirmPin: string;
+}
+
+export interface ChangePersonalPinRequest {
+  currentPin: string;
+  newPin: string;
+  confirmNewPin: string;
 }
 
 export interface UserProfileDto {

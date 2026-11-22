@@ -23,12 +23,12 @@ public class EnrollPersonalPinCommandValidator : AbstractValidator<EnrollPersona
             {
                 if (string.IsNullOrWhiteSpace(pin)) return false;
                 var trimmed = pin.Trim();
-                if (trimmed.Length != 6) return false;
+                if (trimmed.Length < 4 || trimmed.Length > 6) return false;
                 return trimmed.All(ch =>
                     (ch >= '0' && ch <= '9') ||
                     (ch >= '\u0660' && ch <= '\u0669') ||
                     (ch >= '\u06F0' && ch <= '\u06F9'));
-            }).WithMessage("يجب أن يتكون رمز PIN من 6 أرقام تماماً وبدون مسافات.");
+            }).WithMessage("يجب أن يتكون رمز PIN من 4 إلى 6 أرقام وبدون مسافات.");
     }
 }
 
@@ -65,14 +65,27 @@ public class EnrollPersonalPinCommandHandler : IRequestHandler<EnrollPersonalPin
         }
 
         // Caller must be the member themselves OR a TenantOwner/Admin of that tenant
-        if (membership.UserId != currentUserId.Value &&
-            _currentUserService.Role != StoreRoles.TenantOwner &&
-            _currentUserService.Role != Roles.Admin)
+        if (membership.UserId != currentUserId.Value)
         {
-            throw new UnauthorizedAccessException("ليس لديك صلاحية لتعيين رمز PIN لهذا المستخدم.");
+            var isTenantAdmin = (_currentUserService.Role == StoreRoles.TenantOwner || _currentUserService.Role == Roles.Admin)
+                && (!_currentUserService.TenantId.HasValue || _currentUserService.TenantId.Value == membership.TenantId);
+
+            if (!isTenantAdmin)
+            {
+                throw new UnauthorizedAccessException("ليس لديك صلاحية لتعيين رمز PIN لهذا المستخدم.");
+            }
+        }
+        else
+        {
+            if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty &&
+                membership.TenantId != _currentUserService.TenantId.Value)
+            {
+                throw new UnauthorizedAccessException("عضوية المتجر المحددة لا تتطابق مع المتجر النشط حالياً.");
+            }
         }
 
-        var (pinHash, salt, pepperVersion) = _pinService.HashPin(request.Pin);
+        var normalizedPin = _pinService.NormalizeAndValidatePin(request.Pin);
+        var (pinHash, salt, pepperVersion) = _pinService.HashPin(normalizedPin);
 
         membership.EnrollPin(pinHash, salt, "SHA512", 220000, pepperVersion);
 

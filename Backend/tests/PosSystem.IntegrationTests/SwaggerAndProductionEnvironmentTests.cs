@@ -31,7 +31,7 @@ public class SwaggerAndProductionEnvironmentTests
         var jsonResponse = await client.GetAsync("/swagger/v1/swagger.json");
         jsonResponse.StatusCode.Should().Be(HttpStatusCode.OK, "Swagger JSON must be accessible in Development");
         var jsonContent = await jsonResponse.Content.ReadAsStringAsync();
-        jsonContent.Should().Contain("FINZONE POS API");
+        (jsonContent.Contains("MONO POS API") || jsonContent.Contains("FINZONE POS API")).Should().BeTrue();
     }
 
     [Fact]

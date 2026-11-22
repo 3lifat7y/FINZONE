@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using PosSystem.Application.Features.Auth.Commands.ChangePassword;
+using PosSystem.Application.Features.Auth.Commands.ChangePersonalPin;
 using PosSystem.Application.Features.Auth.Commands.EnrollPersonalPin;
 using PosSystem.Application.Features.Auth.Commands.LockTerminal;
 using PosSystem.Application.Features.Auth.Commands.Login;
@@ -106,7 +107,7 @@ public class AuthController : ApiControllerBase
     }
 
     /// <summary>
-    /// Enroll personal 6-digit PIN for store membership.
+    /// Enroll personal 4-digit PIN for store membership.
     /// </summary>
     [HttpPost("enroll-pin")]
     [Authorize]
@@ -132,7 +133,7 @@ public class AuthController : ApiControllerBase
     }
 
     /// <summary>
-    /// Unlock locked terminal session using operator's personal 6-digit PIN.
+    /// Unlock locked terminal session using operator's personal 4-digit PIN.
     /// </summary>
     [HttpPost("unlock-terminal")]
     [Authorize]
@@ -210,7 +211,27 @@ public class AuthController : ApiControllerBase
         await Mediator.Send(command);
         return NoContent();
     }
+
+    /// <summary>
+    /// Change personal 4-digit PIN for authenticated user's store membership.
+    /// </summary>
+    [HttpPost("change-pin")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangePersonalPin([FromBody] ChangePersonalPinRequest request)
+    {
+        await Mediator.Send(new ChangePersonalPinCommand(request.CurrentPin, request.NewPin, request.ConfirmNewPin));
+        return NoContent();
+    }
 }
+
+public record ChangePersonalPinRequest(
+    string CurrentPin,
+    string NewPin,
+    string ConfirmNewPin
+);
 
 public record SwitchStoreRequest(
     Guid OperationId,

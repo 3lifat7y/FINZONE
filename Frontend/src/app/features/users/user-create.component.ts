@@ -114,28 +114,38 @@ import { SectionMetadataDto } from '../../core/models/users.models';
               <label class="block text-xs font-semibold text-[#F2BE45] mb-1.5 text-right">
                 كلمة المرور الأولية <span class="text-[#EF4444]">*</span>
               </label>
-              <div class="relative">
+              <div class="relative flex items-center">
                 <input
+                  #passwordInput
                   [type]="showPassword() ? 'text' : 'password'"
                   formControlName="password"
+                  id="userCreatePasswordInput"
                   dir="ltr"
                   placeholder="••••••••"
                   class="w-full px-4 py-2.5 pl-10 bg-[#120B1A] border border-[#453157] rounded-xl text-[#F4EFF8] font-mono text-left text-sm focus:outline-none focus:border-[#F2BE45] transition-colors placeholder-[#6E5D7E]"
+                  [ngClass]="{
+                    'border-[#EF4444] focus:border-[#EF4444]': form.get('password')?.touched && form.get('password')?.invalid
+                  }"
                 />
                 <button
                   type="button"
-                  (click)="showPassword.set(!showPassword())"
-                  class="absolute left-3 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] transition-colors"
+                  (click)="toggleShowPassword($event)"
+                  (mousedown)="$event.preventDefault()"
+                  class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] focus:text-[#F2BE45] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2BE45] p-1.5 rounded-lg transition-colors cursor-pointer"
+                  [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
                   [title]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+                  data-testid="toggle-password-visibility"
                 >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    @if (showPassword()) {
+                  @if (showPassword()) {
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                    } @else {
+                    </svg>
+                  } @else {
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    }
-                  </svg>
+                    </svg>
+                  }
                 </button>
               </div>
               @if (form.get('password')?.touched && form.get('password')?.invalid) {
@@ -159,7 +169,88 @@ import { SectionMetadataDto } from '../../core/models/users.models';
           </div>
         </div>
 
-        <!-- Section 2: Permissions / Sections Selection -->
+        <!-- Section 2: Sales & Profit Data Visibility Scope -->
+        <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-[#453157]/60">
+            <span class="w-2 h-2 rounded-full bg-[#F2BE45]"></span>
+            <div>
+              <h2 class="text-sm font-bold text-[#F4EFF8]">نطاق الوصول إلى المبيعات والأرباح</h2>
+              <p class="text-xs text-[#B9AFC2] mt-0.5">
+                تحديد مستوى رؤية الفواتير والمبيعات وتقارير الأرباح المسموح بها لهذا المستخدم
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Option B: OwnSalesOnly (Default - Least Privilege) -->
+            <label
+              for="scope-create-own-sales"
+              [ngClass]="form.get('salesVisibilityScope')?.value === 'OwnSalesOnly'
+                ? 'border-[#F2BE45] bg-[#F2BE45]/10 ring-1 ring-[#F2BE45]/40 shadow-md'
+                : 'border-[#453157] bg-[#120B1A] hover:border-[#F2BE45]/40'"
+              class="p-4 rounded-xl border cursor-pointer transition-all flex items-start gap-3.5 select-none relative"
+            >
+              <input
+                type="radio"
+                id="scope-create-own-sales"
+                formControlName="salesVisibilityScope"
+                value="OwnSalesOnly"
+                class="w-5 h-5 mt-0.5 accent-[#F2BE45] cursor-pointer shrink-0"
+              />
+              <div class="flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-[#F4EFF8]">مبيعاته وأرباحه فقط</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#10B981]/20 text-[#10B981] font-bold">
+                    موصى به (أمان أعلى)
+                  </span>
+                </div>
+                <p class="text-xs text-[#B9AFC2] mt-1 leading-relaxed">
+                  يقتصر وصول المستخدم على فواتير المبيعات الخاصة به فقط وسجل مبيعاته وأرباحها، ولا يمكنه رؤية مبيعات أو أرباح زملائه في المتجر.
+                </p>
+                <ul class="text-[11px] text-[#B9AFC2]/80 mt-2 space-y-1 list-disc list-inside">
+                  <li>فواتير المبيعات الصادرة بواسطته فقط</li>
+                  <li>أرباحه الشخصية وإجمالي مبيعاته الفردية</li>
+                  <li>إحصائيات لوحة التحكم مقتصرة على عملياته</li>
+                </ul>
+              </div>
+            </label>
+
+            <!-- Option A: AllSales -->
+            <label
+              for="scope-create-all-sales"
+              [ngClass]="form.get('salesVisibilityScope')?.value === 'AllSales'
+                ? 'border-[#F2BE45] bg-[#F2BE45]/10 ring-1 ring-[#F2BE45]/40 shadow-md'
+                : 'border-[#453157] bg-[#120B1A] hover:border-[#F2BE45]/40'"
+              class="p-4 rounded-xl border cursor-pointer transition-all flex items-start gap-3.5 select-none relative"
+            >
+              <input
+                type="radio"
+                id="scope-create-all-sales"
+                formControlName="salesVisibilityScope"
+                value="AllSales"
+                class="w-5 h-5 mt-0.5 accent-[#F2BE45] cursor-pointer shrink-0"
+              />
+              <div class="flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-[#F4EFF8]">كافة مبيعات وأرباح المتجر</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-bold">
+                    وصول موسع
+                  </span>
+                </div>
+                <p class="text-xs text-[#B9AFC2] mt-1 leading-relaxed">
+                  يمكن للمستخدم استعراض كافة فواتير المبيعات داخل المتجر، وتقارير أرباح المتجر الكلية، والإحصائيات الشاملة لكافة الموظفين.
+                </p>
+                <ul class="text-[11px] text-[#B9AFC2]/80 mt-2 space-y-1 list-disc list-inside">
+                  <li>كافة فواتير المبيعات لجميع الموظفين بالفرع</li>
+                  <li>تقارير الأرباح والمبيعات الإجمالية للمتجر</li>
+                  <li>إحصائيات لوحة التحكم الشاملة للفرع</li>
+                </ul>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Section 3: Permissions / Sections Selection -->
         <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#453157]/60">
             <div class="flex items-center gap-2">
@@ -313,7 +404,8 @@ export class UserCreateComponent implements OnInit {
       fullName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
       phoneNumber: ['', [Validators.required, Validators.pattern(/^(?:\+?20|0020)?0?1[0125][0-9]{8}$/)]],
       password: ['', [Validators.required, Validators.minLength(8)]],
-      role: ['User', [Validators.required]]
+      role: ['User', [Validators.required]],
+      salesVisibilityScope: ['OwnSalesOnly', [Validators.required]]
     });
   }
 
@@ -348,6 +440,14 @@ export class UserCreateComponent implements OnInit {
       { key: 'Customers', title: 'سجل العملاء والأرصدة', description: 'بيانات العملاء، متابعة المديونيات، وسجل الحركات المالية.' },
       { key: 'Settings', title: 'إعدادات النظام', description: 'تكوينات النظام العامة، إدارة المستخدمين، وتغيير رمز PIN.' }
     ];
+  }
+
+  toggleShowPassword(event?: MouseEvent): void {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    this.showPassword.update(show => !show);
   }
 
   isSectionSelected(key: string): boolean {
@@ -407,7 +507,8 @@ export class UserCreateComponent implements OnInit {
       phoneNumber: val.phoneNumber.trim(),
       password: val.password,
       role: role,
-      assignedSections: assignedSections
+      assignedSections: assignedSections,
+      salesVisibilityScope: val.salesVisibilityScope || 'OwnSalesOnly'
     }).subscribe({
       next: () => {
         this.isSubmitting.set(false);

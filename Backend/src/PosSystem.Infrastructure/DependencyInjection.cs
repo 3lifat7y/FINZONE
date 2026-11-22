@@ -69,6 +69,9 @@ public static class DependencyInjection
         services.AddScoped<IStoreSlugService, StoreSlugService>();
         services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();
 
+        // Sales & Profit Visibility Scope Foundation (Phase 07)
+        services.AddScoped<ISalesVisibilityService, SalesVisibilityService>();
+
         // Interceptors
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();
         services.AddScoped<TenantSaveChangesInterceptor>();

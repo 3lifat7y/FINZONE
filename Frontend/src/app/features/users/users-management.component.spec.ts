@@ -162,4 +162,16 @@ describe('UsersManagementComponent', () => {
     expect(mobileContainer).toBeTruthy();
     expect(mobileContainer?.classList.contains('md:hidden')).toBeTrue();
   });
+
+  it('should render sales visibility scope badges for Admin (كافة المبيعات) and User (مبيعاته فقط)', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    // Check table headers
+    const ths = Array.from(compiled.querySelectorAll('th')).map(th => th.textContent?.trim());
+    expect(ths).toContain('نطاق المبيعات');
+
+    // Admin should display كافة المبيعات
+    expect(compiled.textContent).toContain('كافة المبيعات');
+    // User without AllSales should display مبيعاته فقط
+    expect(compiled.textContent).toContain('مبيعاته فقط');
+  });
 });

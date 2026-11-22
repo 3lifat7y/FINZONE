@@ -92,7 +92,21 @@ describe('OnboardingWizardComponent', () => {
     onboardingServiceSpy.getIndustries.and.returnValue(of(mockIndustries));
     onboardingServiceSpy.getPlans.and.returnValue(of(mockPlans));
     onboardingServiceSpy.normalizeDigits.and.callFake((val: string) => val ? val.trim() : '');
-    onboardingServiceSpy.validatePinStrength.and.callFake((pin: string) => ({ isValid: pin === '592814' }));
+    onboardingServiceSpy.validatePinStrength.and.callFake((pin: string) => {
+      const normalized = (pin || '').trim();
+      if (!/^\d{4,6}$/.test(normalized)) {
+        return { isValid: false, errorCode: 'INVALID_LENGTH', errorMessage: 'رمز PIN يجب أن يتكون من 4 إلى 6 أرقام.' };
+      }
+      if (/^(\d)\1+$/.test(normalized)) {
+        return { isValid: false, errorCode: 'WEAK_PIN_REPEATING_DIGITS', errorMessage: 'رمز PIN لا يمكن أن يتكون من أرقام متطابقة بالكامل.' };
+      }
+      const ascSeq = '0123456789';
+      const descSeq = '9876543210';
+      if (ascSeq.includes(normalized) || descSeq.includes(normalized)) {
+        return { isValid: false, errorCode: 'WEAK_PIN_SEQUENTIAL', errorMessage: 'رمز PIN لا يمكن أن يكون تسلسلاً تصاعدياً أو تنازلياً متتالياً.' };
+      }
+      return { isValid: true };
+    });
 
     await TestBed.configureTestingModule({
       imports: [OnboardingWizardComponent],
@@ -108,6 +122,7 @@ describe('OnboardingWizardComponent', () => {
 
     fixture = TestBed.createComponent(OnboardingWizardComponent);
     component = fixture.componentInstance;
+    component.theme.setTheme('dark');
     fixture.detectChanges();
   });
 
@@ -141,18 +156,96 @@ describe('OnboardingWizardComponent', () => {
     expect(component.selectedPlanCode()).toBe('Starter');
   });
 
-  it('should validate PIN strength in Step 7 correctly', () => {
+  it('should validate 4-digit PIN in Step 7 correctly and allow any combination', () => {
+    // Fill previous required forms
+    component.accountForm.patchValue({
+      fullName: 'أحمد التاجر',
+      phoneNumber: '01012345678',
+      password: 'Password123'
+    });
+    component.storeForm.patchValue({
+      storeName: 'متجر التيسير',
+      currency: 'EGP',
+      timezone: 'Africa/Cairo'
+    });
+
+    // Length less than 4 (3 digits) rejected
     component.pinForm.patchValue({
-      personalPin: '111111',
-      confirmPersonalPin: '111111'
+      personalPin: '123',
+      confirmPersonalPin: '123'
     });
     expect(component.isStep7Valid()).toBeFalse();
 
+    // Length greater than 6 (7 digits) rejected
+    component.pinForm.patchValue({
+      personalPin: '1234567',
+      confirmPersonalPin: '1234567'
+    });
+    expect(component.isStep7Valid()).toBeFalse();
+
+    // Mismatched confirmation
+    component.pinForm.patchValue({
+      personalPin: '4060',
+      confirmPersonalPin: '4061'
+    });
+    expect(component.isStep7Valid()).toBeFalse();
+    expect(component.pinValidationError()).toBe('تأكيد رمز PIN غير متطابق مع رمز PIN المدخل.');
+
+    // Weak PIN: Repeated digits (1111) rejected
+    component.pinForm.patchValue({
+      personalPin: '1111',
+      confirmPersonalPin: '1111'
+    });
+    expect(component.isStep7Valid()).toBeFalse();
+    expect(component.pinValidationError()).toBe('رمز PIN لا يمكن أن يتكون من أرقام متطابقة بالكامل.');
+
+    // Weak PIN: Repeated zeros (00000) rejected
+    component.pinForm.patchValue({
+      personalPin: '00000',
+      confirmPersonalPin: '00000'
+    });
+    expect(component.isStep7Valid()).toBeFalse();
+    expect(component.pinValidationError()).toBe('رمز PIN لا يمكن أن يتكون من أرقام متطابقة بالكامل.');
+
+    // Weak PIN: Sequential digits (1234) rejected
+    component.pinForm.patchValue({
+      personalPin: '1234',
+      confirmPersonalPin: '1234'
+    });
+    expect(component.isStep7Valid()).toBeFalse();
+    expect(component.pinValidationError()).toBe('رمز PIN لا يمكن أن يكون تسلسلاً تصاعدياً أو تنازلياً متتالياً.');
+
+    // Weak PIN: Sequential digits (654321) rejected
+    component.pinForm.patchValue({
+      personalPin: '654321',
+      confirmPersonalPin: '654321'
+    });
+    expect(component.isStep7Valid()).toBeFalse();
+    expect(component.pinValidationError()).toBe('رمز PIN لا يمكن أن يكون تسلسلاً تصاعدياً أو تنازلياً متتالياً.');
+
+    // Valid 4-digit PIN: 4060 accepted
+    component.pinForm.patchValue({
+      personalPin: '4060',
+      confirmPersonalPin: '4060'
+    });
+    expect(component.isStep7Valid()).toBeTrue();
+    expect(component.pinValidationError()).toBeNull();
+
+    // Valid 5-digit PIN with leading zero: 08491 accepted
+    component.pinForm.patchValue({
+      personalPin: '08491',
+      confirmPersonalPin: '08491'
+    });
+    expect(component.isStep7Valid()).toBeTrue();
+    expect(component.pinValidationError()).toBeNull();
+
+    // Valid 6-digit PIN: 592814 accepted
     component.pinForm.patchValue({
       personalPin: '592814',
       confirmPersonalPin: '592814'
     });
     expect(component.isStep7Valid()).toBeTrue();
+    expect(component.pinValidationError()).toBeNull();
   });
 
   it('should validate Step 5 directly without requiring OTP', () => {
@@ -244,8 +337,8 @@ describe('OnboardingWizardComponent', () => {
       password: 'SecretPassword123'
     });
     component.pinForm.patchValue({
-      personalPin: '592814',
-      confirmPersonalPin: '592814'
+      personalPin: '4060',
+      confirmPersonalPin: '4060'
     });
 
     // Destroy component
@@ -303,5 +396,93 @@ describe('OnboardingWizardComponent', () => {
       fixture.detectChanges();
       expect(component.theme.isDarkMode()).toBe(switchedMode);
     }
+  });
+
+  it('should immediately enable registration button when form becomes valid without navigation or refresh', () => {
+    component.currentStep.set(7);
+    fixture.detectChanges();
+
+    // Fill valid account data
+    component.accountForm.patchValue({
+      fullName: 'أحمد التاجر',
+      phoneNumber: '01012345678',
+      password: 'SecurePassword123'
+    });
+    // Fill valid store data
+    component.storeForm.patchValue({
+      storeName: 'سوبرماركت النور',
+      currency: 'EGP',
+      timezone: 'Africa/Cairo'
+    });
+
+    fixture.detectChanges();
+    const submitBtn = fixture.nativeElement.querySelector('footer button:last-child');
+    expect(submitBtn.disabled).toBeTrue();
+
+    // Type PIN
+    component.pinForm.get('personalPin')?.setValue('4060');
+    fixture.detectChanges();
+    expect(submitBtn.disabled).toBeTrue();
+
+    // Type mismatching confirm
+    component.pinForm.get('confirmPersonalPin')?.setValue('4061');
+    fixture.detectChanges();
+    expect(submitBtn.disabled).toBeTrue();
+    expect(component.pinValidationError()).toBe('تأكيد رمز PIN غير متطابق مع رمز PIN المدخل.');
+
+    // Type matching confirm
+    component.pinForm.get('confirmPersonalPin')?.setValue('4060');
+    fixture.detectChanges();
+
+    // Immediately enabled without navigating or refreshing!
+    expect(component.isStep7Valid()).toBeTrue();
+    expect(submitBtn.disabled).toBeFalse();
+    expect(component.pinValidationError()).toBeNull();
+
+    // Verify button has full dimensions, styling, and visible label
+    expect(submitBtn.classList).toContain('min-h-[44px]');
+    expect(submitBtn.classList).toContain('min-w-[220px]');
+    expect(submitBtn.classList).toContain('inline-flex');
+    expect(submitBtn.textContent).toContain('تأكيد وإنشاء المتجر (14 يوم تجربة مجانية)');
+
+    // Verify 5-digit PIN enables button
+    component.pinForm.patchValue({ personalPin: '08491', confirmPersonalPin: '08491' });
+    fixture.detectChanges();
+    expect(component.isStep7Valid()).toBeTrue();
+    expect(submitBtn.disabled).toBeFalse();
+
+    // Verify 6-digit PIN enables button
+    component.pinForm.patchValue({ personalPin: '592814', confirmPersonalPin: '592814' });
+    fixture.detectChanges();
+    expect(component.isStep7Valid()).toBeTrue();
+    expect(submitBtn.disabled).toBeFalse();
+  });
+
+  it('should immediately update brand logo when switching theme without navigation', () => {
+    // Check initial dark mode logo
+    expect(component.theme.isDarkMode()).toBeTrue();
+    const brandLogo = fixture.nativeElement.querySelector('app-brand-logo');
+    expect(brandLogo).toBeTruthy();
+    let logoImg: HTMLImageElement = brandLogo.querySelector('img');
+    expect(logoImg.src).toContain('mono-logo-fluorescent.png');
+
+    // Toggle theme to light mode via button
+    const toggleBtn: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="global-theme-toggle"]');
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    // Verify logo immediately updated to black logo
+    expect(component.theme.isDarkMode()).toBeFalse();
+    logoImg = brandLogo.querySelector('img');
+    expect(logoImg.src).toContain('mono-logo-black.png');
+
+    // Toggle back to dark mode
+    component.onToggleTheme();
+    fixture.detectChanges();
+
+    // Verify logo immediately updated back to fluorescent logo
+    expect(component.theme.isDarkMode()).toBeTrue();
+    logoImg = brandLogo.querySelector('img');
+    expect(logoImg.src).toContain('mono-logo-fluorescent.png');
   });
 });

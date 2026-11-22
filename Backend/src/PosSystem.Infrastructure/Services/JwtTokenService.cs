@@ -70,10 +70,6 @@ public class JwtTokenService : IJwtTokenService
         {
             claims.Add(new Claim("tenant_id", tenantId.Value.ToString()));
         }
-        else if (Guid.TryParse(_configuration["Tenancy:DefaultTenantId"], out var defaultTenantId))
-        {
-            claims.Add(new Claim("tenant_id", defaultTenantId.ToString()));
-        }
 
         foreach (var section in sections)
         {
@@ -117,17 +113,19 @@ public class JwtTokenService : IJwtTokenService
 
         var fullName = string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName;
 
+        var effectiveRole = (user.Role == Roles.Admin) ? Roles.Admin : membership.Role;
+
         var claims = new List<Claim>
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim("sub", user.Id.ToString()),
             new Claim(ClaimTypes.Name, fullName),
             new Claim("username", user.Username),
-            new Claim(ClaimTypes.Role, membership.Role),
+            new Claim(ClaimTypes.Role, effectiveRole),
             new Claim(ClaimTypes.MobilePhone, user.PhoneNumber ?? string.Empty),
             new Claim("tenant_id", membership.TenantId.ToString()),
             new Claim("membership_id", membership.Id.ToString()),
-            new Claim("role", membership.Role),
+            new Claim("role", effectiveRole),
             new Claim("token_version", membership.TokenVersion.ToString()),
             new Claim("session_id", session.Id.ToString()),
             new Claim("session_version", session.SessionVersion.ToString()),

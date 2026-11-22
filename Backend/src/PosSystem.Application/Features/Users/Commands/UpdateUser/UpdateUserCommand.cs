@@ -15,7 +15,8 @@ public record UpdateUserCommand(
     string PhoneNumber,
     string? NewPassword = null,
     IReadOnlyList<string>? AssignedSections = null,
-    bool? IsActive = null
+    bool? IsActive = null,
+    string? SalesVisibilityScope = null
 ) : IRequest<UserSummaryDto>;
 
 public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
@@ -47,6 +48,13 @@ public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
             RuleForEach(x => x.AssignedSections!)
                 .Must(s => Domain.Constants.Sections.All.Contains(s))
                 .WithMessage("أحد الأقسام المحددة غير صالح في النظام.");
+        });
+
+        When(x => !string.IsNullOrWhiteSpace(x.SalesVisibilityScope), () =>
+        {
+            RuleFor(x => x.SalesVisibilityScope!)
+                .Must(s => Domain.Constants.SalesVisibilityScope.All.Contains(s))
+                .WithMessage("نطاق الوصول إلى المبيعات والأرباح غير صالح.");
         });
     }
 }
@@ -165,6 +173,22 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserS
             assignedSections = user.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList();
         }
 
+        string currentScope = Domain.Constants.SalesVisibilityScope.OwnSalesOnly;
+        if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+        {
+            var membership = await _context.TenantMemberships
+                .FirstOrDefaultAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id, cancellationToken);
+
+            if (membership != null)
+            {
+                if (!string.IsNullOrWhiteSpace(request.SalesVisibilityScope))
+                {
+                    membership.SetSalesVisibilityScope(request.SalesVisibilityScope);
+                }
+                currentScope = membership.SalesVisibilityScope;
+            }
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
 
         return new UserSummaryDto(
@@ -175,6 +199,7 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserS
             user.IsActive,
             assignedSections,
             user.CreatedAtUtc,
-            user.Username);
+            user.Username,
+            currentScope);
     }
 }

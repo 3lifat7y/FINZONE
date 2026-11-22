@@ -9,6 +9,7 @@ using PosSystem.Application.Features.Pos.Queries.GetActiveDrafts;
 using PosSystem.Application.Features.Pos.Queries.GetDailySummary;
 using PosSystem.Application.Features.Pos.Queries.GetDraftById;
 using PosSystem.Application.Features.Pos.Queries.GetSimpleReceipt;
+using PosSystem.Application.Features.Pos.Queries.GetStoreIndustryProfile;
 using PosSystem.Application.Features.Pos.Queries.GetTodayInvoices;
 
 namespace PosSystem.Api.Controllers;
@@ -16,11 +17,22 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Home Cashier Workspace & Sales Operations for FINZONE POS.
 /// Manages draft persistence (Decision 04), checkout completion, multi-tender payments,
-/// and simple receipts (Decision 07).
+/// simple receipts (Decision 07), and store industry profiles.
 /// </summary>
 [Authorize(Policy = "Section.Sales")]
 public class PosController : ApiControllerBase
 {
+    /// <summary>
+    /// Retrieve the current store's industry profile, business activity, and enabled capabilities.
+    /// </summary>
+    [HttpGet("industry-profile")]
+    [HttpGet("profile")]
+    [ProducesResponseType(typeof(StoreIndustryProfileDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<StoreIndustryProfileDto>> GetStoreIndustryProfile()
+    {
+        var result = await Mediator.Send(new GetStoreIndustryProfileQuery());
+        return Ok(result);
+    }
     /// <summary>
     /// Save a new incomplete sales invoice as Draft. Stock is untouched, payments not recorded.
     /// </summary>

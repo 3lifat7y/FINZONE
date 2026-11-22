@@ -12,10 +12,14 @@ public record GetDailySummaryQuery : IRequest<DailySalesSummaryDto>;
 public class GetDailySummaryQueryHandler : IRequestHandler<GetDailySummaryQuery, DailySalesSummaryDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ISalesVisibilityService _salesVisibilityService;
 
-    public GetDailySummaryQueryHandler(IApplicationDbContext context)
+    public GetDailySummaryQueryHandler(
+        IApplicationDbContext context,
+        ISalesVisibilityService salesVisibilityService)
     {
         _context = context;
+        _salesVisibilityService = salesVisibilityService;
     }
 
     public async Task<DailySalesSummaryDto> Handle(GetDailySummaryQuery request, CancellationToken cancellationToken)
@@ -28,19 +32,29 @@ public class GetDailySummaryQueryHandler : IRequestHandler<GetDailySummaryQuery,
         var utcStart = TimeZoneInfo.ConvertTimeToUtc(cairoStartOfDay, cairoZone);
         var utcEnd = TimeZoneInfo.ConvertTimeToUtc(cairoEndOfDay, cairoZone);
 
-        // Invoices completed today
-        var completedInvoices = await _context.SalesInvoices
+        // Invoices completed today (filtered by sales visibility scope)
+        var invoicesQuery = _context.SalesInvoices
             .AsNoTracking()
             .Where(i => i.Status == SalesInvoiceStatus.Completed &&
                         i.InvoiceDate >= utcStart &&
-                        i.InvoiceDate < utcEnd)
-            .ToListAsync(cancellationToken);
+                        i.InvoiceDate < utcEnd);
+
+        invoicesQuery = await _salesVisibilityService.ApplySalesFilterAsync(invoicesQuery, cancellationToken);
+        var completedInvoices = await invoicesQuery.ToListAsync(cancellationToken);
+        var invoiceIds = completedInvoices.Select(i => i.Id).ToList();
 
         // Payments collected today (including initial and subsequent payments)
-        var todayPayments = await _context.SalePayments
+        var paymentsQuery = _context.SalePayments
             .AsNoTracking()
-            .Where(p => p.PaymentDateTimeUtc >= utcStart && p.PaymentDateTimeUtc < utcEnd)
-            .ToListAsync(cancellationToken);
+            .Where(p => p.PaymentDateTimeUtc >= utcStart && p.PaymentDateTimeUtc < utcEnd);
+
+        var effectiveScope = await _salesVisibilityService.GetEffectiveScopeAsync(cancellationToken);
+        if (effectiveScope == SalesVisibilityScope.OwnSalesOnly)
+        {
+            paymentsQuery = paymentsQuery.Where(p => invoiceIds.Contains(p.SalesInvoiceId));
+        }
+
+        var todayPayments = await paymentsQuery.ToListAsync(cancellationToken);
 
         var totalSales = completedInvoices.Sum(i => i.TotalAmount);
         var totalPaid = completedInvoices.Sum(i => i.PaidAmount);

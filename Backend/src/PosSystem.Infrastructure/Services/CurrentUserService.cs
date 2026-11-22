@@ -47,5 +47,14 @@ public class CurrentUserService : ICurrentUserService
         }
     }
 
+    public Guid? MembershipId
+    {
+        get
+        {
+            var membershipClaim = _httpContextAccessor.HttpContext?.User?.FindFirst("membership_id")?.Value;
+            return Guid.TryParse(membershipClaim, out var id) ? id : null;
+        }
+    }
+
     public bool IsAuthenticated => _httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated ?? false;
 }

@@ -14,7 +14,8 @@ public record CreateUserCommand(
     string PhoneNumber,
     string Password,
     IReadOnlyList<string>? AssignedSections = null,
-    string Role = Roles.User
+    string Role = Roles.User,
+    string SalesVisibilityScope = Domain.Constants.SalesVisibilityScope.OwnSalesOnly
 ) : IRequest<UserSummaryDto>;
 
 public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
@@ -39,6 +40,10 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
         RuleForEach(x => x.AssignedSections)
             .Must(s => Sections.All.Contains(s))
             .WithMessage("أحد الأقسام المحددة غير صالح في النظام.");
+
+        RuleFor(x => x.SalesVisibilityScope)
+            .Must(s => Domain.Constants.SalesVisibilityScope.All.Contains(s))
+            .WithMessage("نطاق الوصول إلى المبيعات والأرباح غير صالح.");
     }
 }
 
@@ -105,6 +110,10 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, UserS
                 }
             }
 
+            var effectiveScope = Domain.Constants.SalesVisibilityScope.All.Contains(request.SalesVisibilityScope)
+                ? request.SalesVisibilityScope
+                : Domain.Constants.SalesVisibilityScope.OwnSalesOnly;
+
             // Phase 04: If creating within an active store (tenant), establish TenantMembership in PendingPinEnrollment
             if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
             {
@@ -117,7 +126,8 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, UserS
                     tenantId,
                     user.Id,
                     storeRole,
-                    MembershipStatus.PendingPinEnrollment);
+                    MembershipStatus.PendingPinEnrollment,
+                    effectiveScope);
 
                 _context.TenantMemberships.Add(membership);
             }
@@ -133,7 +143,8 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, UserS
                 user.IsActive,
                 sectionList,
                 user.CreatedAtUtc,
-                user.Username);
+                user.Username,
+                effectiveScope);
         }
         catch
         {

@@ -152,7 +152,8 @@ public class SalesEndpointTests : IClassFixture<CustomWebApplicationFactory>
             fullName = "الكاشير الثاني سامح",
             phoneNumber = phoneB,
             password = passB,
-            assignedSections = new[] { Sections.Sales }
+            assignedSections = new[] { Sections.Sales },
+            salesVisibilityScope = SalesVisibilityScope.AllSales
         }));
         createBRes.StatusCode.Should().Be(HttpStatusCode.Created);
 

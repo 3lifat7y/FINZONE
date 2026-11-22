@@ -148,7 +148,8 @@ describe('UserEditComponent', () => {
       phoneNumber: '01122334455',
       newPassword: 'NewPassword@456',
       assignedSections: ['Sales', 'Inventory'],
-      isActive: true
+      isActive: true,
+      salesVisibilityScope: 'OwnSalesOnly'
     });
     expect(toastSpy.showSuccess).toHaveBeenCalled();
     expect(router.navigate).toHaveBeenCalledWith(['/settings/users']);
@@ -170,7 +171,36 @@ describe('UserEditComponent', () => {
       fullName: 'يوسف جمال محمود',
       phoneNumber: '01122334455',
       assignedSections: ['Sales', 'Products'],
-      isActive: false
+      isActive: false,
+      salesVisibilityScope: 'OwnSalesOnly'
+    });
+  });
+
+  describe('Sales Visibility Scope', () => {
+    it('should default to OwnSalesOnly when user has no explicit scope or OwnSalesOnly', () => {
+      expect(component.form.get('salesVisibilityScope')?.value).toBe('OwnSalesOnly');
+      const ownRadio = fixture.nativeElement.querySelector('#scope-edit-own-sales') as HTMLInputElement;
+      expect(ownRadio).toBeTruthy();
+      expect(ownRadio.checked).toBeTrue();
+    });
+
+    it('should submit updated salesVisibilityScope when modified', () => {
+      usersServiceSpy.updateUser.and.returnValue(of({
+        ...mockUser,
+        salesVisibilityScope: 'AllSales'
+      }));
+
+      component.form.patchValue({
+        fullName: 'يوسف جمال محمود',
+        phoneNumber: '01122334455',
+        salesVisibilityScope: 'AllSales'
+      });
+
+      component.onSubmit();
+
+      expect(usersServiceSpy.updateUser).toHaveBeenCalledWith(5, jasmine.objectContaining({
+        salesVisibilityScope: 'AllSales'
+      }));
     });
   });
 
@@ -188,5 +218,46 @@ describe('UserEditComponent', () => {
 
     expect(component.errorMessage()).toBe('رقم الهاتف مستخدم بالفعل لمستخدم آخر');
     expect(component.isSubmitting()).toBeFalse();
+  });
+
+  describe('Password Visibility Toggle', () => {
+    it('should have optional password masked by default', () => {
+      expect(component.showPassword()).toBeFalse();
+      const input = fixture.nativeElement.querySelector('#userEditPasswordInput') as HTMLInputElement;
+      expect(input).toBeTruthy();
+      expect(input.type).toBe('password');
+    });
+
+    it('should switch input type to text when toggle button is clicked', () => {
+      const toggleBtn = fixture.nativeElement.querySelector('[data-testid="toggle-password-visibility"]') as HTMLButtonElement;
+      expect(toggleBtn).toBeTruthy();
+      expect(toggleBtn.getAttribute('type')).toBe('button');
+      expect(toggleBtn.getAttribute('aria-label')).toBe('إظهار كلمة المرور');
+
+      toggleBtn.click();
+      fixture.detectChanges();
+
+      expect(component.showPassword()).toBeTrue();
+      const input = fixture.nativeElement.querySelector('#userEditPasswordInput') as HTMLInputElement;
+      expect(input.type).toBe('text');
+      expect(toggleBtn.getAttribute('aria-label')).toBe('إخفاء كلمة المرور');
+    });
+
+    it('should preserve entered password value during toggling', () => {
+      component.form.get('password')?.setValue('NewSecretPass@1');
+      fixture.detectChanges();
+
+      const toggleBtn = fixture.nativeElement.querySelector('[data-testid="toggle-password-visibility"]') as HTMLButtonElement;
+      toggleBtn.click();
+      fixture.detectChanges();
+
+      const input = fixture.nativeElement.querySelector('#userEditPasswordInput') as HTMLInputElement;
+      expect(input.value).toBe('NewSecretPass@1');
+
+      toggleBtn.click();
+      fixture.detectChanges();
+
+      expect(input.value).toBe('NewSecretPass@1');
+    });
   });
 });

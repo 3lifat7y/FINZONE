@@ -1,3 +1,5 @@
+export type SalesVisibilityScope = 'AllSales' | 'OwnSalesOnly';
+
 export interface UserSummaryDto {
   id: number;
   fullName: string;
@@ -7,6 +9,7 @@ export interface UserSummaryDto {
   assignedSections: string[];
   createdAtUtc: string;
   username?: string;
+  salesVisibilityScope?: SalesVisibilityScope;
 }
 
 export interface UserListResponseDto {
@@ -28,6 +31,7 @@ export interface CreateUserRequest {
   password: string;
   assignedSections?: string[];
   role?: string;
+  salesVisibilityScope?: SalesVisibilityScope;
 }
 
 export interface UpdateUserRequest {
@@ -36,4 +40,5 @@ export interface UpdateUserRequest {
   newPassword?: string;
   assignedSections?: string[];
   isActive?: boolean;
+  salesVisibilityScope?: SalesVisibilityScope;
 }

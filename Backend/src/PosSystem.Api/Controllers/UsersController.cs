@@ -72,7 +72,8 @@ public class UsersController : ApiControllerBase
             request.PhoneNumber,
             request.Password,
             request.AssignedSections,
-            request.Role ?? Roles.User);
+            request.Role ?? Roles.User,
+            request.SalesVisibilityScope ?? SalesVisibilityScope.OwnSalesOnly);
 
         var result = await Mediator.Send(command);
         return CreatedAtAction(nameof(GetUserById), new { id = result.Id }, result);
@@ -93,7 +94,8 @@ public class UsersController : ApiControllerBase
             request.PhoneNumber,
             request.NewPassword,
             request.AssignedSections,
-            request.IsActive));
+            request.IsActive,
+            request.SalesVisibilityScope));
         return Ok(result);
     }
 
@@ -157,7 +159,8 @@ public record CreateUserRequest(
     string PhoneNumber,
     string Password,
     IReadOnlyList<string>? AssignedSections = null,
-    string? Role = null
+    string? Role = null,
+    string? SalesVisibilityScope = null
 );
 
 public record UpdateUserRequest(
@@ -165,7 +168,8 @@ public record UpdateUserRequest(
     string PhoneNumber,
     string? NewPassword = null,
     IReadOnlyList<string>? AssignedSections = null,
-    bool? IsActive = null
+    bool? IsActive = null,
+    string? SalesVisibilityScope = null
 );
 
 public record ToggleUserStatusRequest(

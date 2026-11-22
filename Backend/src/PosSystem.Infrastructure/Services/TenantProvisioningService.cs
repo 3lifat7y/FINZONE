@@ -53,8 +53,8 @@ public class TenantProvisioningService : ITenantProvisioningService
         // 1. Normalize phone number (OTP verification removed per approved public registration rule)
         var normalizedPhone = AppUser.NormalizePhoneNumber(command.PhoneNumber);
 
-        // 2. Normalize and validate Personal 6-digit PIN
-        var normalizedPin = _personalPinService.NormalizeAndValidatePin(command.PersonalPin);
+        // 2. Normalize and validate Personal PIN (4-6 digits)
+        var normalizedPin = _personalPinService.NormalizeAndValidatePin(command.PersonalPin, enforceStrength: false);
 
         // 3. Validate Industry & Business Subtype exist and active
         var industry = await _context.Industries
@@ -179,6 +179,7 @@ public class TenantProvisioningService : ITenantProvisioningService
             var slug = explicitSlug ?? await _storeSlugService.GenerateUniqueSlugAsync(command.StoreName, newTenantId, ct);
 
             // Establish tenant context for the provisioning scope so ITenantEntity interceptor permits persistence
+            _tenantContext.SetUnresolved();
             _tenantContext.SetTenant(newTenantId, slug);
 
             // C. Create Tenant
@@ -227,7 +228,8 @@ public class TenantProvisioningService : ITenantProvisioningService
                 newTenantId,
                 user.Id,
                 StoreRoles.TenantOwner,
-                MembershipStatus.PendingPinEnrollment);
+                MembershipStatus.PendingPinEnrollment,
+                PosSystem.Domain.Constants.SalesVisibilityScope.AllSales);
 
             var (pinHash, pinSalt, pepperVersion) = _personalPinService.HashPin(normalizedPin);
             membership.EnrollPin(pinHash, pinSalt, "SHA512", 220000, pepperVersion);
@@ -283,7 +285,8 @@ public class TenantProvisioningService : ITenantProvisioningService
                 m.Tenant?.Name ?? "Store",
                 m.Role,
                 m.Status,
-                m.IsActive
+                m.IsActive,
+                m.Id
             )).ToList();
 
             return new TenantProvisioningResultDto(

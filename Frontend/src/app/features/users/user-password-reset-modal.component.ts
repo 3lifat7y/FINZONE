@@ -71,9 +71,12 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
               />
               <button
                 type="button"
-                (click)="togglePasswordVisibility()"
-                tabindex="-1"
-                class="absolute left-3 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
+                (click)="togglePasswordVisibility($event)"
+                (mousedown)="$event.preventDefault()"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] focus:text-[#F2BE45] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2BE45] p-1.5 rounded-lg transition-colors cursor-pointer"
+                [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+                [title]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+                data-testid="toggle-password-visibility"
               >
                 @if (showPassword()) {
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -162,7 +165,11 @@ export class UserPasswordResetModalComponent {
     confirmPassword: ['', [Validators.required]]
   }, { validators: passwordMatchValidator });
 
-  togglePasswordVisibility(): void {
+  togglePasswordVisibility(event?: MouseEvent): void {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     this.showPassword.update(v => !v);
   }
 

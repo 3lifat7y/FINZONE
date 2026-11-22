@@ -10,5 +10,6 @@ public interface ICurrentUserService
     string? Role { get; }
     Guid? TenantId { get; }
     Guid? SessionId { get; }
+    Guid? MembershipId { get; }
     bool IsAuthenticated { get; }
 }

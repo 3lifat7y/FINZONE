@@ -30,63 +30,122 @@ public class PersonalPinCryptoAndSecurityTests
     [Fact]
     public void NormalizeAndValidatePin_StandardAsciiDigits_ReturnsUnchanged()
     {
-        var input = "592814";
+        var input = "4060";
         var result = _pinService.NormalizeAndValidatePin(input);
-        Assert.Equal("592814", result);
+        Assert.Equal("4060", result);
     }
 
     [Fact]
     public void NormalizeAndValidatePin_EasternArabicNumerals_NormalizesToAscii()
     {
-        // ٥٩٢٨١٤ = 592814
-        var input = "٥٩٢٨١٤";
+        // ٤٠٦٠ = 4060
+        var input = "٤٠٦٠";
         var result = _pinService.NormalizeAndValidatePin(input);
-        Assert.Equal("592814", result);
+        Assert.Equal("4060", result);
     }
 
     [Fact]
     public void NormalizeAndValidatePin_PersianArabicIndicNumerals_NormalizesToAscii()
     {
-        // ۵۹۲۸۱۴ = 592814
-        var input = "۵۹۲۸۱۴";
+        // ۴۰۶۰ = 4060
+        var input = "۴۰۶۰";
         var result = _pinService.NormalizeAndValidatePin(input);
-        Assert.Equal("592814", result);
+        Assert.Equal("4060", result);
     }
 
     [Theory]
-    [InlineData("12345")] // 5 digits
-    [InlineData("1234567")] // 7 digits
+    [InlineData("12")]
+    [InlineData("123")] // 3 digits (too short)
+    [InlineData("1234567")] // 7 digits (too long)
     [InlineData("")]
     public void NormalizeAndValidatePin_InvalidLength_ThrowsBusinessRuleValidationException(string pin)
     {
-        Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(pin));
+        var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(pin));
+        Assert.Equal("INVALID_PIN_LENGTH", ex.ErrorCode);
     }
 
     [Theory]
-    [InlineData("12 456")]
-    [InlineData(" 123456")]
-    [InlineData("123456 ")]
-    public void NormalizeAndValidatePin_WithWhitespace_ThrowsBusinessRuleValidationException(string pin)
+    [InlineData("1 34")]
+    [InlineData(" 1234")]
+    [InlineData("1234 ")]
+    [InlineData("12a4")]
+    public void NormalizeAndValidatePin_WithWhitespaceOrNonNumeric_ThrowsBusinessRuleValidationException(string pin)
     {
-        Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(pin));
+        var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(pin));
+        Assert.Equal("INVALID_PIN_CHARACTERS", ex.ErrorCode);
     }
 
     [Theory]
-    [InlineData("123456")] // Sequential ascending
-    [InlineData("654321")] // Sequential descending
-    [InlineData("111111")] // Repeated digit
-    [InlineData("000000")] // Repeated digit
-    [InlineData("999999")] // Repeated digit
-    public void NormalizeAndValidatePin_TrivialAntiPatterns_ThrowsBusinessRuleValidationException(string trivialPin)
+    [InlineData("4060")]    // 4 digits
+    [InlineData("0482")]    // 4 digits (preserves leading zero)
+    [InlineData("8371")]    // 4 digits
+    [InlineData("40601")]   // 5 digits
+    [InlineData("08491")]   // 5 digits (preserves leading zero)
+    [InlineData("92745")]   // 5 digits
+    [InlineData("406019")]  // 6 digits
+    [InlineData("084912")]  // 6 digits (preserves leading zero)
+    [InlineData("592814")]  // 6 digits
+    public void NormalizeAndValidatePin_ValidFourToSixDigits_ReturnsNormalizedString(string validPin)
     {
-        var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(trivialPin));
-        Assert.StartsWith("WEAK_PIN_", ex.ErrorCode);
+        var result = _pinService.NormalizeAndValidatePin(validPin);
+        Assert.Equal(validPin, result);
+    }
+
+    [Theory]
+    [InlineData("0000")]    // Repeated zeros (4)
+    [InlineData("1111")]    // Repeated ones (4)
+    [InlineData("9999")]    // Repeated nines (4)
+    [InlineData("00000")]   // Repeated zeros (5)
+    [InlineData("77777")]   // Repeated sevens (5)
+    [InlineData("999999")]  // Repeated nines (6)
+    public void NormalizeAndValidatePin_WeakPinRepeatedDigits_ThrowsBusinessRuleValidationException(string weakPin)
+    {
+        var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(weakPin));
+        Assert.Equal("WEAK_PIN_REPEATING_DIGITS", ex.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData("1234")]    // 4-digit ascending
+    [InlineData("4321")]    // 4-digit descending
+    [InlineData("0123")]    // 4-digit ascending with zero
+    [InlineData("3210")]    // 4-digit descending to zero
+    [InlineData("12345")]   // 5-digit ascending
+    [InlineData("54321")]   // 5-digit descending
+    [InlineData("123456")]  // 6-digit ascending
+    [InlineData("654321")]  // 6-digit descending
+    public void NormalizeAndValidatePin_WeakPinSequential_ThrowsBusinessRuleValidationException(string weakPin)
+    {
+        var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(weakPin));
+        Assert.Equal("WEAK_PIN_SEQUENTIAL", ex.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData("1212")]    // 4-digit repeated pair
+    [InlineData("6969")]    // 4-digit repeated pair
+    [InlineData("121212")]  // 6-digit repeated pair
+    [InlineData("123123")]  // 6-digit repeated triplet
+    public void NormalizeAndValidatePin_WeakPinRepeatingPattern_ThrowsBusinessRuleValidationException(string weakPin)
+    {
+        var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(weakPin));
+        Assert.Equal("WEAK_PIN_REPEATING_PATTERN", ex.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData("4060")]    // 4 digits
+    [InlineData("08491")]   // 5 digits
+    [InlineData("592814")]  // 6 digits
+    [InlineData("123456")]  // Pre-enrolled / legacy PIN verification compatibility
+    public void VerifyPin_ValidOrLegacyPin_VerifiesSuccessfully(string pin)
+    {
+        var (hash, salt, pepperVersion) = _pinService.HashPin(pin);
+        var isValid = _pinService.VerifyPin(pin, hash, salt, pepperVersion);
+        Assert.True(isValid);
     }
 
     [Fact]
     public void HashPin_And_VerifyPin_ValidPin_ReturnsTrue()
     {
-        var pin = "592814";
+        var pin = "4060";
         var (hash, salt, pepperVersion) = _pinService.HashPin(pin);
 
         Assert.NotEmpty(hash);
@@ -100,10 +159,10 @@ public class PersonalPinCryptoAndSecurityTests
     [Fact]
     public void VerifyPin_IncorrectPin_ReturnsFalse()
     {
-        var pin = "592814";
+        var pin = "4060";
         var (hash, salt, pepperVersion) = _pinService.HashPin(pin);
 
-        var isValid = _pinService.VerifyPin("592815", hash, salt, pepperVersion);
+        var isValid = _pinService.VerifyPin("4061", hash, salt, pepperVersion);
         Assert.False(isValid);
     }
 
@@ -116,7 +175,7 @@ public class PersonalPinCryptoAndSecurityTests
         var emptyConfig = Substitute.For<IConfiguration>();
         var prodPinService = new PersonalPinService(emptyConfig, prodEnv);
 
-        Assert.Throws<PepperProviderUnavailableException>(() => prodPinService.HashPin("592814"));
+        Assert.Throws<PepperProviderUnavailableException>(() => prodPinService.HashPin("4060"));
     }
 
     [Fact]
@@ -125,7 +184,7 @@ public class PersonalPinCryptoAndSecurityTests
         var tenantId = Guid.NewGuid();
         var membership = new TenantMembership(tenantId, 10, StoreRoles.Cashier, MembershipStatus.PendingPinEnrollment);
 
-        var (hash, salt, pepper) = _pinService.HashPin("592814");
+        var (hash, salt, pepper) = _pinService.HashPin("4060");
         membership.EnrollPin(hash, salt, "SHA512", 220000, pepper);
 
         Assert.Equal(MembershipStatus.Active, membership.Status);

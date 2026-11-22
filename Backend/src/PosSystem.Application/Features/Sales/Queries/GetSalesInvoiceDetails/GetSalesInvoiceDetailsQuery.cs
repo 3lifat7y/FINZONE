@@ -13,13 +13,16 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
 {
     private readonly IApplicationDbContext _context;
     private readonly ITimeZoneService _timeZoneService;
+    private readonly ISalesVisibilityService _salesVisibilityService;
 
     public GetSalesInvoiceDetailsQueryHandler(
         IApplicationDbContext context,
-        ITimeZoneService timeZoneService)
+        ITimeZoneService timeZoneService,
+        ISalesVisibilityService salesVisibilityService)
     {
         _context = context;
         _timeZoneService = timeZoneService;
+        _salesVisibilityService = salesVisibilityService;
     }
 
     public async Task<SalesInvoiceDetailsDto> Handle(GetSalesInvoiceDetailsQuery request, CancellationToken cancellationToken)
@@ -34,6 +37,13 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             .FirstOrDefaultAsync(i => i.Id == request.Id, cancellationToken);
 
         if (invoice == null)
+        {
+            throw new EntityNotFoundException(nameof(SalesInvoice), request.Id);
+        }
+
+        // Server-enforced sales visibility authorization check
+        var canAccess = await _salesVisibilityService.CanAccessInvoiceAsync(invoice, cancellationToken);
+        if (!canAccess)
         {
             throw new EntityNotFoundException(nameof(SalesInvoice), request.Id);
         }

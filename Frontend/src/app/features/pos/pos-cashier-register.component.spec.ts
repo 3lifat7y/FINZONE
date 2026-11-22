@@ -19,6 +19,7 @@ import {
   SimpleSalesReceiptDto
 } from '../../core/models/pos.models';
 import { ProductDto } from '../../core/models/product.models';
+import { StoreIndustryProfileDto } from '../../core/models/industry-profile.models';
 import { signal } from '@angular/core';
 
 describe('PosCashierRegisterComponent', () => {
@@ -29,6 +30,7 @@ describe('PosCashierRegisterComponent', () => {
     activeDrafts: ReturnType<typeof signal<SalesInvoiceDraftSummaryDto[]>>;
     activeDraftsCount: ReturnType<typeof signal<number>>;
     isCompletingSale: ReturnType<typeof signal<boolean>>;
+    industryProfile: ReturnType<typeof signal<StoreIndustryProfileDto | null>>;
     getActiveDrafts: jasmine.Spy;
     getDraftById: jasmine.Spy;
     createDraft: jasmine.Spy;
@@ -38,6 +40,7 @@ describe('PosCashierRegisterComponent', () => {
     lookupBarcode: jasmine.Spy;
     lookupCustomers: jasmine.Spy;
     getSimpleReceipt: jasmine.Spy;
+    getStoreIndustryProfile: jasmine.Spy;
   };
 
   let mockProductsService: {
@@ -170,13 +173,30 @@ describe('PosCashierRegisterComponent', () => {
     completedAtUtc: '2026-03-06T12:00:00Z'
   };
 
+  const sampleIndustryProfile: StoreIndustryProfileDto = {
+    tenantId: '11111111-1111-1111-1111-111111111111',
+    storeName: 'متجر تجريبي',
+    industryCode: 'RETAIL_GENERAL',
+    industryNameAr: 'تجارة عامة وتجزئة',
+    industryNameEn: 'General Retail',
+    subtypeCode: 'RETAIL_CLOTHING',
+    subtypeNameAr: 'ملابس وأزياء',
+    subtypeNameEn: 'Clothing & Fashion',
+    icon: 'tshirt',
+    capabilities: ['BarcodeScanning', 'InventoryTracking', 'CustomerAccounts'],
+    customConfigurationsJson: null,
+    hasValidProfile: true
+  };
+
   beforeEach(async () => {
     mockPosService = {
       activeDrafts: signal<SalesInvoiceDraftSummaryDto[]>([]),
       activeDraftsCount: signal<number>(0),
       isCompletingSale: signal<boolean>(false),
+      industryProfile: signal<StoreIndustryProfileDto | null>(sampleIndustryProfile),
       getActiveDrafts: jasmine.createSpy('getActiveDrafts').and.returnValue(of([])),
       getDraftById: jasmine.createSpy('getDraftById').and.returnValue(of(sampleDraft)),
+      getStoreIndustryProfile: jasmine.createSpy('getStoreIndustryProfile').and.returnValue(of(sampleIndustryProfile)),
       createDraft: jasmine.createSpy('createDraft').and.returnValue(of({
         id: 8,
         invoiceNumber: 'DFT-0008',

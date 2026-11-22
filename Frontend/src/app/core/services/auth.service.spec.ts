@@ -146,4 +146,90 @@ describe('AuthService', () => {
     expect(tokenStorage.getToken()).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
   });
+
+  it('should send active sessionId and pin on unlockTerminal()', () => {
+    service.sessionId.set('55555555-5555-5555-5555-555555555555');
+
+    service.unlockTerminal('654987').subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/unlock-terminal`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      sessionId: '55555555-5555-5555-5555-555555555555',
+      pin: '654987'
+    });
+    req.flush(null);
+
+    expect(service.isLocked()).toBeFalse();
+  });
+
+  it('should send active sessionId on lockTerminal()', () => {
+    service.sessionId.set('55555555-5555-5555-5555-555555555555');
+
+    service.lockTerminal().subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/lock-terminal`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      sessionId: '55555555-5555-5555-5555-555555555555'
+    });
+    req.flush(null);
+
+    expect(service.isLocked()).toBeTrue();
+  });
+
+  it('should send recoveryChallenge on switchStore()', () => {
+    const targetTenantId = '66666666-6666-6666-6666-666666666666';
+    const challenge = 'custom-challenge-123';
+
+    service.switchStore(targetTenantId, challenge).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/switch-store`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body.targetTenantId).toBe(targetTenantId);
+    expect(req.request.body.recoveryChallenge).toBe(challenge);
+    expect(req.request.body.operationId).toBeDefined();
+
+    req.flush({
+      accessToken: 'new-jwt-token',
+      targetTenantId,
+      targetSessionId: '77777777-7777-7777-7777-777777777777',
+      expiresAtUtc: '2026-11-22T20:00:00Z'
+    });
+
+    expect(tokenStorage.getToken()).toBe('new-jwt-token');
+    expect(service.tenantId()).toBe(targetTenantId);
+    expect(service.sessionId()).toBe('77777777-7777-7777-7777-777777777777');
+  });
+
+  it('should send membershipId and pin on enrollPin()', () => {
+    service.membershipId.set('88888888-8888-8888-8888-888888888888');
+
+    service.enrollPin('654987').subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/enroll-pin`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      membershipId: '88888888-8888-8888-8888-888888888888',
+      pin: '654987'
+    });
+    req.flush(null);
+
+    expect(service.requiresPinEnrollment()).toBeFalse();
+  });
+
+  it('should send ChangePersonalPinRequest on changePersonalPin()', () => {
+    const changePinReq = {
+      currentPin: '654987',
+      newPin: '159357',
+      confirmNewPin: '159357'
+    };
+
+    service.changePersonalPin(changePinReq).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/change-pin`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(changePinReq);
+    req.flush(null);
+  });
 });

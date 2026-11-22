@@ -30,7 +30,7 @@ public class TerminalSessionAndLockIntegrationTests : IClassFixture<CustomWebApp
     {
         string phone = "01077778888";
         string password = "Password@123456";
-        string pin = "592814";
+        string pin = "4060";
 
         // 1. Seed Store Owner User and Membership
         using (var scope = _factory.Services.CreateScope())
@@ -93,7 +93,7 @@ public class TerminalSessionAndLockIntegrationTests : IClassFixture<CustomWebApp
         // 5. Unlock Terminal with wrong PIN returns 400 Bad Request
         var wrongUnlockReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/unlock-terminal")
         {
-            Content = JsonContent.Create(new UnlockTerminalRequest(sessionId, "111222"))
+            Content = JsonContent.Create(new UnlockTerminalRequest(sessionId, "9999"))
         };
         wrongUnlockReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", loginData.Token);
         var wrongUnlockResp = await _client.SendAsync(wrongUnlockReq);

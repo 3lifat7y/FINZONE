@@ -415,8 +415,24 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
     const snapshot = this.restoration.getSnapshot();
     const queryReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
-    const defaultRoute = this.authService.hasSection('Sales') ? '/pos' : '/dashboard';
-    const destination = snapshot?.previousRoute || queryReturnUrl || defaultRoute;
+    // Default landing page is Dashboard/Home (or accessible fallback if Dashboard is not authorized)
+    const defaultRoute = this.authService.hasSection('Dashboard')
+      ? '/dashboard'
+      : (this.authService.hasSection('Sales') ? '/pos' : '/products');
+
+    // Preserve intentional return destinations (e.g., bookmarked products, settings),
+    // but never automatically force or default to POS or login
+    const candidateRoute = queryReturnUrl || snapshot?.previousRoute;
+    let destination = defaultRoute;
+
+    if (
+      candidateRoute &&
+      candidateRoute !== '/' &&
+      !candidateRoute.startsWith('/pos') &&
+      !candidateRoute.startsWith('/login')
+    ) {
+      destination = candidateRoute;
+    }
 
     // Clear snapshot after consuming
     this.restoration.clearSnapshot();

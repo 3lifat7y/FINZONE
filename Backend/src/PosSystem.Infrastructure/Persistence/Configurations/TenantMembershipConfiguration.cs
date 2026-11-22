@@ -31,6 +31,11 @@ public class TenantMembershipConfiguration : IEntityTypeConfiguration<TenantMemb
             .HasMaxLength(50)
             .IsRequired();
 
+        builder.Property(m => m.SalesVisibilityScope)
+            .HasMaxLength(50)
+            .HasDefaultValue(PosSystem.Domain.Constants.SalesVisibilityScope.OwnSalesOnly)
+            .IsRequired();
+
         builder.Property(m => m.PinHash)
             .HasMaxLength(256)
             .IsRequired(false);

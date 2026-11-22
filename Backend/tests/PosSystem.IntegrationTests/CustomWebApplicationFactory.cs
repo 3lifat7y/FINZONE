@@ -1,7 +1,12 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Domain.Constants;
+using PosSystem.Domain.Entities;
+using PosSystem.Infrastructure.Persistence;
 
 namespace PosSystem.IntegrationTests;
 
@@ -27,6 +32,98 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
             services.AddScoped<ITenantContext>(_ => new TestTenantContext(DefaultTestTenantId));
         });
+    }
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
+
+        using (var scope = host.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var pinService = scope.ServiceProvider.GetRequiredService<IPersonalPinService>();
+
+            SeedTestTenantData(context, pinService);
+        }
+
+        return host;
+    }
+
+    private static void SeedTestTenantData(ApplicationDbContext context, IPersonalPinService pinService)
+    {
+        // 1. Ensure test tenant exists in isolated test DB
+        var tenant = context.Tenants.IgnoreQueryFilters().FirstOrDefault(t => t.Id == DefaultTestTenantId);
+        if (tenant == null)
+        {
+            tenant = new Tenant(DefaultTestTenantId, "متجر تجريبي", "test-store", true);
+            context.Tenants.Add(tenant);
+        }
+
+        // 2. Barcode and Invoice counters for the test tenant
+        if (!context.TenantBarcodeCounters.IgnoreQueryFilters().Any(c => c.TenantId == DefaultTestTenantId))
+        {
+            context.TenantBarcodeCounters.Add(new TenantBarcodeCounter(DefaultTestTenantId, 100000));
+        }
+
+        if (!context.TenantInvoiceCounters.IgnoreQueryFilters().Any(c => c.TenantId == DefaultTestTenantId))
+        {
+            context.TenantInvoiceCounters.Add(new TenantInvoiceCounter(DefaultTestTenantId, 1));
+        }
+
+        // 3. Ensure test tenant industry profile exists
+        if (!context.TenantIndustryProfiles.IgnoreQueryFilters().Any(p => p.TenantId == DefaultTestTenantId))
+        {
+            context.TenantIndustryProfiles.Add(new TenantIndustryProfile(
+                DefaultTestTenantId,
+                "RETAIL_GENERAL",
+                "RETAIL_CLOTHING",
+                "[\"BarcodeScanning\",\"InventoryTracking\",\"CustomerAccounts\"]",
+                "{}"));
+        }
+
+        // 4. Link admin user to this test tenant via active TenantMembership with enrolled PIN
+        var adminUser = context.AppUsers.IgnoreQueryFilters().FirstOrDefault(u => u.Role == Roles.Admin);
+        if (adminUser != null)
+        {
+            var membership = context.TenantMemberships.IgnoreQueryFilters()
+                .FirstOrDefault(m => m.TenantId == DefaultTestTenantId && m.UserId == adminUser.Id);
+
+            if (membership == null)
+            {
+                membership = new TenantMembership(
+                    DefaultTestTenantId,
+                    adminUser.Id,
+                    StoreRoles.TenantOwner,
+                    MembershipStatus.Active);
+
+                var (pinHash, salt, pepperVersion) = pinService.HashPin("4060");
+                membership.EnrollPin(pinHash, salt, "SHA512", 220000, pepperVersion);
+
+                context.TenantMemberships.Add(membership);
+            }
+        }
+
+        // 5. Seed active subscription for the test tenant
+        var plan = context.SubscriptionPlans.IgnoreQueryFilters().FirstOrDefault(p => p.Code == "Enterprise")
+            ?? context.SubscriptionPlans.IgnoreQueryFilters().FirstOrDefault();
+        if (plan != null)
+        {
+            var existingSub = context.TenantSubscriptions.IgnoreQueryFilters()
+                .FirstOrDefault(s => s.TenantId == DefaultTestTenantId);
+            if (existingSub == null)
+            {
+                var newSub = new TenantSubscription(
+                    DefaultTestTenantId,
+                    plan.Id,
+                    SubscriptionStatus.Active,
+                    BillingCycle.Annual,
+                    startDateUtc: DateTime.UtcNow.AddMonths(-1),
+                    endDateUtc: DateTime.UtcNow.AddYears(1));
+                context.TenantSubscriptions.Add(newSub);
+            }
+        }
+
+        context.SaveChanges();
     }
 
     private class TestTenantContext : ITenantContext

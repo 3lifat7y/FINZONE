@@ -86,7 +86,8 @@ public class TenantProvisioningServiceTests
         context.SubscriptionPlans.Add(plan);
         await context.SaveChangesAsync();
 
-        pinService.NormalizeAndValidatePin("592814").Returns("592814");
+        pinService.NormalizeAndValidatePin(Arg.Any<string>(), Arg.Any<bool>()).Returns("4060");
+        pinService.NormalizeAndValidatePin(Arg.Any<string>()).Returns("4060");
 
         var command = new RegisterTenantCommand
         {
@@ -94,8 +95,8 @@ public class TenantProvisioningServiceTests
             IndustryCode = "RETAIL_FOOD",
             BusinessSubtypeCode = "FOOD_SUPERMARKET",
             PlanCode = "Starter",
-            PersonalPin = "592814",
-            ConfirmPersonalPin = "592814"
+            PersonalPin = "4060",
+            ConfirmPersonalPin = "4060"
         };
 
         // Act & Assert
@@ -118,7 +119,7 @@ public class TenantProvisioningServiceTests
             ConfirmPersonalPin = "111111"
         };
 
-        pinService.NormalizeAndValidatePin("111111")
+        pinService.NormalizeAndValidatePin(Arg.Any<string>(), Arg.Any<bool>())
             .Returns(_ => throw new BusinessRuleValidationException("WEAK_PIN_REPEATING_DIGITS", "PIN is repeating"));
 
         // Act & Assert
@@ -147,8 +148,9 @@ public class TenantProvisioningServiceTests
         currentUserService.IsAuthenticated.Returns(true);
         currentUserService.UserId.Returns(existingUser.Id);
 
-        pinService.NormalizeAndValidatePin("592814").Returns("592814");
-        pinService.HashPin("592814").Returns(("pin_hash", "pin_salt", "v1"));
+        pinService.NormalizeAndValidatePin(Arg.Any<string>(), Arg.Any<bool>()).Returns("4060");
+        pinService.NormalizeAndValidatePin(Arg.Any<string>()).Returns("4060");
+        pinService.HashPin("4060").Returns(("pin_hash", "pin_salt", "v1"));
         slugService.GenerateUniqueSlugAsync(Arg.Any<string>(), Arg.Any<Guid>()).Returns("second-store");
 
         var fakeRefreshToken = new RefreshToken(Guid.NewGuid(), existingUser.Id, Guid.NewGuid(), "hash", DateTime.UtcNow.AddDays(30), Guid.NewGuid());
@@ -165,8 +167,8 @@ public class TenantProvisioningServiceTests
             IndustryCode = "RETAIL_FOOD",
             BusinessSubtypeCode = "FOOD_SUPERMARKET",
             PlanCode = "Starter",
-            PersonalPin = "592814",
-            ConfirmPersonalPin = "592814"
+            PersonalPin = "4060",
+            ConfirmPersonalPin = "4060"
         };
 
         // Act
@@ -198,13 +200,14 @@ public class TenantProvisioningServiceTests
             IndustryCode = "RETAIL_FOOD",
             BusinessSubtypeCode = "FOOD_SUPERMARKET",
             PlanCode = "Professional",
-            PersonalPin = "592814",
-            ConfirmPersonalPin = "592814"
+            PersonalPin = "4060",
+            ConfirmPersonalPin = "4060"
         };
 
         phoneService.ValidateVerificationToken(Arg.Any<string>(), "valid_token").Returns(true);
-        pinService.NormalizeAndValidatePin("592814").Returns("592814");
-        pinService.HashPin("592814").Returns(("pin_hash", "pin_salt", "v1"));
+        pinService.NormalizeAndValidatePin(Arg.Any<string>(), Arg.Any<bool>()).Returns("4060");
+        pinService.NormalizeAndValidatePin(Arg.Any<string>()).Returns("4060");
+        pinService.HashPin("4060").Returns(("pin_hash", "pin_salt", "v1"));
         passwordHasher.HashPassword("SecurePassword@2026").Returns("hashed_pass");
         slugService.GenerateUniqueSlugAsync(Arg.Any<string>(), Arg.Any<Guid>()).Returns("altamayoz-supermarket");
 

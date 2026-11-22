@@ -80,4 +80,24 @@ describe('BrandLogoComponent', () => {
     img = fixture.nativeElement.querySelector('img');
     expect(img.className).toContain('h-11');
   });
+
+  it('should react immediately and update logo image src when toggleTheme() is triggered', () => {
+    expect(component.isDark()).toBe(true);
+    let img: HTMLImageElement = fixture.nativeElement.querySelector('img');
+    expect(img.src).toContain('mono-logo-fluorescent.png');
+
+    mockThemeService.toggleTheme!();
+    fixture.detectChanges();
+
+    expect(component.isDark()).toBe(false);
+    img = fixture.nativeElement.querySelector('img');
+    expect(img.src).toContain('mono-logo-black.png');
+
+    mockThemeService.toggleTheme!();
+    fixture.detectChanges();
+
+    expect(component.isDark()).toBe(true);
+    img = fixture.nativeElement.querySelector('img');
+    expect(img.src).toContain('mono-logo-fluorescent.png');
+  });
 });

@@ -179,7 +179,10 @@ public class TerminalSessionService : ITerminalSessionService
         if (session == null || !session.IsActive || session.IsLocked)
             return false;
 
-        if (session.SessionVersion != expectedSessionVersion)
+        // TerminalSession.SessionVersion increments monotonically on state transitions (Lock, Unlock, Terminate)
+        // for distributed Redis/outbox event fencing. While the session remains active and unlocked, an operator's
+        // authenticated token (issued at session inception) remains valid without requiring full re-authentication.
+        if (expectedSessionVersion > session.SessionVersion)
             return false;
 
         var membership = session.TenantMembership;

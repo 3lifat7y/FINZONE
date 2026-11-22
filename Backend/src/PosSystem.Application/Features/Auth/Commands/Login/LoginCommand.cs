@@ -185,7 +185,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
         // Phase 04: Query user's tenant memberships across stores
         var memberships = await _context.TenantMemberships
             .Include(m => m.Tenant)
-            .Where(m => m.UserId == user.Id && m.IsActive)
+            .Where(m => m.UserId == user.Id && (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment))
             .ToListAsync(cancellationToken);
 
         var availableStores = memberships.Select(m => new UserStoreDto(
@@ -193,7 +193,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
             m.Tenant?.Name ?? "متجر",
             m.Role,
             m.Status,
-            m.IsActive
+            m.IsActive,
+            m.Id
         )).ToList();
 
         var activeMembership = memberships.FirstOrDefault();
@@ -220,7 +221,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
                 user.Id,
                 user.FullName,
                 user.PhoneNumber,
-                activeMembership.Role,
+                (user.Role == Roles.Admin) ? Roles.Admin : activeMembership.Role,
                 sections,
                 sessionExpiresAt,
                 user.Username,
@@ -228,10 +229,11 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
                 activeMembership.TenantId,
                 session.Id,
                 requiresPinEnrollment,
-                availableStores);
+                availableStores,
+                activeMembership.Id);
         }
 
-        var (token, expiresAtUtc) = _jwtTokenService.GenerateToken(user, assignedSections);
+        var (token, expiresAtUtc) = _jwtTokenService.GenerateToken(user, assignedSections, activeMembership?.TenantId);
 
         return new LoginResponseDto(
             token,
@@ -246,6 +248,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
             activeMembership?.TenantId,
             null,
             requiresPinEnrollment,
-            availableStores);
+            availableStores,
+            activeMembership?.Id);
     }
 }

@@ -1,4 +1,4 @@
-import { Component, inject, input, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, input, computed, ChangeDetectionStrategy, ChangeDetectorRef, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ThemeService, AppTheme } from '../../../core/services/theme.service';
 
@@ -48,6 +48,17 @@ export type BrandLogoSize = 'compact' | 'sm' | 'md' | 'lg' | 'xl' | 'custom';
 })
 export class BrandLogoComponent {
   private readonly theme = inject(ThemeService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  constructor() {
+    effect(() => {
+      // Actively track reactive theme changes and mark for immediate change detection
+      this.theme.currentTheme();
+      this.forceTheme();
+      this.logoSrc();
+      this.cdr.markForCheck();
+    });
+  }
 
   /** Predefined size variants */
   readonly size = input<BrandLogoSize>('md');

@@ -137,6 +137,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                   <th class="px-5 py-3.5">المستخدم</th>
                   <th class="px-5 py-3.5">رقم الهاتف</th>
                   <th class="px-5 py-3.5">الدور</th>
+                  <th class="px-5 py-3.5">نطاق المبيعات</th>
                   <th class="px-5 py-3.5">الأقسام المصرح بها</th>
                   <th class="px-5 py-3.5">الحالة</th>
                   <th class="px-5 py-3.5">تاريخ الإنشاء</th>
@@ -187,6 +188,25 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
                           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                           <span>مشغل / كاشير</span>
+                        </span>
+                      }
+                    </td>
+
+                    <!-- Sales Visibility Scope -->
+                    <td class="px-5 py-4">
+                      @if (user.role === 'Admin' || user.salesVisibilityScope === 'AllSales') {
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
+                          <svg class="w-3.5 h-3.5 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <span>كافة المبيعات</span>
+                        </span>
+                      } @else {
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
+                          <svg class="w-3.5 h-3.5 text-[#A78BFA]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                          </svg>
+                          <span>مبيعاته فقط</span>
                         </span>
                       }
                     </td>
@@ -406,6 +426,21 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                     <span class="text-[#B9AFC2] text-[11px]">رقم الدخول:</span>
                   </div>
                   <span class="font-mono text-xs font-bold text-[#F4EFF8]" dir="ltr">{{ user.phoneNumber }}</span>
+                </div>
+
+                <!-- Sales Visibility Scope Identifier -->
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#1C1426] border border-[#453157]/60 text-xs">
+                  <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-[#F2BE45] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    <span class="text-[#B9AFC2] text-[11px]">نطاق المبيعات:</span>
+                  </div>
+                  @if (user.role === 'Admin' || user.salesVisibilityScope === 'AllSales') {
+                    <span class="text-[11px] font-semibold text-[#F2BE45]">كافة المبيعات</span>
+                  } @else {
+                    <span class="text-[11px] font-medium text-[#A78BFA]">مبيعاته فقط</span>
+                  }
                 </div>
 
                 <!-- Assigned Sections Badges -->

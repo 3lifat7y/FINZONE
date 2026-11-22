@@ -15,11 +15,16 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
 {
     private readonly IApplicationDbContext _context;
     private readonly ITenantContext? _tenantContext;
+    private readonly ISalesVisibilityService? _salesVisibilityService;
 
-    public GetSimpleReceiptQueryHandler(IApplicationDbContext context, ITenantContext? tenantContext = null)
+    public GetSimpleReceiptQueryHandler(
+        IApplicationDbContext context,
+        ITenantContext? tenantContext = null,
+        ISalesVisibilityService? salesVisibilityService = null)
     {
         _context = context;
         _tenantContext = tenantContext;
+        _salesVisibilityService = salesVisibilityService;
     }
 
     public async Task<SimpleSalesReceiptDto> Handle(GetSimpleReceiptQuery request, CancellationToken cancellationToken)
@@ -32,6 +37,15 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
         if (invoice == null)
         {
             throw new EntityNotFoundException(nameof(SalesInvoice), request.InvoiceId);
+        }
+
+        if (_salesVisibilityService != null)
+        {
+            var canAccess = await _salesVisibilityService.CanAccessInvoiceAsync(invoice, cancellationToken);
+            if (!canAccess)
+            {
+                throw new EntityNotFoundException(nameof(SalesInvoice), request.InvoiceId);
+            }
         }
 
         if (invoice.Status != SalesInvoiceStatus.Completed)

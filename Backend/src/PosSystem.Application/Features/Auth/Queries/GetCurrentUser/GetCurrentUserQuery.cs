@@ -49,12 +49,12 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
         {
             var membership = await _context.TenantMemberships
                 .AsNoTracking()
-                .FirstOrDefaultAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id && m.IsActive, cancellationToken);
+                .FirstOrDefaultAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id && (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment), cancellationToken);
 
             if (membership != null)
             {
-                effectiveRole = membership.Role;
-                if (membership.Role == StoreRoles.TenantOwner)
+                effectiveRole = (user.Role == Roles.Admin) ? Roles.Admin : membership.Role;
+                if (membership.Role == StoreRoles.TenantOwner || user.Role == Roles.Admin)
                 {
                     assignedSections = Sections.All.ToList();
                 }

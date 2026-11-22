@@ -97,8 +97,8 @@ public class OnboardingEndpointIntegrationTests : IClassFixture<CustomWebApplica
             StoreName = "سوبرماركت البركة والتيسير",
             Currency = "EGP",
             Timezone = "Africa/Cairo",
-            PersonalPin = "592814",
-            ConfirmPersonalPin = "592814"
+            PersonalPin = "4060",
+            ConfirmPersonalPin = "4060"
         };
 
         var registerResponse = await _client.PostAsJsonAsync("/api/onboarding/register", command);
@@ -133,8 +133,8 @@ public class OnboardingEndpointIntegrationTests : IClassFixture<CustomWebApplica
             StoreName = "المتجر الأول",
             Currency = "EGP",
             Timezone = "Africa/Cairo",
-            PersonalPin = "592814",
-            ConfirmPersonalPin = "592814"
+            PersonalPin = "4060",
+            ConfirmPersonalPin = "4060"
         };
 
         // First registration succeeds
@@ -150,5 +150,38 @@ public class OnboardingEndpointIntegrationTests : IClassFixture<CustomWebApplica
         Assert.NotNull(problem);
         Assert.Equal("PHONE_ALREADY_REGISTERED", problem.Extensions["code"]?.ToString());
         Assert.Contains("رقم الهاتف مسجل بالفعل", problem.Detail);
+    }
+
+    [Theory]
+    [InlineData("0000")]
+    [InlineData("1111")]
+    [InlineData("1234")]
+    [InlineData("9999")]
+    public async Task Register_WithAnyFourDigitPin_IncludingRepeatedAndSequential_Succeeds(string pin)
+    {
+        var phone = "0103" + Random.Shared.Next(1000000, 9999999).ToString();
+        var command = new RegisterTenantCommand
+        {
+            ServiceCode = "POS",
+            IndustryCode = "RETAIL_FOOD",
+            BusinessSubtypeCode = "FOOD_SUPERMARKET",
+            SelectedCapabilities = ["BarcodeScanning"],
+            PlanCode = "Starter",
+            FullName = "تاجر PIN " + pin,
+            PhoneNumber = phone,
+            Password = "Password@2026!",
+            StoreName = "متجر " + pin,
+            Currency = "EGP",
+            Timezone = "Africa/Cairo",
+            PersonalPin = pin,
+            ConfirmPersonalPin = pin
+        };
+
+        var response = await _client.PostAsJsonAsync("/api/onboarding/register", command);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<TenantProvisioningResultDto>();
+        Assert.NotNull(result);
+        Assert.NotEmpty(result.Token);
     }
 }

@@ -132,6 +132,7 @@ public class AdminProvisioningTests : IClassFixture<CustomWebApplicationFactory>
         public string? Role => null;
         public Guid? TenantId => null;
         public Guid? SessionId => null;
+        public Guid? MembershipId => null;
         public bool IsAuthenticated => false;
     }
 }

@@ -54,3 +54,9 @@ coverage/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Database Backups & Temporary Archives
+Backup/
+*.bak
+*.bak.*
+

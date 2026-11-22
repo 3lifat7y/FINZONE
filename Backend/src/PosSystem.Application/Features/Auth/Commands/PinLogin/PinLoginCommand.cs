@@ -58,7 +58,13 @@ public class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, LoginResp
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Role == Roles.Admin && u.IsActive, cancellationToken);
 
-        var (token, expiresAtUtc) = _jwtTokenService.GenerateSystemToken(adminUser);
+        var activeMembership = adminUser != null
+            ? await _context.TenantMemberships
+                .AsNoTracking()
+                .FirstOrDefaultAsync(m => m.UserId == adminUser.Id && m.IsActive, cancellationToken)
+            : null;
+
+        var (token, expiresAtUtc) = _jwtTokenService.GenerateSystemToken(adminUser, activeMembership?.TenantId);
 
         return new LoginResponseDto(
             token,
@@ -68,6 +74,8 @@ public class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, LoginResp
             Roles.Admin,
             Sections.All.ToList(),
             expiresAtUtc,
-            "System");
+            "System",
+            TenantId: activeMembership?.TenantId,
+            MembershipId: activeMembership?.Id);
     }
 }

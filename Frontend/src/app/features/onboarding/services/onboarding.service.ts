@@ -75,24 +75,43 @@ export class OnboardingService {
   }
 
   /**
-   * Checks if candidate 6-digit PIN is weak (repeating or sequential)
+   * Validates that the candidate Personal PIN is 4 to 6 decimal digits and meets security policies:
+   * - Length between 4 and 6 decimal digits.
+   * - No repeated identical digits (e.g. 1111, 00000, 999999).
+   * - No ascending or descending sequential digits (e.g. 1234, 4321, 12345, 654321).
+   * - No repeating pattern sequences (e.g. 1212, 121212, 123123).
    */
   validatePinStrength(pin: string): { isValid: boolean; errorCode?: string; errorMessage?: string } {
+    if (!pin) {
+      return { isValid: false, errorCode: 'INVALID_LENGTH', errorMessage: 'رمز PIN يجب أن يتكون من 4 إلى 6 أرقام.' };
+    }
+
     const normalized = this.normalizeDigits(pin);
-    if (!/^\d{6}$/.test(normalized)) {
-      return { isValid: false, errorCode: 'INVALID_LENGTH', errorMessage: 'رمز PIN يجب أن يتكون من 6 أرقام تماماً.' };
+    if (!/^\d{4,6}$/.test(normalized)) {
+      return { isValid: false, errorCode: 'INVALID_LENGTH', errorMessage: 'رمز PIN يجب أن يتكون من 4 إلى 6 أرقام.' };
     }
 
-    // Check all repeating digits (e.g. 111111)
-    if (/^(\d)\1{5}$/.test(normalized)) {
-      return { isValid: false, errorCode: 'WEAK_PIN_REPEATING', errorMessage: 'رمز PIN ضعيف: لا يمكن استخدام أرقام متطابقة مكررة.' };
+    // 1. Repeated digits check (e.g. 1111, 00000, 999999)
+    if (/^(\d)\1+$/.test(normalized)) {
+      return { isValid: false, errorCode: 'WEAK_PIN_REPEATING_DIGITS', errorMessage: 'رمز PIN لا يمكن أن يتكون من أرقام متطابقة بالكامل.' };
     }
 
-    // Check ascending or descending sequential digits (e.g. 123456, 654321)
+    // 2. Sequential digits check (e.g. 1234, 4321, 12345, 654321)
     const ascSeq = '0123456789';
     const descSeq = '9876543210';
     if (ascSeq.includes(normalized) || descSeq.includes(normalized)) {
-      return { isValid: false, errorCode: 'WEAK_PIN_SEQUENTIAL', errorMessage: 'رمز PIN ضعيف: لا يمكن استخدام أرقام متسلسلة.' };
+      return { isValid: false, errorCode: 'WEAK_PIN_SEQUENTIAL', errorMessage: 'رمز PIN لا يمكن أن يكون تسلسلاً تصاعدياً أو تنازلياً متتالياً.' };
+    }
+
+    // 3. Repeating patterns (e.g. 1212, 121212, 123123)
+    if (normalized.length === 4 && normalized.slice(0, 2) === normalized.slice(2, 4)) {
+      return { isValid: false, errorCode: 'WEAK_PIN_REPEATING_PATTERN', errorMessage: 'رمز PIN لا يمكن أن يتكون من نمط مكرر.' };
+    }
+    if (normalized.length === 6) {
+      if ((normalized.slice(0, 2) === normalized.slice(2, 4) && normalized.slice(0, 2) === normalized.slice(4, 6)) ||
+          normalized.slice(0, 3) === normalized.slice(3, 6)) {
+        return { isValid: false, errorCode: 'WEAK_PIN_REPEATING_PATTERN', errorMessage: 'رمز PIN لا يمكن أن يتكون من نمط مكرر.' };
+      }
     }
 
     return { isValid: true };

@@ -99,7 +99,7 @@ describe('SystemPinLoginComponent', () => {
     expect(component.showPassword()).toBeFalse();
   });
 
-  it('should authenticate successfully with phone and password', () => {
+  it('should authenticate successfully with phone and password and navigate to /dashboard', () => {
     authServiceSpy.loginWithPhone.and.returnValue(of(mockAuthResponse));
 
     component.loginForm.patchValue({
@@ -112,6 +112,45 @@ describe('SystemPinLoginComponent', () => {
     expect(authServiceSpy.loginWithPhone).toHaveBeenCalledWith('01004799796', 'Admin@123456');
     expect(lockServiceSpy.unlockTerminal).toHaveBeenCalled();
     expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
+    expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('should navigate to /dashboard after login even if previous snapshot was /pos', () => {
+    restorationSpy.getSnapshot.and.returnValue({
+      previousRoute: '/pos',
+      savedAtUtc: new Date().toISOString()
+    });
+
+    authServiceSpy.loginWithPhone.and.returnValue(of(mockAuthResponse));
+
+    component.loginForm.patchValue({
+      phoneNumber: '01004799796',
+      password: 'Admin@123456'
+    });
+
+    component.submitLogin();
+
+    expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/dashboard');
+    expect(restorationSpy.clearSnapshot).toHaveBeenCalled();
+  });
+
+  it('should preserve intentional non-POS return destination after login', () => {
+    restorationSpy.getSnapshot.and.returnValue({
+      previousRoute: '/products',
+      savedAtUtc: new Date().toISOString()
+    });
+
+    authServiceSpy.loginWithPhone.and.returnValue(of(mockAuthResponse));
+
+    component.loginForm.patchValue({
+      phoneNumber: '01004799796',
+      password: 'Admin@123456'
+    });
+
+    component.submitLogin();
+
+    expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/products');
+    expect(restorationSpy.clearSnapshot).toHaveBeenCalled();
   });
 
   it('should handle invalid credentials with error message', () => {

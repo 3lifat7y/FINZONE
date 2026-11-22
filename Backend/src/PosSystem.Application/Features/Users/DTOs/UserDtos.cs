@@ -8,7 +8,8 @@ public record UserSummaryDto(
     bool IsActive,
     IReadOnlyList<string> AssignedSections,
     DateTime CreatedAtUtc,
-    string Username = ""
+    string Username = "",
+    string SalesVisibilityScope = "OwnSalesOnly"
 );
 
 public record UserListResponseDto(

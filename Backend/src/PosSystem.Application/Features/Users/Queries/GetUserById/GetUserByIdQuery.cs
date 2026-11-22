@@ -13,10 +13,12 @@ public record GetUserByIdQuery(int Id) : IRequest<UserSummaryDto>;
 public class GetUserByIdQueryHandler : IRequestHandler<GetUserByIdQuery, UserSummaryDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUserService;
 
-    public GetUserByIdQueryHandler(IApplicationDbContext context)
+    public GetUserByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUserService)
     {
         _context = context;
+        _currentUserService = currentUserService;
     }
 
     public async Task<UserSummaryDto> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
@@ -31,7 +33,27 @@ public class GetUserByIdQueryHandler : IRequestHandler<GetUserByIdQuery, UserSum
             throw new EntityNotFoundException(nameof(AppUser), request.Id);
         }
 
-        var assignedSections = user.Role == Roles.Admin
+        var effectiveRole = user.Role;
+        var effectiveScope = Domain.Constants.SalesVisibilityScope.OwnSalesOnly;
+
+        if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+        {
+            var membership = await _context.TenantMemberships
+                .AsNoTracking()
+                .FirstOrDefaultAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id, cancellationToken);
+
+            if (membership != null)
+            {
+                effectiveRole = membership.Role;
+                effectiveScope = membership.SalesVisibilityScope;
+            }
+        }
+        else if (user.Role == Roles.Admin)
+        {
+            effectiveScope = Domain.Constants.SalesVisibilityScope.AllSales;
+        }
+
+        var assignedSections = (effectiveRole == Roles.Admin || effectiveRole == StoreRoles.TenantOwner)
             ? Sections.All.ToList()
             : user.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList();
 
@@ -39,10 +61,11 @@ public class GetUserByIdQueryHandler : IRequestHandler<GetUserByIdQuery, UserSum
             user.Id,
             user.FullName,
             user.PhoneNumber,
-            user.Role,
+            effectiveRole,
             user.IsActive,
             assignedSections,
             user.CreatedAtUtc,
-            user.Username);
+            user.Username,
+            effectiveScope);
     }
 }

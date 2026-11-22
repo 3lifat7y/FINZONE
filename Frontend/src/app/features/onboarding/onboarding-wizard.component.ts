@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -49,7 +49,7 @@ import {
             <!-- Global Theme Toggle: Cleanly separated from branding, outside header and main, scrolls with page -->
             <button
               type="button"
-              (click)="theme.toggleTheme()"
+              (click)="onToggleTheme()"
               class="min-h-[38px] min-w-[38px] sm:min-h-[42px] sm:min-w-[42px] flex items-center justify-center p-2 rounded-full bg-white dark:bg-[#242A30] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#E9FF78] hover:bg-[#E9EFEB] dark:hover:bg-[#2C3036] transition-all cursor-pointer shadow-xs focus:outline-none focus:ring-2 focus:ring-[#E9FF78]"
               [attr.title]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
               [attr.aria-label]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
@@ -469,11 +469,11 @@ import {
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                   </div>
                   <h3 class="text-xs sm:text-sm font-bold text-[#111315] dark:text-[#F3F5F3]">
-                    تعيين رمز PIN الشخصي للكاشير (6 أرقام إلزامية)
+                    تعيين رمز PIN الشخصي للكاشير (4 إلى 6 أرقام)
                   </h3>
                 </div>
                 <p class="text-[11px] sm:text-xs text-[#5A6860] dark:text-[#9BAAA0]">
-                  رمز PIN مخصص لفتح قفل الشاشة السريع للكاشير في متجرك. يجب أن يتكون من 6 أرقام غير متسلسلة ولا متكررة.
+                  رمز PIN مخصص لفتح قفل الشاشة السريع للكاشير في متجرك. يجب أن يتكون من 4 إلى 6 أرقام.
                 </p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -486,6 +486,7 @@ import {
                       formControlName="personalPin"
                       autocomplete="new-password"
                       placeholder="••••••"
+                      (input)="updatePinValidationError()"
                       class="w-full px-4 py-2.5 rounded-xl border border-[#D0DCD2] dark:border-[#2D3339] bg-[#F3F5F3] dark:bg-[#121417] text-sm focus:outline-none focus:border-[#17191C] dark:focus:border-[#E9FF78] focus:ring-2 focus:ring-[#E9FF78]/30 text-[#111315] dark:text-[#F3F5F3] font-mono text-center tracking-widest text-lg"
                       dir="ltr"
                     />
@@ -500,6 +501,7 @@ import {
                       formControlName="confirmPersonalPin"
                       autocomplete="new-password"
                       placeholder="••••••"
+                      (input)="updatePinValidationError()"
                       class="w-full px-4 py-2.5 rounded-xl border border-[#D0DCD2] dark:border-[#2D3339] bg-[#F3F5F3] dark:bg-[#121417] text-sm focus:outline-none focus:border-[#17191C] dark:focus:border-[#E9FF78] focus:ring-2 focus:ring-[#E9FF78]/30 text-[#111315] dark:text-[#F3F5F3] font-mono text-center tracking-widest text-lg"
                       dir="ltr"
                     />
@@ -507,7 +509,7 @@ import {
                 </div>
 
                 @if (pinValidationError()) {
-                  <p class="text-xs text-red-500 font-bold">{{ pinValidationError() }}</p>
+                  <p class="text-xs text-red-500 font-bold" data-testid="pin-validation-error">{{ pinValidationError() }}</p>
                 }
               </form>
 
@@ -579,10 +581,11 @@ import {
               type="button"
               (click)="onConfirmAndRegister()"
               [disabled]="isSubmitting() || !isStep7Valid()"
-              class="px-5 sm:px-7 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-[#E9FF78] text-[#111315] hover:bg-[#D7EE58] active:bg-[#C5DD42] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all shadow-md flex items-center gap-2"
+              class="min-h-[44px] min-w-[220px] px-6 sm:px-8 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-[#E9FF78] text-[#111315] hover:bg-[#D7EE58] active:bg-[#C5DD42] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all shadow-md inline-flex items-center justify-center gap-2 whitespace-nowrap select-none shrink-0"
+              data-testid="confirm-register-button"
             >
               @if (isSubmitting()) {
-                <svg class="animate-spin w-4 h-4 text-[#111315]" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                <svg class="animate-spin w-4 h-4 text-[#111315] shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                 <span>جاري إنشاء المتجر وحفظ البيانات...</span>
               } @else {
                 <span>تأكيد وإنشاء المتجر (14 يوم تجربة مجانية)</span>
@@ -602,6 +605,7 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
   private readonly toast = inject(ToastService);
   readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
+  readonly cdr = inject(ChangeDetectorRef);
 
   readonly stepTitles = [
     'اختيار الخدمة',
@@ -653,8 +657,8 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
   });
 
   readonly pinForm: FormGroup = this.fb.group({
-    personalPin: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
-    confirmPersonalPin: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]]
+    personalPin: ['', [Validators.required, Validators.pattern(/^\d{4,6}$/)]],
+    confirmPersonalPin: ['', [Validators.required, Validators.pattern(/^\d{4,6}$/)]]
   });
 
   // Computed state
@@ -691,6 +695,21 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
       if (this.phoneAlreadyRegistered()) {
         this.phoneAlreadyRegistered.set(false);
       }
+    });
+
+    this.pinForm.valueChanges.subscribe(() => {
+      this.updatePinValidationError();
+      this.cdr.markForCheck();
+    });
+
+    this.accountForm.valueChanges.subscribe(() => {
+      this.updatePinValidationError();
+      this.cdr.markForCheck();
+    });
+
+    this.storeForm.valueChanges.subscribe(() => {
+      this.updatePinValidationError();
+      this.cdr.markForCheck();
     });
   }
 
@@ -774,22 +793,54 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
     }
   }
 
+  onToggleTheme(): void {
+    this.theme.toggleTheme();
+    this.cdr.markForCheck();
+  }
+
+  updatePinValidationError(): void {
+    const pin = (this.pinForm.get('personalPin')?.value ?? '').trim();
+    const confirm = (this.pinForm.get('confirmPersonalPin')?.value ?? '').trim();
+
+    const isPinValidLength = /^\d{4,6}$/.test(pin);
+    const isConfirmValidLength = /^\d{4,6}$/.test(confirm);
+
+    // Provide immediate, clear mismatch validation feedback
+    if (confirm.length > 0) {
+      if (isPinValidLength && isConfirmValidLength && pin !== confirm) {
+        this.pinValidationError.set('تأكيد رمز PIN غير متطابق مع رمز PIN المدخل.');
+      } else if (confirm.length > pin.length || (pin.length > 0 && !pin.startsWith(confirm))) {
+        this.pinValidationError.set('تأكيد رمز PIN غير متطابق مع رمز PIN المدخل.');
+      } else {
+        this.pinValidationError.set(null);
+      }
+    } else {
+      this.pinValidationError.set(null);
+    }
+
+    if (isPinValidLength && isConfirmValidLength && pin === confirm) {
+      const val = this.onboardingService.validatePinStrength(pin);
+      if (!val.isValid) {
+        this.pinValidationError.set(val.errorMessage || 'رمز PIN غير صالح.');
+      }
+    }
+
+    this.cdr.markForCheck();
+  }
+
   isStep7Valid(): boolean {
-    const pin = this.pinForm.get('personalPin')?.value;
-    const confirm = this.pinForm.get('confirmPersonalPin')?.value;
+    const isAccountValid = this.accountForm.valid && !this.phoneAlreadyRegistered();
+    const isStoreValid = this.storeForm.valid;
 
-    if (!pin || pin.length !== 6 || pin !== confirm) {
-      return false;
-    }
+    const pin = (this.pinForm.get('personalPin')?.value ?? '').trim();
+    const confirm = (this.pinForm.get('confirmPersonalPin')?.value ?? '').trim();
 
-    const val = this.onboardingService.validatePinStrength(pin);
-    if (!val.isValid) {
-      this.pinValidationError.set(val.errorMessage || null);
-      return false;
-    }
-
-    this.pinValidationError.set(null);
-    return true;
+    return isAccountValid &&
+      isStoreValid &&
+      /^\d{4,6}$/.test(pin) &&
+      /^\d{4,6}$/.test(confirm) &&
+      pin === confirm &&
+      this.onboardingService.validatePinStrength(pin).isValid;
   }
 
   nextStep(): void {

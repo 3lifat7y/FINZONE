@@ -91,13 +91,13 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
             </div>
           } @else {
             <p class="text-xs text-[#5A6860] dark:text-[#8E9B93] mb-4">
-              أدخل رمز PIN الشخصي المكون من 6 أرقام لإلغاء القفل
+              أدخل رمز PIN الشخصي المكون من 4 أرقام لإلغاء القفل
             </p>
           }
 
-          <!-- Masked PIN Indicator: 6 circular dot pills -->
+          <!-- Masked PIN Indicator: 4 circular dot pills -->
           <div class="flex items-center justify-center gap-3 mb-6" dir="ltr">
-            @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+            @for (i of [0, 1, 2, 3]; track i) {
               <div
                 class="w-3.5 h-3.5 rounded-full transition-all duration-200 border"
                 [class.bg-[#E9FF78]]="enteredPin().length > i"
@@ -262,7 +262,7 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
   }
 
   onPressDigit(digit: string): void {
-    if (this.enteredPin().length >= 6) {
+    if (this.enteredPin().length >= 4) {
       return;
     }
 
@@ -270,7 +270,7 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
     const updated = this.enteredPin() + digit;
     this.enteredPin.set(updated);
 
-    if (updated.length === 6) {
+    if (updated.length === 4) {
       this.submitPin(updated);
     }
   }
@@ -300,6 +300,12 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
         this.lockService.unlockTerminal();
         this.auth.setLocked(false);
         this.toast.showSuccess('تم إلغاء قفل نقطة البيع بنجاح');
+
+        // Restore user to Dashboard/Home (or accessible fallback) rather than automatically opening POS
+        const defaultRoute = this.auth.hasSection('Dashboard')
+          ? '/dashboard'
+          : (this.auth.hasSection('Sales') ? '/pos' : '/products');
+        this.router.navigateByUrl(defaultRoute);
       },
       error: (err) => {
         this.isSubmitting.set(false);

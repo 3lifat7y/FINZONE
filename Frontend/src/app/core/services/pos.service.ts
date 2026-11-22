@@ -12,6 +12,7 @@ import {
   BarcodeLookupDto,
   CustomerLookupDto
 } from '../models/pos.models';
+import { StoreIndustryProfileDto } from '../models/industry-profile.models';
 
 /**
  * Cashier POS Register & Sales Operation Service
@@ -30,8 +31,18 @@ export class PosService {
 
   readonly activeDrafts = signal<SalesInvoiceDraftSummaryDto[]>([]);
   readonly activeDraftsCount = signal<number>(0);
+  readonly industryProfile = signal<StoreIndustryProfileDto | null>(null);
   readonly isLoading = signal<boolean>(false);
   readonly isCompletingSale = signal<boolean>(false);
+
+  /**
+   * Retrieve the current store's industry profile, business activity, and enabled capabilities.
+   */
+  getStoreIndustryProfile(): Observable<StoreIndustryProfileDto> {
+    return this.http.get<StoreIndustryProfileDto>(`${this.endpoint}/industry-profile`).pipe(
+      tap((profile) => this.industryProfile.set(profile))
+    );
+  }
 
   /**
    * Save a new sales draft in the database (DEC-04)

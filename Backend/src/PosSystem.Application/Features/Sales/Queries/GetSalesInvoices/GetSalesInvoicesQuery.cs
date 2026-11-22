@@ -21,13 +21,16 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
 {
     private readonly IApplicationDbContext _context;
     private readonly ITimeZoneService _timeZoneService;
+    private readonly ISalesVisibilityService _salesVisibilityService;
 
     public GetSalesInvoicesQueryHandler(
         IApplicationDbContext context,
-        ITimeZoneService timeZoneService)
+        ITimeZoneService timeZoneService,
+        ISalesVisibilityService salesVisibilityService)
     {
         _context = context;
         _timeZoneService = timeZoneService;
+        _salesVisibilityService = salesVisibilityService;
     }
 
     public async Task<SalesInvoicesListResponse> Handle(GetSalesInvoicesQuery request, CancellationToken cancellationToken)
@@ -53,6 +56,9 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
             var invoiceSearch = request.InvoiceNumber.Trim();
             query = query.Where(i => EF.Functions.Like(i.InvoiceNumber, $"%{invoiceSearch}%"));
         }
+
+        // Apply server-enforced sales visibility authorization filter (AllSales vs OwnSalesOnly)
+        query = await _salesVisibilityService.ApplySalesFilterAsync(query, cancellationToken);
 
         var totalCount = await query.CountAsync(cancellationToken);
         var periodTotalAmount = totalCount > 0 ? await query.SumAsync(i => i.TotalAmount, cancellationToken) : 0m;

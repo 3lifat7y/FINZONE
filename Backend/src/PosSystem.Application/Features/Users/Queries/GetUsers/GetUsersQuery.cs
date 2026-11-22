@@ -67,20 +67,26 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListRespo
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        Dictionary<int, string>? membershipRoles = null;
+        Dictionary<int, (string Role, string Scope)>? membershipInfo = null;
         if (tenantId.HasValue && tenantId.Value != Guid.Empty && users.Any())
         {
             var userIds = users.Select(u => u.Id).ToList();
-            membershipRoles = await _context.TenantMemberships
+            membershipInfo = await _context.TenantMemberships
                 .Where(m => m.TenantId == tenantId.Value && userIds.Contains(m.UserId) && m.IsActive)
-                .ToDictionaryAsync(m => m.UserId, m => m.Role, cancellationToken);
+                .ToDictionaryAsync(m => m.UserId, m => (m.Role, m.SalesVisibilityScope), cancellationToken);
         }
 
         var items = users.Select(u =>
         {
-            var effectiveRole = (membershipRoles != null && membershipRoles.TryGetValue(u.Id, out var mRole))
-                ? mRole
+            var effectiveRole = (membershipInfo != null && membershipInfo.TryGetValue(u.Id, out var mInfo))
+                ? mInfo.Role
                 : u.Role;
+
+            var effectiveScope = (membershipInfo != null && membershipInfo.TryGetValue(u.Id, out var sInfo))
+                ? sInfo.Scope
+                : (effectiveRole == Roles.Admin || effectiveRole == StoreRoles.TenantOwner
+                    ? Domain.Constants.SalesVisibilityScope.AllSales
+                    : Domain.Constants.SalesVisibilityScope.OwnSalesOnly);
 
             var assignedSections = (effectiveRole == Roles.Admin || effectiveRole == StoreRoles.TenantOwner)
                 ? Sections.All.ToList()
@@ -94,7 +100,8 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListRespo
                 u.IsActive,
                 assignedSections,
                 u.CreatedAtUtc,
-                u.Username
+                u.Username,
+                effectiveScope
             );
         }).ToList();
 

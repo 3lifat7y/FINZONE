@@ -19,13 +19,16 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
 {
     private readonly IApplicationDbContext _context;
     private readonly ITimeZoneService _timeZoneService;
+    private readonly ISalesVisibilityService _salesVisibilityService;
 
     public GetSalesReportQueryHandler(
         IApplicationDbContext context,
-        ITimeZoneService timeZoneService)
+        ITimeZoneService timeZoneService,
+        ISalesVisibilityService salesVisibilityService)
     {
         _context = context;
         _timeZoneService = timeZoneService;
+        _salesVisibilityService = salesVisibilityService;
     }
 
     public async Task<SalesReportDto> Handle(GetSalesReportQuery request, CancellationToken cancellationToken)
@@ -50,14 +53,19 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
         var generatedAtCairoStr = _timeZoneService.FormatCairoLocal(DateTime.UtcNow, "yyyy-MM-dd hh:mm tt");
 
         // 1. Query Completed Sales Invoices in the selected period (Strict DEC-04: Exclude drafts & cancelled)
-        var invoices = await _context.SalesInvoices
+        var invoicesQuery = _context.SalesInvoices
             .AsNoTracking()
-            .Include(i => i.Customer)
-            .Include(i => i.Items)
             .Where(i => i.Status == SalesInvoiceStatus.Completed &&
                         !i.IsDeleted &&
                         i.InvoiceDate >= startUtc &&
-                        i.InvoiceDate < endUtc)
+                        i.InvoiceDate < endUtc);
+
+        // Apply server-enforced sales visibility authorization filter
+        invoicesQuery = await _salesVisibilityService.ApplySalesFilterAsync(invoicesQuery, cancellationToken);
+
+        var invoices = await invoicesQuery
+            .Include(i => i.Customer)
+            .Include(i => i.Items)
             .OrderByDescending(i => i.InvoiceDate)
             .ToListAsync(cancellationToken);
 
@@ -79,13 +87,20 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
             .ToDictionary(g => g.Key, g => g.Sum(x => x.LineTotalRefund));
 
         // 3. Query Payments collected during the selected reporting period (Section 5)
-        var totalCollectedAmount = await _context.SalePayments
+        var paymentsQuery = _context.SalePayments
             .AsNoTracking()
             .Where(p => p.PaymentDateTimeUtc >= startUtc &&
                         p.PaymentDateTimeUtc < endUtc &&
                         !p.SalesInvoice!.IsDeleted &&
-                        p.SalesInvoice.Status == SalesInvoiceStatus.Completed)
-            .SumAsync(p => p.Amount, cancellationToken);
+                        p.SalesInvoice.Status == SalesInvoiceStatus.Completed);
+
+        var effectiveScope = await _salesVisibilityService.GetEffectiveScopeAsync(cancellationToken);
+        if (effectiveScope == SalesVisibilityScope.OwnSalesOnly)
+        {
+            paymentsQuery = paymentsQuery.Where(p => invoiceIds.Contains(p.SalesInvoiceId));
+        }
+
+        var totalCollectedAmount = await paymentsQuery.SumAsync(p => p.Amount, cancellationToken);
 
         // 4. Calculate invoice row items and profit per invoice
         var invoiceDtos = new List<SalesReportInvoiceDto>();

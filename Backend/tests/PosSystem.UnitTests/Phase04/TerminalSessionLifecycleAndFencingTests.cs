@@ -50,9 +50,9 @@ public class TerminalSessionLifecycleAndFencingTests
         _context.AppUsers.Add(_testUser);
         _context.SaveChanges();
 
-        // Seed Membership with PIN 592814
+        // Seed Membership with PIN 4060
         _membership = new TenantMembership(_tenantId, _testUser.Id, StoreRoles.Cashier, MembershipStatus.PendingPinEnrollment);
-        var (hash, salt, pepper) = _pinService.HashPin("592814");
+        var (hash, salt, pepper) = _pinService.HashPin("4060");
         _membership.EnrollPin(hash, salt, "SHA512", 220000, pepper);
         _context.TenantMemberships.Add(_membership);
         _context.SaveChanges();
@@ -105,7 +105,7 @@ public class TerminalSessionLifecycleAndFencingTests
 
         var lockedVersion = (await _sessionService.GetSessionAsync(session.Id)).SessionVersion;
 
-        await _sessionService.UnlockSessionAsync(session.Id, _testUser.Id, "592814");
+        await _sessionService.UnlockSessionAsync(session.Id, _testUser.Id, "4060");
 
         var unlocked = await _sessionService.GetSessionAsync(session.Id);
         Assert.False(unlocked.IsLocked);
@@ -120,7 +120,7 @@ public class TerminalSessionLifecycleAndFencingTests
         await _sessionService.LockSessionAsync(session.Id, _testUser.Id);
 
         var ex = await Assert.ThrowsAsync<BusinessRuleValidationException>(() =>
-            _sessionService.UnlockSessionAsync(session.Id, _testUser.Id, "592815"));
+            _sessionService.UnlockSessionAsync(session.Id, _testUser.Id, "4061"));
 
         Assert.Equal("INVALID_PIN", ex.ErrorCode);
 
@@ -136,7 +136,7 @@ public class TerminalSessionLifecycleAndFencingTests
         await _sessionService.RevokeSessionAsync(session.Id, _testUser.Id, "Shift ended");
 
         await Assert.ThrowsAsync<SessionTerminatedException>(() =>
-            _sessionService.UnlockSessionAsync(session.Id, _testUser.Id, "592814"));
+            _sessionService.UnlockSessionAsync(session.Id, _testUser.Id, "4060"));
     }
 
     [Fact]

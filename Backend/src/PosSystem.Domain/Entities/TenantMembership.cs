@@ -14,6 +14,7 @@ public class TenantMembership : AuditableEntity<Guid>, IAggregateRoot
     public int UserId { get; private set; }
     public string Role { get; private set; } = StoreRoles.Cashier;
     public string Status { get; private set; } = MembershipStatus.PendingPinEnrollment;
+    public string SalesVisibilityScope { get; private set; } = Domain.Constants.SalesVisibilityScope.OwnSalesOnly;
 
     // PIN Cryptographic credentials (PBKDF2-HMAC-SHA512 with 220,000 iterations & external pepper)
     public string? PinHash { get; private set; }
@@ -34,7 +35,12 @@ public class TenantMembership : AuditableEntity<Guid>, IAggregateRoot
     // EF Core parameterless constructor
     protected TenantMembership() { }
 
-    public TenantMembership(Guid tenantId, int userId, string role, string status = MembershipStatus.PendingPinEnrollment)
+    public TenantMembership(
+        Guid tenantId,
+        int userId,
+        string role,
+        string status = MembershipStatus.PendingPinEnrollment,
+        string salesVisibilityScope = Domain.Constants.SalesVisibilityScope.OwnSalesOnly)
     {
         if (tenantId == Guid.Empty)
             throw new BusinessRuleValidationException("TENANT_ID_REQUIRED", "TenantId is required for membership.");
@@ -42,11 +48,24 @@ public class TenantMembership : AuditableEntity<Guid>, IAggregateRoot
             throw new BusinessRuleValidationException("USER_ID_REQUIRED", "Valid UserId is required for membership.");
 
         SetRole(role);
+        SetSalesVisibilityScope(salesVisibilityScope);
         TenantId = tenantId;
         UserId = userId;
         Status = status;
         IsActive = status == MembershipStatus.Active;
         TokenVersion = 1;
+    }
+
+    public void SetSalesVisibilityScope(string scope)
+    {
+        if (string.IsNullOrWhiteSpace(scope))
+            throw new BusinessRuleValidationException("SALES_VISIBILITY_SCOPE_REQUIRED", "Sales visibility scope cannot be empty.");
+
+        if (!Domain.Constants.SalesVisibilityScope.All.Contains(scope))
+            throw new BusinessRuleValidationException("INVALID_SALES_VISIBILITY_SCOPE", $"Sales visibility scope '{scope}' is invalid.");
+
+        SalesVisibilityScope = scope;
+        IncrementTokenVersion();
     }
 
     public void SetRole(string role)

@@ -52,8 +52,8 @@ public class RegisterTenantCommandValidator : AbstractValidator<RegisterTenantCo
 
         RuleFor(x => x.PersonalPin)
             .NotEmpty().WithMessage("رمز PIN الشخصي مطلوب.")
-            .Length(6).WithMessage("رمز PIN الشخصي يجب أن يتكون من 6 أرقام تماماً.")
-            .Matches(@"^\d{6}$").WithMessage("رمز PIN يجب أن يحتوي على أرقام فقط.");
+            .Length(4, 6).WithMessage("رمز PIN الشخصي يجب أن يتكون من 4 إلى 6 أرقام.")
+            .Matches(@"^\d{4,6}$").WithMessage("رمز PIN يجب أن يحتوي على أرقام فقط.");
 
         RuleFor(x => x.ConfirmPersonalPin)
             .Equal(x => x.PersonalPin).WithMessage("تأكيد رمز PIN غير متطابق مع رمز PIN المدخل.");

@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import { PosService } from '../../core/services/pos.service';
 import { ProductsService } from '../../core/services/products.service';
@@ -31,6 +31,7 @@ import {
   CustomerLookupDto
 } from '../../core/models/pos.models';
 import { ProductDto } from '../../core/models/product.models';
+import { StoreIndustryProfileDto } from '../../core/models/industry-profile.models';
 import { ActiveDraftsDrawerComponent } from './active-drafts-drawer.component';
 import { SimpleReceiptModalComponent } from './simple-receipt-modal.component';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
@@ -62,6 +63,7 @@ export interface LookupProductDisplay {
     CommonModule,
     DecimalPipe,
     FormsModule,
+    RouterLink,
     ActiveDraftsDrawerComponent,
     SimpleReceiptModalComponent,
     ProductSearchComponent,
@@ -75,6 +77,14 @@ export interface LookupProductDisplay {
           <div class="flex items-center gap-2">
             <span class="font-bold text-sm text-[#111315] dark:text-[#F3F5F3] tracking-wide">نقطة البيع</span>
           </div>
+
+          <!-- Industry & Activity Profile Badge (Multi-Industry Resolution) -->
+          @if (storeProfile()?.hasValidProfile) {
+            <span class="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 text-xs font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5 shadow-sm" data-testid="pos-industry-badge">
+              <span>{{ storeProfile()?.industryNameAr }}</span>
+              <span class="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">({{ storeProfile()?.subtypeNameAr }})</span>
+            </span>
+          }
 
           <!-- Mode Status Badge & Start New Invoice Button -->
           @if (posMode() === 'PriceLookup') {
@@ -247,6 +257,34 @@ export interface LookupProductDisplay {
         </div>
       }
 
+      <!-- Unconfigured Store Alert State (Section 8) -->
+      @if (profileLoaded() && !storeProfile()?.hasValidProfile) {
+        <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm animate-fade-in" data-testid="pos-unconfigured-alert">
+          <div class="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-medium">
+            <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span>هذا المتجر غير مكتمل التهيئة المهنية. يرجى اختيار قطاع النشاط التجاري لتخصيص واجهة نقطة البيع المناسبة لنشاطك.</span>
+          </div>
+          <a
+            routerLink="/register"
+            class="px-3.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs shrink-0 cursor-pointer shadow-sm transition-all"
+          >
+            تهيئة المتجر الآن
+          </a>
+        </div>
+      }
+
+      <!-- Industry Capabilities Strip -->
+      @if (storeProfile()?.hasValidProfile && storeProfile()?.capabilities?.length) {
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F3F5F3] dark:bg-[#1E2226] border border-[#D0DCD2] dark:border-[#2D3339] text-xs overflow-x-auto text-[#555E57] dark:text-[#9BAAA0] flex-shrink-0" data-testid="pos-capabilities-strip">
+          <span class="font-bold text-[#111315] dark:text-[#F3F5F3] shrink-0">إمكانيات القطاع المفعلة:</span>
+          @for (cap of storeProfile()?.capabilities; track cap) {
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2A2F35] border border-[#D0DCD2] dark:border-[#3E454E] text-[11px] font-medium shrink-0">
+              {{ formatCapabilityName(cap) }}
+            </span>
+          }
+        </div>
+      }
+
       <!-- Main POS Workspace: Conditional on posMode() -->
       @if (posMode() === 'PriceLookup') {
         <!-- ============================================== -->
@@ -257,7 +295,7 @@ export interface LookupProductDisplay {
           <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm flex items-center gap-3 flex-shrink-0">
             <app-product-search
               #lookupSearch
-              placeholder="امسح باركود العطر بالماسح الضوئي أو اكتب اسمه لمعاينة السعر والمواصفات..."
+              [placeholder]="priceLookupPlaceholder()"
               [autoClearOnSelect]="true"
               [priceType]="'selling'"
               [enableGlobalScanner]="posMode() === 'PriceLookup'"
@@ -279,7 +317,7 @@ export interface LookupProductDisplay {
                 <div class="space-y-2">
                   <h2 class="text-xl font-black text-[#111315] dark:text-[#F4EFF8]">ماسح الأسعار جاهز للاستعلام</h2>
                   <p class="text-xs text-[#555E57] dark:text-[#B9AFC2] max-w-md mx-auto leading-relaxed">
-                    وجه قارئ الباركود نحو أي عبوة عطر أو مستحضر تجميل لمعاينة سعر البيع الرسمي واسم الصنف فوراً دون تسجيل فاتورة أو تغيير المخزون.
+                    وجه قارئ الباركود نحو أي منتج لمعاينة سعر البيع الرسمي واسم الصنف فوراً دون تسجيل فاتورة أو تغيير المخزون.
                   </p>
                 </div>
                 <div class="pt-3 border-t border-[#D0DCD2] dark:border-[#2D3339] flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -969,6 +1007,17 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly currentDraftInvoiceNumber = signal<string | null>(null);
   readonly selectedCustomer = signal<CustomerLookupDto | null>(null);
 
+  // Store Industry Profile State (Multi-Industry Resolution)
+  readonly storeProfile = signal<StoreIndustryProfileDto | null>(null);
+  readonly profileLoaded = signal<boolean>(false);
+  readonly priceLookupPlaceholder = computed(() => {
+    const profile = this.storeProfile();
+    if (profile && profile.hasValidProfile) {
+      return `امسح باركود المنتج بالماسح الضوئي أو اكتب اسمه (${profile.subtypeNameAr})...`;
+    }
+    return 'امسح باركود الصنف بالماسح الضوئي أو اكتب اسمه لمعاينة السعر والمواصفات...';
+  });
+
   // Search & Scanner Signals
   readonly scannerQuery = signal<string>('');
   readonly productSearchResults = signal<ProductDto[]>([]);
@@ -1114,6 +1163,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.loadStoreIndustryProfile();
     this.posService.getActiveDrafts().subscribe();
     this.setupRouteDraftListener();
     const rawDraftId = this.route.snapshot.paramMap.get('draftId') || this.route.snapshot.queryParamMap.get('draftId');
@@ -1168,6 +1218,38 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         customer: this.selectedCustomer()
       });
     }
+  }
+
+  loadStoreIndustryProfile(): void {
+    this.posService.getStoreIndustryProfile().subscribe({
+      next: (profile) => {
+        this.storeProfile.set(profile);
+        this.profileLoaded.set(true);
+      },
+      error: () => {
+        this.profileLoaded.set(true);
+      }
+    });
+  }
+
+  formatCapabilityName(code: string): string {
+    const map: Record<string, string> = {
+      ExpiryTracking: 'تتبع تواريخ الصلاحية',
+      WeightScale: 'الموازين الإلكترونية',
+      BarcodeScanning: 'مسح الباركود السريع',
+      BatchTracking: 'تتبع التشغيلات (Batches)',
+      QuickCheckout: 'البيع السريع',
+      ProductVariants: 'إدارة المقاسات والألوان',
+      SizeColorMatrix: 'مصفوفة المقاس واللون',
+      PrescriptionReference: 'الروشتات الطبية',
+      WarrantyTracking: 'إدارة الضمان',
+      SerialNumberTracking: 'تتبع السيريال والـ IMEI',
+      DeliveryNotes: 'أذونات التوصيل',
+      KitchenOrders: 'أوامر المطبخ (KDS)',
+      TableManagement: 'إدارة الطاولات والصالة',
+      DeliveryOrders: 'الطلبات الخارجية والتوصيل'
+    };
+    return map[code] || code;
   }
 
   // Global Keyboard Shortcuts (F2: New Invoice/Toggle Mode, F6: Save Draft, F7: Toggle Drafts, F10: Checkout)

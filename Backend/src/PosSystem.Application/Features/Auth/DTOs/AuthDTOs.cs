@@ -13,7 +13,8 @@ public record LoginResponseDto(
     Guid? TenantId = null,
     Guid? SessionId = null,
     bool RequiresPinEnrollment = false,
-    IReadOnlyList<UserStoreDto>? AvailableStores = null
+    IReadOnlyList<UserStoreDto>? AvailableStores = null,
+    Guid? MembershipId = null
 );
 
 public record UserProfileDto(
@@ -32,7 +33,8 @@ public record UserStoreDto(
     string StoreName,
     string Role,
     string Status,
-    bool IsActive
+    bool IsActive,
+    Guid? MembershipId = null
 );
 
 public record SwitchStoreResponseDto(

@@ -17,8 +17,8 @@ describe('TerminalLockModalComponent', () => {
 
   beforeEach(async () => {
     toastSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showInfo']);
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
-    authSpy = jasmine.createSpyObj('AuthService', ['unlockTerminal', 'setLocked', 'logout'], {
+    routerSpy = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
+    authSpy = jasmine.createSpyObj('AuthService', ['unlockTerminal', 'setLocked', 'logout', 'hasSection'], {
       isLocked: signal(false),
       fullName: signal('أحمد كاشير'),
       username: signal('ahmed'),
@@ -31,6 +31,7 @@ describe('TerminalLockModalComponent', () => {
         isCurrent: true
       })
     });
+    authSpy.hasSection.and.returnValue(true);
 
     lockServiceSpy = jasmine.createSpyObj('LockService', ['unlockTerminal'], {
       isLocked: signal(true)
@@ -88,23 +89,22 @@ describe('TerminalLockModalComponent', () => {
     expect(component.enteredPin()).toBe('');
   });
 
-  it('should call auth.unlockTerminal when 6 digits are entered', () => {
+  it('should call auth.unlockTerminal when 4 digits are entered and navigate to dashboard', () => {
     authSpy.unlockTerminal.and.returnValue(of(void 0));
 
     component.onPressDigit('1');
     component.onPressDigit('2');
     component.onPressDigit('3');
     component.onPressDigit('4');
-    component.onPressDigit('5');
-    component.onPressDigit('6');
 
-    expect(authSpy.unlockTerminal).toHaveBeenCalledWith('123456');
+    expect(authSpy.unlockTerminal).toHaveBeenCalledWith('1234');
     expect(lockServiceSpy.unlockTerminal).toHaveBeenCalled();
     expect(authSpy.setLocked).toHaveBeenCalledWith(false);
     expect(toastSpy.showSuccess).toHaveBeenCalled();
+    expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/dashboard');
   });
 
-  it('should handle failed PIN unlock and increment failed attempts', () => {
+  it('should handle failed PIN unlock and increment failed attempts without navigating', () => {
     authSpy.unlockTerminal.and.returnValue(throwError(() => ({
       parsedError: { detail: 'رمز PIN غير صحيح.' }
     })));
@@ -112,6 +112,7 @@ describe('TerminalLockModalComponent', () => {
     component.submitPin('123456');
     expect(component.failedAttempts()).toBe(1);
     expect(component.errorMessage()).toBe('رمز PIN غير صحيح.');
+    expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('should trigger lockout state after 5 failed attempts', () => {
