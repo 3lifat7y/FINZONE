@@ -95,47 +95,9 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
 
         if (user == null)
         {
-            // If phone doesn't match an existing user, check if this is an authorized Super Admin login
-            if (isConfiguredAdminPhone && isConfiguredAdminPassword)
-            {
-                // Check if any Super Admin exists in DB (e.g. legacy user 1 with different or empty phone)
-                var existingAdmin = await _context.AppUsers
-                    .Include(u => u.SectionPermissions)
-                    .FirstOrDefaultAsync(u => u.Role == Roles.Admin, cancellationToken);
-
-                if (existingAdmin != null)
-                {
-                    existingAdmin.UpdateProfile(
-                        string.IsNullOrWhiteSpace(existingAdmin.FullName) ? "المدير العام" : existingAdmin.FullName,
-                        normalizedPhone);
-                    existingAdmin.SetPasswordHash(_passwordHasher.HashPassword(request.Password));
-                    if (!existingAdmin.IsActive) existingAdmin.Activate();
-                    await _context.SaveChangesAsync(cancellationToken);
-
-                    user = existingAdmin;
-                    _logger.LogInformation("Existing Administrator account reconciled with configured phone and password upon authorized login.");
-                }
-                else
-                {
-                    user = new AppUser(
-                        username: "admin_" + normalizedPhone,
-                        phoneNumber: normalizedPhone,
-                        fullName: "المدير العام",
-                        passwordHash: _passwordHasher.HashPassword(request.Password),
-                        role: Roles.Admin);
-                    user.Activate();
-
-                    await _context.AppUsers.AddAsync(user, cancellationToken);
-                    await _context.SaveChangesAsync(cancellationToken);
-                    _logger.LogInformation("Super Admin dynamically provisioned upon first authorized login matching hosting configuration.");
-                }
-            }
-            else
-            {
-                // Execute dummy computation of identical cost to prevent response latency user enumeration
-                _passwordHasher.VerifyPassword(DummyTimingHash, request.Password);
-                throw new UnauthorizedAccessException("رقم الهاتف أو كلمة المرور غير صحيحة.");
-            }
+            // Execute dummy computation of identical cost to prevent response latency user enumeration
+            _passwordHasher.VerifyPassword(DummyTimingHash, request.Password);
+            throw new UnauthorizedAccessException("رقم الهاتف أو كلمة المرور غير صحيحة.");
         }
         else
         {

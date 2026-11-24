@@ -364,6 +364,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
             (ngSubmit)="onFormSubmit($event)"
             [class.animate-shake]="shakeError()"
             class="space-y-4 animate-fade-in"
+            autocomplete="off"
           >
             <!-- Phone Number Input Field -->
             <div>
@@ -377,7 +378,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
                   formControlName="phoneNumber"
                   type="tel"
                   inputmode="tel"
-                  autocomplete="username"
+                  autocomplete="off"
                   placeholder="رقم الهاتف المكون من 11 رقم"
                   dir="ltr"
                   class="w-full pl-4 pr-10 py-2.5 sm:py-3 bg-[#F3F5F3] dark:bg-[#121417] border rounded-xl text-[#111315] dark:text-[#F3F5F3] font-mono text-left text-sm sm:text-base placeholder-[#8B9690] placeholder:font-sans transition-all focus:outline-none"
@@ -412,7 +413,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
                   id="passwordInput"
                   formControlName="password"
                   [type]="showPassword() ? 'text' : 'password'"
-                  autocomplete="current-password"
+                  autocomplete="new-password"
                   placeholder="••••••••"
                   dir="ltr"
                   class="w-full pl-10 pr-10 py-2.5 sm:py-3 bg-[#F3F5F3] dark:bg-[#121417] border rounded-xl text-[#111315] dark:text-[#F3F5F3] font-mono text-left text-sm sm:text-base placeholder-[#8B9690] transition-all focus:outline-none"

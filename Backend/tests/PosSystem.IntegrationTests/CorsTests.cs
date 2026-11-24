@@ -48,12 +48,13 @@ public class CorsTests : IClassFixture<CorsTestWebApplicationFactory>
     }
 }
 
-public class CorsTestWebApplicationFactory : WebApplicationFactory<Program>
+public class CorsTestWebApplicationFactory : CustomWebApplicationFactory
 {
     private readonly string _databaseName = "TestDb_Cors_" + Guid.NewGuid();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        base.ConfigureWebHost(builder);
         builder.UseSetting("DatabaseProvider", "InMemory");
         builder.UseSetting("DatabaseName", _databaseName);
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");

@@ -90,6 +90,21 @@ public class ProductionEnvironmentTests
 
         var client = factory.CreateClient();
 
+        using (var scope = factory.Services.CreateScope())
+        {
+            var ctx = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+            var admin = new AppUser(
+                username: "admin_01004799796",
+                phoneNumber: "01004799796",
+                fullName: "المدير العام",
+                passwordHash: hasher.HashPassword("AdminSecret2026!"),
+                role: Roles.Admin);
+            admin.Activate();
+            ctx.AppUsers.Add(admin);
+            ctx.SaveChanges();
+        }
+
         var loginPayload = new
         {
             phoneNumber = "01004799796",

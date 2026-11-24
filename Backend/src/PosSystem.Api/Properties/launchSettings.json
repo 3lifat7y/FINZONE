@@ -8,9 +8,7 @@
       "launchUrl": "swagger",
       "applicationUrl": "http://localhost:5072",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "ADMIN_PHONE_NUMBER": "01004799796",
-        "ADMIN_PASSWORD": "123456"
+        "ASPNETCORE_ENVIRONMENT": "Development"
       }
     },
     "https": {
@@ -20,9 +18,7 @@
       "launchUrl": "swagger",
       "applicationUrl": "https://localhost:7101;http://localhost:5072",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "ADMIN_PHONE_NUMBER": "01004799796",
-        "ADMIN_PASSWORD": "123456"
+        "ASPNETCORE_ENVIRONMENT": "Development"
       }
     }
   }

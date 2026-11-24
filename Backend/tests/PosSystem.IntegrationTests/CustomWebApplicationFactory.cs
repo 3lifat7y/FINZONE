@@ -42,15 +42,22 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         {
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var pinService = scope.ServiceProvider.GetRequiredService<IPersonalPinService>();
+            var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
-            SeedTestTenantData(context, pinService);
+            SeedTestTenantData(context, pinService, passwordHasher);
         }
 
         return host;
     }
 
-    private static void SeedTestTenantData(ApplicationDbContext context, IPersonalPinService pinService)
+    private static void SeedTestTenantData(ApplicationDbContext context, IPersonalPinService pinService, IPasswordHasher passwordHasher)
     {
+        // 0. Ensure test system PIN setting exists in isolated test DB for legacy test helpers
+        if (!context.SystemAuthSettings.IgnoreQueryFilters().Any())
+        {
+            context.SystemAuthSettings.Add(new SystemAuthSetting(passwordHasher.HashPassword("123456")));
+        }
+
         // 1. Ensure test tenant exists in isolated test DB
         var tenant = context.Tenants.IgnoreQueryFilters().FirstOrDefault(t => t.Id == DefaultTestTenantId);
         if (tenant == null)
@@ -83,6 +90,19 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
         // 4. Link admin user to this test tenant via active TenantMembership with enrolled PIN
         var adminUser = context.AppUsers.IgnoreQueryFilters().FirstOrDefault(u => u.Role == Roles.Admin);
+        if (adminUser == null)
+        {
+            adminUser = new AppUser(
+                username: "admin_01004799796",
+                phoneNumber: "01004799796",
+                fullName: "المدير العام",
+                passwordHash: passwordHasher.HashPassword("Admin@123456"),
+                role: Roles.Admin);
+            adminUser.Activate();
+            context.AppUsers.Add(adminUser);
+            context.SaveChanges();
+        }
+
         if (adminUser != null)
         {
             var membership = context.TenantMemberships.IgnoreQueryFilters()
