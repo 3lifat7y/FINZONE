@@ -101,6 +101,19 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserS
             throw new EntityNotFoundException(nameof(AppUser), request.Id);
         }
 
+        TenantMembership? membership = null;
+        if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+        {
+            var tenantId = _currentUserService.TenantId.Value;
+            membership = await _context.TenantMemberships
+                .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == user.Id, cancellationToken);
+
+            if (membership == null)
+            {
+                throw new EntityNotFoundException(nameof(AppUser), request.Id);
+            }
+        }
+
         var normalizedPhone = AppUser.NormalizePhoneNumber(request.PhoneNumber);
 
         var phoneExistsOnOther = await _context.AppUsers
@@ -174,19 +187,17 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserS
         }
 
         string currentScope = Domain.Constants.SalesVisibilityScope.OwnSalesOnly;
-        if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+        if (membership != null)
         {
-            var membership = await _context.TenantMemberships
-                .FirstOrDefaultAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id, cancellationToken);
-
-            if (membership != null)
+            if (!string.IsNullOrWhiteSpace(request.SalesVisibilityScope))
             {
-                if (!string.IsNullOrWhiteSpace(request.SalesVisibilityScope))
-                {
-                    membership.SetSalesVisibilityScope(request.SalesVisibilityScope);
-                }
-                currentScope = membership.SalesVisibilityScope;
+                membership.SetSalesVisibilityScope(request.SalesVisibilityScope);
             }
+            currentScope = membership.SalesVisibilityScope;
+        }
+        else if (user.Role == Roles.Admin)
+        {
+            currentScope = Domain.Constants.SalesVisibilityScope.AllSales;
         }
 
         await _context.SaveChangesAsync(cancellationToken);

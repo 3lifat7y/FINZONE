@@ -217,7 +217,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         <!-- Direct Payment Collection Button -->
                         <a
                           [routerLink]="['/sales/credit', inv.id, 'pay']"
-                          class="min-h-[32px] px-3 py-1 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors inline-flex items-center justify-center gap-1 cursor-pointer shadow-sm"
+                          class="min-h-[36px] sm:min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors inline-flex items-center justify-center gap-1 cursor-pointer shadow-sm"
                           title="تحصيل دفعة لاحقة على هذه الفاتورة (DEC-04)"
                         >
                           <span>تحصيل</span>
@@ -226,7 +226,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         <!-- View Frozen Invoice Details Button -->
                         <a
                           [routerLink]="['/sales', inv.id]"
-                          class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
+                          class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
                           title="عرض تفاصيل الفاتورة المجمدة"
                         >
                           <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>

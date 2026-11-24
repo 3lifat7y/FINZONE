@@ -62,8 +62,14 @@ public class UpdateUserSectionsCommandHandler : IRequestHandler<UpdateUserSectio
         if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
         {
             var membership = await _context.TenantMemberships
-                .FirstOrDefaultAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id && m.IsActive, cancellationToken);
-            if (membership != null && membership.Role == StoreRoles.TenantOwner)
+                .FirstOrDefaultAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id, cancellationToken);
+
+            if (membership == null)
+            {
+                throw new EntityNotFoundException(nameof(AppUser), request.Id);
+            }
+
+            if (membership.Role == StoreRoles.TenantOwner)
             {
                 isStoreOwner = true;
             }

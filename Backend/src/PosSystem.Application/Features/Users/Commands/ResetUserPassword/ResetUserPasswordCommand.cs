@@ -26,11 +26,16 @@ public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPassword
 {
     private readonly IApplicationDbContext _context;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly ICurrentUserService _currentUserService;
 
-    public ResetUserPasswordCommandHandler(IApplicationDbContext context, IPasswordHasher passwordHasher)
+    public ResetUserPasswordCommandHandler(
+        IApplicationDbContext context,
+        IPasswordHasher passwordHasher,
+        ICurrentUserService currentUserService)
     {
         _context = context;
         _passwordHasher = passwordHasher;
+        _currentUserService = currentUserService;
     }
 
     public async Task<Unit> Handle(ResetUserPasswordCommand request, CancellationToken cancellationToken)
@@ -41,6 +46,17 @@ public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPassword
         if (user == null)
         {
             throw new EntityNotFoundException(nameof(AppUser), request.Id);
+        }
+
+        if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+        {
+            var isMember = await _context.TenantMemberships
+                .AnyAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id, cancellationToken);
+
+            if (!isMember)
+            {
+                throw new EntityNotFoundException(nameof(AppUser), request.Id);
+            }
         }
 
         user.SetPasswordHash(_passwordHasher.HashPassword(request.NewPassword));

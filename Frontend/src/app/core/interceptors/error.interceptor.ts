@@ -136,15 +136,30 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
       switch (error.status) {
         case 401:
+          // If terminal is already locked, preserve token and session info for PIN unlock.
+          if (lockService.isLocked()) {
+            const rawUrl = router.url || '';
+            const returnUrl = rawUrl && !rawUrl.startsWith('/login') ? rawUrl : '/dashboard';
+            const queryParams: any = {
+              returnUrl,
+              locked: lockService.lockReason() === 'AutoLock' ? 'auto' : 'manual'
+            };
+            if (!router.url.startsWith('/login')) {
+              router.navigate(['/login'], { queryParams });
+            }
+            break;
+          }
+
           // Unauthorized - Session expired or invalid token
-          // Do not redirect if the request was to the login endpoint itself
-          if (!req.url.includes('/auth/login')) {
+          // Do not redirect if the request was to the login or refresh endpoint itself
+          if (!req.url.includes('/auth/login') && !req.url.includes('/auth/refresh-token')) {
             tokenStorage.clearToken();
             const rawUrl = router.url || '';
             const returnUrl = rawUrl && !rawUrl.startsWith('/login') ? rawUrl : '/dashboard';
-            router.navigate(['/login'], {
-              queryParams: { returnUrl }
-            });
+            const queryParams: any = { returnUrl };
+            router.navigate(['/login'], { queryParams });
+          } else if (req.url.includes('/auth/refresh-token')) {
+            tokenStorage.clearToken();
           }
           break;
 
@@ -154,7 +169,19 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
         case 423:
           // Terminal Session Locked (Phase 04 server fence)
-          lockService.lockTerminal('AutoLock');
+          if (!lockService.isLocked()) {
+            lockService.lockTerminal('AutoLock');
+          }
+          if (!router.url.startsWith('/login')) {
+            const rawUrl = router.url || '';
+            const returnUrl = rawUrl && !rawUrl.startsWith('/login') ? rawUrl : '/dashboard';
+            router.navigate(['/login'], {
+              queryParams: {
+                returnUrl,
+                locked: lockService.lockReason() === 'Manual' ? 'manual' : 'auto'
+              }
+            });
+          }
           break;
 
         default:

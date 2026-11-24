@@ -148,7 +148,7 @@ public class ChangePersonalPinCommandHandler : IRequestHandler<ChangePersonalPin
         // Reset failed PIN attempts on successful verification
         membership.ResetFailedPinAttempts();
 
-        // Normalize and apply anti-pattern validation rules on new PIN (repeated digits, sequences, patterns)
+        // Normalize and validate 4-6 digit numeric format on new PIN (allowing any digit pattern)
         var normalizedNewPin = _pinService.NormalizeAndValidatePin(request.NewPin);
 
         // Normalize current PIN for comparison
@@ -160,7 +160,7 @@ public class ChangePersonalPinCommandHandler : IRequestHandler<ChangePersonalPin
 
         // Hash new PIN using existing PBKDF2-HMAC-SHA512 (220,000 iterations, 128-bit salt, current pepper)
         var (pinHash, salt, pepperVersion) = _pinService.HashPin(normalizedNewPin);
-        membership.EnrollPin(pinHash, salt, "SHA512", 220000, pepperVersion);
+        membership.EnrollPin(pinHash, salt, "SHA512", 220000, pepperVersion, (byte)normalizedNewPin.Length);
 
         // Record audit event in SecurityOutboxMessages (never storing plaintext PIN)
         _context.SecurityOutboxMessages.Add(new SecurityOutboxMessage(

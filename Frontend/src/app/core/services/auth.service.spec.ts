@@ -139,9 +139,14 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBeFalse();
   });
 
-  it('should clear session and navigate to /login on logout()', () => {
+  it('should clear session, revoke server session and navigate to /login on logout()', () => {
     tokenStorage.setToken('jwt-pos-token-12345');
+    service.sessionId.set('55555555-5555-5555-5555-555555555555');
     service.logout();
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/revoke-session`);
+    expect(req.request.method).toBe('POST');
+    req.flush(null);
 
     expect(tokenStorage.getToken()).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
@@ -216,6 +221,22 @@ describe('AuthService', () => {
     req.flush(null);
 
     expect(service.requiresPinEnrollment()).toBeFalse();
+  });
+
+  it('should send active sessionId and password on unlockTerminalWithPassword()', () => {
+    service.sessionId.set('55555555-5555-5555-5555-555555555555');
+
+    service.unlockTerminalWithPassword('SecretPassword123').subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/unlock-terminal-with-password`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      sessionId: '55555555-5555-5555-5555-555555555555',
+      password: 'SecretPassword123'
+    });
+    req.flush(null);
+
+    expect(service.isLocked()).toBeFalse();
   });
 
   it('should send ChangePersonalPinRequest on changePersonalPin()', () => {

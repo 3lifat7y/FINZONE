@@ -39,7 +39,7 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListRespo
         Guid? tenantId = _currentUserService.TenantId;
         if (tenantId.HasValue && tenantId.Value != Guid.Empty)
         {
-            query = query.Where(u => _context.TenantMemberships.Any(m => m.TenantId == tenantId.Value && m.UserId == u.Id && m.IsActive));
+            query = query.Where(u => _context.TenantMemberships.Any(m => m.TenantId == tenantId.Value && m.UserId == u.Id && (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment)));
         }
 
         if (request.IsActive.HasValue)
@@ -72,7 +72,7 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListRespo
         {
             var userIds = users.Select(u => u.Id).ToList();
             membershipInfo = await _context.TenantMemberships
-                .Where(m => m.TenantId == tenantId.Value && userIds.Contains(m.UserId) && m.IsActive)
+                .Where(m => m.TenantId == tenantId.Value && userIds.Contains(m.UserId) && (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment))
                 .ToDictionaryAsync(m => m.UserId, m => (m.Role, m.SalesVisibilityScope), cancellationToken);
         }
 

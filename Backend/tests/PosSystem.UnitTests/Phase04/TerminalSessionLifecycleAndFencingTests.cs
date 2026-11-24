@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
+using PosSystem.Application.Common.Interfaces;
 using PosSystem.Domain.Constants;
 using PosSystem.Domain.Entities;
 using PosSystem.Domain.Exceptions;
@@ -28,7 +29,11 @@ public class TerminalSessionLifecycleAndFencingTests
             .UseInMemoryDatabase(databaseName: "TerminalSessionTestDb_" + Guid.NewGuid())
             .Options;
 
-        _context = new ApplicationDbContext(options);
+        var tenantContext = Substitute.For<ITenantContext>();
+        tenantContext.TenantId.Returns(_tenantId);
+        tenantContext.IsResolved.Returns(true);
+
+        _context = new ApplicationDbContext(options, tenantContext: tenantContext);
 
         var config = Substitute.For<IConfiguration>();
         var env = Substitute.For<IHostEnvironment>();
@@ -39,7 +44,7 @@ public class TerminalSessionLifecycleAndFencingTests
         _pinService = new PersonalPinService(config, env);
         _cache = Substitute.For<IDistributedCache>();
 
-        _sessionService = new TerminalSessionService(_context, _pinService, _cache);
+        _sessionService = new TerminalSessionService(_context, _pinService, _cache, tenantContext);
 
         // Seed Tenant
         _context.Tenants.Add(new Tenant(_tenantId, "Store A", "store-a", true));
@@ -179,5 +184,55 @@ public class TerminalSessionLifecycleAndFencingTests
         // Validating with previous version (1) when current is 2
         var isValid = await _sessionService.ValidateSessionAsync(session.Id, _membership.TokenVersion, expectedSessionVersion: 1);
         Assert.False(isValid);
+    }
+
+    [Fact]
+    public async Task UnlockSession_LegacyNullPinLength_CapturesLengthOnSuccessfulUnlock()
+    {
+        var legacyUser = new AppUser("legacy_cashier", "01099991111", "Legacy Cashier", "hash", Roles.User);
+        legacyUser.Activate();
+        _context.AppUsers.Add(legacyUser);
+
+        var legacyMembership = new TenantMembership(_tenantId, legacyUser.Id, StoreRoles.Cashier, MembershipStatus.PendingPinEnrollment);
+        var (hash, salt, pepper) = _pinService.HashPin("4060");
+        legacyMembership.EnrollPin(hash, salt, "SHA512", 220000, pepper, pinLength: null); // Legacy null length
+        _context.TenantMemberships.Add(legacyMembership);
+        await _context.SaveChangesAsync();
+
+        Assert.Null(legacyMembership.PinLength);
+
+        var session = await _sessionService.CreateSessionAsync(_tenantId, legacyUser.Id, legacyMembership.Id, "Register-02");
+        await _sessionService.LockSessionAsync(session.Id, legacyUser.Id);
+
+        // Unlock with valid 4-digit PIN
+        await _sessionService.UnlockSessionAsync(session.Id, legacyUser.Id, "4060");
+
+        var updatedMembership = await _context.TenantMemberships.FindAsync(legacyMembership.Id);
+        Assert.NotNull(updatedMembership);
+        Assert.Equal((byte)4, updatedMembership.PinLength);
+    }
+
+    [Fact]
+    public async Task UnlockSession_LegacyNullPinLength_WrongPin_DoesNotCapturePinLength()
+    {
+        var legacyUser = new AppUser("legacy_cashier2", "01099992222", "Legacy Cashier 2", "hash", Roles.User);
+        legacyUser.Activate();
+        _context.AppUsers.Add(legacyUser);
+
+        var legacyMembership = new TenantMembership(_tenantId, legacyUser.Id, StoreRoles.Cashier, MembershipStatus.PendingPinEnrollment);
+        var (hash, salt, pepper) = _pinService.HashPin("4060");
+        legacyMembership.EnrollPin(hash, salt, "SHA512", 220000, pepper, pinLength: null);
+        _context.TenantMemberships.Add(legacyMembership);
+        await _context.SaveChangesAsync();
+
+        var session = await _sessionService.CreateSessionAsync(_tenantId, legacyUser.Id, legacyMembership.Id, "Register-03");
+        await _sessionService.LockSessionAsync(session.Id, legacyUser.Id);
+
+        await Assert.ThrowsAsync<BusinessRuleValidationException>(() =>
+            _sessionService.UnlockSessionAsync(session.Id, legacyUser.Id, "9999"));
+
+        var updatedMembership = await _context.TenantMemberships.FindAsync(legacyMembership.Id);
+        Assert.NotNull(updatedMembership);
+        Assert.Null(updatedMembership.PinLength);
     }
 }

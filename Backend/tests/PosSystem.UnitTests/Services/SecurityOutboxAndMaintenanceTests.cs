@@ -82,6 +82,42 @@ public class SecurityOutboxAndMaintenanceTests
     }
 
     [Fact]
+    public async Task SecurityOutboxProcessor_SessionUnlockedWithPassword_RemovesSessionLockedFromCache()
+    {
+        // Arrange
+        var sessionId = Guid.NewGuid();
+        var msg = new SecurityOutboxMessage(
+            "SessionUnlockedWithPassword",
+            JsonSerializer.Serialize(new { SessionId = sessionId }));
+
+        using (var arrangeDb = CreateDbContext())
+        {
+            arrangeDb.SecurityOutboxMessages.Add(msg);
+            await arrangeDb.SaveChangesAsync();
+        }
+
+        var logger = Substitute.For<ILogger<SecurityOutboxProcessor>>();
+        var processor = new SecurityOutboxProcessor(_serviceProvider, logger);
+
+        // Act
+        var processedCount = await processor.ProcessPendingBatchAsync(CancellationToken.None);
+
+        // Assert
+        Assert.Equal(1, processedCount);
+
+        using (var assertDb = CreateDbContext())
+        {
+            var updated = await assertDb.SecurityOutboxMessages.FirstAsync();
+            Assert.Equal(SecurityOutboxStatus.Processed, updated.Status);
+            Assert.NotNull(updated.ProcessedAtUtc);
+        }
+
+        await _cache.Received(1).RemoveAsync(
+            Arg.Is<string>(k => k == $"session:{sessionId}:locked"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task SecurityOutboxProcessor_DeadLetters_AfterFiveFailures()
     {
         // Arrange
@@ -199,6 +235,6 @@ public class SecurityOutboxAndMaintenanceTests
 
         Assert.Empty(db.RefreshTokens);
         Assert.Empty(db.StoreSwitchOperations);
-        Assert.Empty(db.TerminalSessions);
+        Assert.Empty(db.TerminalSessions.IgnoreQueryFilters());
     }
 }

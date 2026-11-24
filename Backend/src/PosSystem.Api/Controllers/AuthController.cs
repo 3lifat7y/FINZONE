@@ -12,9 +12,11 @@ using PosSystem.Application.Features.Auth.Commands.RevokeSession;
 using PosSystem.Application.Features.Auth.Commands.RotateRefreshToken;
 using PosSystem.Application.Features.Auth.Commands.SwitchActiveStore;
 using PosSystem.Application.Features.Auth.Commands.UnlockTerminal;
+using PosSystem.Application.Features.Auth.Commands.UnlockTerminalWithPassword;
 using PosSystem.Application.Features.Auth.Commands.UpdatePersonalProfile;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Application.Features.Auth.Queries.GetCurrentUser;
+using PosSystem.Application.Features.Auth.Queries.GetTerminalStatus;
 
 namespace PosSystem.Api.Controllers;
 
@@ -111,12 +113,25 @@ public class AuthController : ApiControllerBase
     /// </summary>
     [HttpPost("enroll-pin")]
     [Authorize]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(EnrollPersonalPinResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> EnrollPin([FromBody] EnrollPersonalPinRequest request)
+    public async Task<ActionResult<EnrollPersonalPinResponseDto>> EnrollPin([FromBody] EnrollPersonalPinRequest request)
     {
-        await Mediator.Send(new EnrollPersonalPinCommand(request.MembershipId, request.Pin));
-        return NoContent();
+        var result = await Mediator.Send(new EnrollPersonalPinCommand(request.MembershipId, request.Pin));
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieve authoritative terminal session status, operator identity, active store, and lock state.
+    /// </summary>
+    [HttpGet("terminal-status")]
+    [Authorize]
+    [ProducesResponseType(typeof(TerminalStatusDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<TerminalStatusDto>> GetTerminalStatus([FromQuery] bool lockOnCheck = false)
+    {
+        var result = await Mediator.Send(new GetTerminalStatusQuery(lockOnCheck));
+        return Ok(result);
     }
 
     /// <summary>
@@ -142,6 +157,20 @@ public class AuthController : ApiControllerBase
     public async Task<IActionResult> UnlockTerminal([FromBody] UnlockTerminalRequest request)
     {
         await Mediator.Send(new UnlockTerminalCommand(request.SessionId, request.Pin));
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Unlock locked terminal session using operator's primary password.
+    /// </summary>
+    [HttpPost("unlock-terminal-with-password")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> UnlockTerminalWithPassword([FromBody] UnlockTerminalWithPasswordRequest request)
+    {
+        await Mediator.Send(new UnlockTerminalWithPasswordCommand(request.SessionId, request.Password));
         return NoContent();
     }
 
@@ -257,6 +286,11 @@ public record LockTerminalRequest(
 public record UnlockTerminalRequest(
     Guid SessionId,
     string Pin
+);
+
+public record UnlockTerminalWithPasswordRequest(
+    Guid SessionId,
+    string Password
 );
 
 public record RevokeSessionRequest(

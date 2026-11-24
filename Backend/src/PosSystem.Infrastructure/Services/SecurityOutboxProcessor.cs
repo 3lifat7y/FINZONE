@@ -196,6 +196,7 @@ public class SecurityOutboxProcessor : BackgroundService
                 break;
 
             case "SessionUnlocked":
+            case "SessionUnlockedWithPassword":
                 await cache.RemoveAsync($"session:{sessionId.Value}:locked", ct);
                 break;
 

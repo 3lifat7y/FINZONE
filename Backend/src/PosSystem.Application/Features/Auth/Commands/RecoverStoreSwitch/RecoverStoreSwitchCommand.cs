@@ -102,9 +102,10 @@ public class RecoverStoreSwitchCommandHandler : IRequestHandler<RecoverStoreSwit
 
         // 5. Retrieve target session and membership
         var targetSession = await _context.TerminalSessions
+            .IgnoreQueryFilters()
             .FirstOrDefaultAsync(s => s.Id == op.TargetSessionId, cancellationToken);
 
-        if (targetSession == null || !targetSession.IsActive)
+        if (targetSession == null || !targetSession.IsActive || targetSession.TenantId != op.TargetTenantId)
         {
             throw new SessionTerminatedException("Target session is terminated or invalid.");
         }

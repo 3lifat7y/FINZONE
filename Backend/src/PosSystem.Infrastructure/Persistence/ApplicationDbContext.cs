@@ -149,6 +149,9 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<TenantBranding>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
         modelBuilder.Entity<TenantSetting>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
 
+        // Terminal Session Isolation Filter
+        modelBuilder.Entity<TerminalSession>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+
         base.OnModelCreating(modelBuilder);
     }
 }

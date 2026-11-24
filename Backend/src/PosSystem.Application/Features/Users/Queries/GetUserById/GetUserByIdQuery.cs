@@ -42,11 +42,13 @@ public class GetUserByIdQueryHandler : IRequestHandler<GetUserByIdQuery, UserSum
                 .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.TenantId == _currentUserService.TenantId.Value && m.UserId == user.Id, cancellationToken);
 
-            if (membership != null)
+            if (membership == null)
             {
-                effectiveRole = membership.Role;
-                effectiveScope = membership.SalesVisibilityScope;
+                throw new EntityNotFoundException(nameof(AppUser), request.Id);
             }
+
+            effectiveRole = membership.Role;
+            effectiveScope = membership.SalesVisibilityScope;
         }
         else if (user.Role == Roles.Admin)
         {

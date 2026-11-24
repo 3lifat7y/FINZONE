@@ -13,6 +13,8 @@ describe('errorInterceptor & parseProblemDetails', () => {
   let tokenStorage: TokenStorageService;
 
   beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
     routerSpy = jasmine.createSpyObj('Router', ['navigate'], { url: '/pos' });
 
     TestBed.configureTestingModule({
@@ -32,6 +34,8 @@ describe('errorInterceptor & parseProblemDetails', () => {
 
   afterEach(() => {
     httpMock.verify();
+    sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('should parse RFC 7807 400 Bad Request problem details with field errors', () => {

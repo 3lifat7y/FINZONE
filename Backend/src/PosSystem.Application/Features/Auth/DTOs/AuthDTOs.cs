@@ -14,7 +14,10 @@ public record LoginResponseDto(
     Guid? SessionId = null,
     bool RequiresPinEnrollment = false,
     IReadOnlyList<UserStoreDto>? AvailableStores = null,
-    Guid? MembershipId = null
+    Guid? MembershipId = null,
+    byte? PinLength = null,
+    bool NeedsPinReEnrollment = false,
+    bool IsLocked = false
 );
 
 public record UserProfileDto(
@@ -59,4 +62,31 @@ public record RotateRefreshTokenResponseDto(
     string AccessToken,
     string RefreshToken,
     DateTime ExpiresAtUtc
+);
+
+public record TerminalStatusDto(
+    Guid SessionId,
+    Guid TenantId,
+    string StoreName,
+    Guid MembershipId,
+    int UserId,
+    string FullName,
+    string PhoneNumber,
+    string Role,
+    bool IsLocked,
+    bool IsActive,
+    bool IsLockedOut,
+    int? LockoutRemainingSeconds,
+    bool RequiresPinEnrollment,
+    byte? PinLength = null,
+    bool NeedsPinReEnrollment = false
+);
+
+public record EnrollPersonalPinResponseDto(
+    string Token,
+    string RefreshToken,
+    DateTime ExpiresAtUtc,
+    Guid SessionId,
+    Guid MembershipId,
+    Guid TenantId
 );

@@ -120,11 +120,11 @@ public class TenantProvisioningServiceTests
         };
 
         pinService.NormalizeAndValidatePin(Arg.Any<string>(), Arg.Any<bool>())
-            .Returns(_ => throw new BusinessRuleValidationException("WEAK_PIN_REPEATING_DIGITS", "PIN is repeating"));
+            .Returns(_ => throw new BusinessRuleValidationException("INVALID_PIN_LENGTH", "PIN must be between 4 and 6 decimal digits."));
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<BusinessRuleValidationException>(() => service.ProvisionTenantAsync(command));
-        Assert.Equal("WEAK_PIN_REPEATING_DIGITS", ex.ErrorCode);
+        Assert.Equal("INVALID_PIN_LENGTH", ex.ErrorCode);
     }
 
     [Fact]

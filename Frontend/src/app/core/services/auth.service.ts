@@ -1,9 +1,11 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, of, switchMap, map, catchError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService } from './token-storage.service';
+import { TenantStateService } from './tenant-state.service';
+import { LockService, LockReason } from './lock.service';
 import {
   LoginRequest,
   LoginResponseDto,
@@ -13,12 +15,22 @@ import {
   SwitchStoreRequest,
   SwitchStoreResponse,
   UnlockTerminalRequest,
+  UnlockTerminalWithPasswordRequest,
   LockTerminalRequest,
   EnrollPersonalPinRequest,
+  EnrollPersonalPinResponse,
   EnrollPinRequest,
   ChangePersonalPinRequest,
-  DecodedToken
+  DecodedToken,
+  TerminalStatusDto
 } from '../models/auth.models';
+
+export interface TerminalRestorationResult {
+  success: boolean;
+  isLocked: boolean;
+  status?: TerminalStatusDto;
+  requiresLogin: boolean;
+}
 
 /**
  * Core Authentication Service
@@ -34,9 +46,18 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly tokenStorage = inject(TokenStorageService);
+  private readonly tenantState = inject(TenantStateService, { optional: true });
+  private readonly lockService = inject(LockService);
 
   private readonly userStorageKey = 'finzone_pos_user_info';
   private readonly legacyUserStorageKey = 'younes_pos_user_info';
+
+  constructor() {
+    const tid = this.getStoredTenantId();
+    if (tid && this.tenantState) {
+      this.tenantState.setTenant(tid);
+    }
+  }
 
   /**
    * Reactive signal holding the currently active token
@@ -67,6 +88,9 @@ export class AuthService {
   readonly membershipId = signal<string | null>(this.getStoredMembershipId());
   readonly isLocked = signal<boolean>(false);
   readonly requiresPinEnrollment = signal<boolean>(this.getStoredRequiresPinEnrollment());
+  readonly pinLength = signal<number | null>(this.getStoredPinLength());
+  readonly needsPinReEnrollment = signal<boolean>(this.getStoredNeedsPinReEnrollment());
+  readonly terminalStatus = signal<TerminalStatusDto | null>(null);
   readonly availableStores = signal<TenantStoreDto[]>(this.getStoredAvailableStores());
 
   /**
@@ -174,6 +198,7 @@ export class AuthService {
     return this.http.post<void>(url, req).pipe(
       tap(() => {
         this.setLocked(true);
+        this.lockService.lockTerminal(reason as LockReason);
       })
     );
   }
@@ -192,29 +217,241 @@ export class AuthService {
     return this.http.post<void>(url, req).pipe(
       tap(() => {
         this.setLocked(false);
+        this.lockService.unlockTerminal();
       })
     );
   }
 
   /**
-   * Confidential personal 6-digit PIN enrollment (Phase 04)
+   * Primary password unlock for active terminal session
+   * Calls POST /api/v1/auth/unlock-terminal-with-password
+   */
+  unlockTerminalWithPassword(password: string): Observable<void> {
+    const url = `${environment.apiBaseUrl}/auth/unlock-terminal-with-password`;
+    const sessionId = this.sessionId();
+    const req: UnlockTerminalWithPasswordRequest = {
+      sessionId: sessionId || '',
+      password
+    };
+    return this.http.post<void>(url, req).pipe(
+      tap(() => {
+        this.setLocked(false);
+        this.lockService.unlockTerminal();
+      })
+    );
+  }
+
+  /**
+   * Confidential personal 4-to-6-digit PIN enrollment (Phase 04)
    * Calls POST /api/v1/auth/enroll-pin
    */
-  enrollPin(pin: string, membershipId?: string): Observable<void> {
+  enrollPin(pin: string, membershipId?: string): Observable<any> {
     const url = `${environment.apiBaseUrl}/auth/enroll-pin`;
     const resolvedMembershipId = membershipId || this.membershipId();
     const req: EnrollPersonalPinRequest = {
       membershipId: resolvedMembershipId || '',
       pin
     };
-    return this.http.post<void>(url, req).pipe(
-      tap(() => {
+    return this.http.post<any>(url, req).pipe(
+      tap((res) => {
         this.requiresPinEnrollment.set(false);
         const info = this.getStoredUserInfo() || {};
         info.requiresPinEnrollment = false;
+
+        if (res && res.token) {
+          this.tokenStorage.setToken(res.token);
+          this.expiresAtUtc.set(res.expiresAtUtc);
+          info.expiresAtUtc = res.expiresAtUtc;
+        }
+        if (res && res.sessionId) {
+          this.sessionId.set(res.sessionId);
+          info.sessionId = res.sessionId;
+        }
+        if (res && res.refreshToken) {
+          info.refreshToken = res.refreshToken;
+        }
+        if (res && res.membershipId) {
+          this.membershipId.set(res.membershipId);
+          info.membershipId = res.membershipId;
+        }
+        if (res && res.tenantId) {
+          this.tenantId.set(res.tenantId);
+          this.tenantState?.setTenant(res.tenantId);
+          info.tenantId = res.tenantId;
+        }
         this.saveStoredUserInfo(info);
       })
     );
+  }
+
+  /**
+   * Retrieve authoritative terminal session status from backend
+   * Calls GET /api/v1/auth/terminal-status
+   */
+  getTerminalStatus(lockOnCheck = false): Observable<TerminalStatusDto> {
+    const url = `${environment.apiBaseUrl}/auth/terminal-status?lockOnCheck=${lockOnCheck}`;
+    return this.http.get<TerminalStatusDto>(url).pipe(
+      tap((status) => {
+        if (status) {
+          this.sessionId.set(status.sessionId);
+          this.tenantId.set(status.tenantId);
+          this.tenantState?.setTenant(status.tenantId);
+          this.membershipId.set(status.membershipId);
+          this.userId.set(status.userId);
+          this.fullName.set(status.fullName);
+          this.phoneNumber.set(status.phoneNumber);
+          this.userRole.set(status.role);
+          this.setLocked(status.isLocked);
+          this.requiresPinEnrollment.set(status.requiresPinEnrollment);
+          this.pinLength.set(status.pinLength ?? null);
+          this.needsPinReEnrollment.set(status.needsPinReEnrollment ?? false);
+          this.terminalStatus.set(status);
+
+          const current = this.getStoredUserInfo() || {};
+          const updated = {
+            ...current,
+            userId: status.userId,
+            fullName: status.fullName,
+            phoneNumber: status.phoneNumber,
+            role: status.role,
+            tenantId: status.tenantId,
+            sessionId: status.sessionId,
+            membershipId: status.membershipId,
+            requiresPinEnrollment: status.requiresPinEnrollment,
+            pinLength: status.pinLength ?? null,
+            needsPinReEnrollment: status.needsPinReEnrollment ?? false
+          };
+          this.saveStoredUserInfo(updated);
+        }
+      })
+    );
+  }
+
+  /**
+   * Determine if current JWT access token is expired or expiring within 30 seconds
+   */
+  isTokenExpired(): boolean {
+    const expiresUtc = this.expiresAtUtc();
+    if (expiresUtc) {
+      const expDate = new Date(expiresUtc).getTime();
+      return Date.now() >= expDate - 30000;
+    }
+    const token = this.tokenStorage.getToken();
+    if (!token) return true;
+    const decoded = this.decodeToken(token);
+    if (decoded && (decoded as any).exp) {
+      return Date.now() >= (decoded as any).exp * 1000 - 30000;
+    }
+    return false;
+  }
+
+  /**
+   * Securely restores persistent terminal session upon app restart, closing, or reload.
+   * Authoritatively verifies session with backend and enforces PIN lock.
+   */
+  restoreTerminalSession(): Observable<TerminalRestorationResult> {
+    const hasToken = this.tokenStorage.hasToken();
+    const storedInfo = this.getStoredUserInfo();
+    const refreshToken = storedInfo?.refreshToken;
+
+    if (!hasToken && !refreshToken) {
+      return of({ success: false, isLocked: false, requiresLogin: true });
+    }
+
+    // If access token is expired or missing, refresh first
+    const isExpired = this.isTokenExpired();
+    const prepareAuth$: Observable<any> = (isExpired && refreshToken)
+      ? this.refreshToken().pipe(catchError(() => of(null)))
+      : of(true);
+
+    return prepareAuth$.pipe(
+      switchMap((authOk) => {
+        if (!authOk && !this.tokenStorage.hasToken()) {
+          this.clearSession();
+          return of({ success: false, isLocked: false, requiresLogin: true });
+        }
+
+        const currentReason: LockReason = this.lockService.lockReason() || 'AutoLock';
+
+        // Authoritatively retrieve terminal status and lock on startup for security
+        return this.getTerminalStatus(true).pipe(
+          map((status) => {
+            this.setLocked(true);
+            this.lockService.lockTerminal(currentReason);
+            return {
+              success: true,
+              isLocked: true,
+              status,
+              requiresLogin: false
+            };
+          }),
+          catchError((err) => {
+            // If 401 and we have not refreshed yet, attempt refresh and retry
+            if (err.status === 401 && refreshToken && !isExpired) {
+              return this.refreshToken().pipe(
+                switchMap(() => this.getTerminalStatus(true)),
+                map((status) => {
+                  this.setLocked(true);
+                  this.lockService.lockTerminal(currentReason);
+                  return {
+                    success: true,
+                    isLocked: true,
+                    status,
+                    requiresLogin: false
+                  };
+                }),
+                catchError(() => {
+                  this.clearSession();
+                  return of({ success: false, isLocked: false, requiresLogin: true });
+                })
+              );
+            }
+
+            // Only clear session if token was genuinely revoked or unauthorized (401)
+            if (err.status === 401) {
+              this.clearSession();
+              return of({ success: false, isLocked: false, requiresLogin: true });
+            }
+
+            // For transient errors (offline, 500, network cancellation), preserve local session in Mode A
+            this.setLocked(true);
+            this.lockService.lockTerminal(currentReason);
+            return of({ success: true, isLocked: true, requiresLogin: false });
+          })
+        );
+      })
+    );
+  }
+
+  /**
+   * Graceful shutdown hook: locks terminal session on window beforeunload / hide
+   */
+  lockTerminalOnShutdown(): void {
+    const sessId = this.sessionId();
+    const token = this.tokenStorage.getToken();
+    if (sessId && token) {
+      this.lockService.lockTerminal('Manual');
+      try {
+        const url = `${environment.apiBaseUrl}/auth/lock-terminal`;
+        const body = JSON.stringify({ sessionId: sessId });
+        if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
+          const blob = new Blob([body], { type: 'application/json' });
+          navigator.sendBeacon(url, blob);
+        } else if (typeof fetch !== 'undefined') {
+          fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body,
+            keepalive: true
+          }).catch(() => {});
+        }
+      } catch {
+        // Fallback
+      }
+    }
   }
 
   /**
@@ -253,8 +490,27 @@ export class AuthService {
     const resolvedTenantId = res.targetTenantId || res.tenantId || targetTenantId;
     const resolvedSessionId = res.targetSessionId || res.sessionId || '';
 
+    const prevTenant = this.tenantId();
+    if (prevTenant && prevTenant.toLowerCase() !== resolvedTenantId.toLowerCase()) {
+      try {
+        sessionStorage.removeItem(`pos_cart_temp_recovery_${prevTenant}`);
+        localStorage.removeItem(`pos_cart_temp_recovery_${prevTenant}`);
+        sessionStorage.removeItem(`finzone_pos_session_snapshot_${prevTenant}`);
+        localStorage.removeItem(`finzone_pos_session_snapshot_${prevTenant}`);
+        sessionStorage.removeItem(`finzone_purchase_draft_snapshot_${prevTenant}`);
+        localStorage.removeItem(`finzone_purchase_draft_snapshot_${prevTenant}`);
+        sessionStorage.removeItem('pos_cart_temp_recovery');
+        localStorage.removeItem('pos_cart_temp_recovery');
+        sessionStorage.removeItem('finzone_pos_session_snapshot');
+        localStorage.removeItem('finzone_pos_session_snapshot');
+      } catch {
+        // Fallback
+      }
+    }
+
     this.tokenStorage.setToken(token);
     this.tenantId.set(resolvedTenantId);
+    this.tenantState?.setTenant(resolvedTenantId);
     this.sessionId.set(resolvedSessionId);
     this.expiresAtUtc.set(res.expiresAtUtc);
 
@@ -384,9 +640,27 @@ export class AuthService {
       localStorage.removeItem(this.userStorageKey);
       sessionStorage.removeItem(this.legacyUserStorageKey);
       localStorage.removeItem(this.legacyUserStorageKey);
+
+      const cleanStorage = (storage: Storage) => {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < storage.length; i++) {
+          const k = storage.key(i);
+          if (k && (k.startsWith('pos_cart_temp_recovery') ||
+                    k.startsWith('finzone_pos_session_snapshot') ||
+                    k.startsWith('younes_pos_session_snapshot') ||
+                    k.startsWith('finzone_purchase_draft') ||
+                    k.startsWith('younes_purchase_draft'))) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach(k => storage.removeItem(k));
+      };
+      cleanStorage(sessionStorage);
+      cleanStorage(localStorage);
     } catch {
       // Fallback
     }
+    this.tenantState?.clearTenant();
     this.userId.set(null);
     this.userRole.set(null);
     this.username.set(null);
@@ -404,8 +678,19 @@ export class AuthService {
 
   /**
    * Explicit manual user logout
+   * Revokes server-side session and refresh token, clears local storage, and returns to Phone + Password login
    */
   logout(): void {
+    const sessId = this.sessionId();
+    const token = this.tokenStorage.getToken();
+    if (sessId && token) {
+      // Best-effort session revocation on backend
+      this.http.post(`${environment.apiBaseUrl}/auth/revoke-session`, {
+        sessionId: sessId,
+        reason: 'ExplicitLogout'
+      }).subscribe({ error: () => {} });
+    }
+    this.lockService.unlockTerminal();
     this.clearSession();
     this.router.navigate(['/login']);
   }
@@ -438,6 +723,7 @@ export class AuthService {
 
     if (response.tenantId) {
       this.tenantId.set(response.tenantId);
+      this.tenantState?.setTenant(response.tenantId);
     }
     if (response.sessionId) {
       this.sessionId.set(response.sessionId);
@@ -447,6 +733,15 @@ export class AuthService {
     }
     if (response.requiresPinEnrollment !== undefined) {
       this.requiresPinEnrollment.set(response.requiresPinEnrollment);
+    }
+    if (response.pinLength !== undefined) {
+      this.pinLength.set(response.pinLength);
+    }
+    if (response.needsPinReEnrollment !== undefined) {
+      this.needsPinReEnrollment.set(response.needsPinReEnrollment);
+    }
+    if (response.isLocked !== undefined) {
+      this.setLocked(response.isLocked);
     }
     if (response.availableStores && response.availableStores.length > 0) {
       this.availableStores.set(response.availableStores);
@@ -464,6 +759,8 @@ export class AuthService {
       sessionId: response.sessionId,
       membershipId: resolvedMembershipId,
       requiresPinEnrollment: response.requiresPinEnrollment,
+      pinLength: response.pinLength ?? null,
+      needsPinReEnrollment: response.needsPinReEnrollment ?? false,
       availableStores: response.availableStores,
       refreshToken: response.refreshToken
     };
@@ -522,6 +819,14 @@ export class AuthService {
     return this.getStoredUserInfo()?.requiresPinEnrollment ?? false;
   }
 
+  private getStoredPinLength(): number | null {
+    return this.getStoredUserInfo()?.pinLength ?? null;
+  }
+
+  private getStoredNeedsPinReEnrollment(): boolean {
+    return this.getStoredUserInfo()?.needsPinReEnrollment ?? false;
+  }
+
   private getStoredAvailableStores(): TenantStoreDto[] {
     return this.getStoredUserInfo()?.availableStores ?? [];
   }
@@ -572,6 +877,8 @@ export class AuthService {
     sessionId?: string;
     membershipId?: string;
     requiresPinEnrollment?: boolean;
+    pinLength?: number | null;
+    needsPinReEnrollment?: boolean;
     availableStores?: TenantStoreDto[];
     refreshToken?: string;
   } | null {

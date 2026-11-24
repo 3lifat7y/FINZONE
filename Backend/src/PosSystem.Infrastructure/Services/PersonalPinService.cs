@@ -26,7 +26,7 @@ public class PersonalPinService : IPersonalPinService
         ?? _configuration["Authentication:PinPepper:Current"]
         ?? "v1";
 
-    public string NormalizeAndValidatePin(string rawPin, bool enforceStrength = true)
+    public string NormalizeAndValidatePin(string rawPin, bool enforceStrength = false)
     {
         if (string.IsNullOrEmpty(rawPin))
         {
@@ -65,39 +65,10 @@ public class PersonalPinService : IPersonalPinService
 
         var normalized = sb.ToString();
 
-        // Must be between 4 and 6 decimal digits
+        // Must be between 4 and 6 decimal digits (allows any pattern/combination)
         if (normalized.Length < 4 || normalized.Length > 6)
         {
             throw new BusinessRuleValidationException("INVALID_PIN_LENGTH", "PIN must be between 4 and 6 decimal digits.");
-        }
-
-        if (enforceStrength)
-        {
-            // Anti-pattern 1: Reject identical repeating digits (e.g., "1111", "00000", "999999")
-            if (normalized.Distinct().Count() == 1)
-            {
-                throw new BusinessRuleValidationException("WEAK_PIN_REPEATING_DIGITS", "PIN cannot consist of all identical digits.");
-            }
-
-            // Anti-pattern 2: Reject ascending or descending sequential digits (e.g., "1234", "4321", "12345", "654321")
-            const string ascSeq = "0123456789";
-            const string descSeq = "9876543210";
-            if (ascSeq.Contains(normalized) || descSeq.Contains(normalized))
-            {
-                throw new BusinessRuleValidationException("WEAK_PIN_SEQUENTIAL", "PIN cannot be an obvious ascending or descending sequence.");
-            }
-
-            // Anti-pattern 3: Reject repeating pattern sequences (e.g., "1212", "121212", "123123")
-            if (normalized.Length == 4 && normalized.Substring(0, 2) == normalized.Substring(2, 2))
-            {
-                throw new BusinessRuleValidationException("WEAK_PIN_REPEATING_PATTERN", "PIN cannot consist of repeating patterns.");
-            }
-            if (normalized.Length == 6 &&
-                ((normalized.Substring(0, 2) == normalized.Substring(2, 2) && normalized.Substring(0, 2) == normalized.Substring(4, 2)) ||
-                 normalized.Substring(0, 3) == normalized.Substring(3, 3)))
-            {
-                throw new BusinessRuleValidationException("WEAK_PIN_REPEATING_PATTERN", "PIN cannot consist of repeating patterns.");
-            }
         }
 
         return normalized;

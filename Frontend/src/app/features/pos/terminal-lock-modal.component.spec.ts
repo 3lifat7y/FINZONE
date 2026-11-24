@@ -18,8 +18,10 @@ describe('TerminalLockModalComponent', () => {
   beforeEach(async () => {
     toastSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showInfo']);
     routerSpy = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
-    authSpy = jasmine.createSpyObj('AuthService', ['unlockTerminal', 'setLocked', 'logout', 'hasSection'], {
+    authSpy = jasmine.createSpyObj('AuthService', ['unlockTerminal', 'setLocked', 'logout', 'hasSection', 'unlockTerminalWithPassword'], {
       isLocked: signal(false),
+      pinLength: signal(4 as number | null),
+      needsPinReEnrollment: signal(false),
       fullName: signal('أحمد كاشير'),
       username: signal('ahmed'),
       userRole: signal('Cashier'),
@@ -31,6 +33,7 @@ describe('TerminalLockModalComponent', () => {
         isCurrent: true
       })
     });
+    authSpy.unlockTerminalWithPassword.and.returnValue(of(void 0));
     authSpy.hasSection.and.returnValue(true);
 
     lockServiceSpy = jasmine.createSpyObj('LockService', ['unlockTerminal'], {
@@ -127,10 +130,67 @@ describe('TerminalLockModalComponent', () => {
     expect(component.lockoutSecondsRemaining()).toBeGreaterThan(0);
   });
 
-  it('should navigate to login on password fallback', () => {
+  it('should have keypad container with dir="ltr" and buttons in exact order: 1-9, Backspace, 0, Clear', () => {
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]');
+    const keypadEl = dialog.querySelector('.grid.grid-cols-3');
+    expect(keypadEl).toBeTruthy();
+    expect(keypadEl.getAttribute('dir')).toBe('ltr');
+
+    const buttons = keypadEl.querySelectorAll('button');
+    expect(buttons.length).toBe(12);
+
+    const expectedLabels = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    for (let i = 0; i < 9; i++) {
+      expect(buttons[i].textContent.trim()).toBe(expectedLabels[i]);
+    }
+
+    // 10th button (index 9): Backspace
+    expect(buttons[9].getAttribute('title')).toBe('حذف آخر رقم');
+    expect(buttons[9].querySelector('svg')).toBeTruthy();
+
+    // 11th button (index 10): Digit 0
+    expect(buttons[10].textContent.trim()).toBe('0');
+
+    // 12th button (index 11): Clear
+    expect(buttons[11].textContent.trim()).toBe('مسح');
+  });
+
+  it('should toggle password unlock mode on fallback click', () => {
     component.onFallbackToPassword();
+    expect(component.showPasswordFallback()).toBeTrue();
+
+    component.onBackToPinKeypad();
+    expect(component.showPasswordFallback()).toBeFalse();
+  });
+
+  it('should perform unlock with password on submitUnlockWithPassword', () => {
+    authSpy.unlockTerminalWithPassword.and.returnValue(of(void 0));
+    component.passwordInput.set('Secret123');
+
+    component.submitUnlockWithPassword();
+
+    expect(authSpy.unlockTerminalWithPassword).toHaveBeenCalledWith('Secret123');
+    expect(lockServiceSpy.unlockTerminal).toHaveBeenCalled();
+    expect(authSpy.setLocked).toHaveBeenCalledWith(false);
+    expect(toastSpy.showSuccess).toHaveBeenCalled();
+  });
+
+  it('should perform explicit logout when requested', () => {
+    component.onExplicitLogout();
     expect(lockServiceSpy.unlockTerminal).toHaveBeenCalled();
     expect(authSpy.setLocked).toHaveBeenCalledWith(false);
     expect(authSpy.logout).toHaveBeenCalled();
+  });
+
+  it('should render exactly configured number of PIN indicator dots', () => {
+    (authSpy.pinLength as any).set(5);
+    fixture.detectChanges();
+    expect(component.configuredPinLength()).toBe(5);
+    expect(component.pinDots().length).toBe(5);
+
+    (authSpy.pinLength as any).set(6);
+    fixture.detectChanges();
+    expect(component.configuredPinLength()).toBe(6);
+    expect(component.pinDots().length).toBe(6);
   });
 });

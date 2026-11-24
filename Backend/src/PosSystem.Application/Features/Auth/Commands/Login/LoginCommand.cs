@@ -230,7 +230,10 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
                 session.Id,
                 requiresPinEnrollment,
                 availableStores,
-                activeMembership.Id);
+                activeMembership.Id,
+                activeMembership.PinLength,
+                !activeMembership.PinLength.HasValue,
+                session.IsLocked);
         }
 
         var (token, expiresAtUtc) = _jwtTokenService.GenerateToken(user, assignedSections, activeMembership?.TenantId);
@@ -249,6 +252,9 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
             null,
             requiresPinEnrollment,
             availableStores,
-            activeMembership?.Id);
+            activeMembership?.Id,
+            activeMembership?.PinLength,
+            activeMembership != null && !activeMembership.PinLength.HasValue,
+            false);
     }
 }

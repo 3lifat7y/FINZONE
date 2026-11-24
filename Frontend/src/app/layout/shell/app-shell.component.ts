@@ -39,15 +39,15 @@ import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-mod
     <!-- Full-Screen Application Shell Container (Edge-to-Edge Viewport, No Outer Frame) -->
     <div class="h-screen h-[100dvh] w-full bg-[#F3F5F3] dark:bg-[#1C1F23] text-[#111315] dark:text-[#F3F5F3] flex overflow-hidden relative select-none" dir="rtl">
 
-      <!-- Persistent Desktop Floating Sidebar (Rounded in both expanded and collapsed states) -->
-      <div class="hidden lg:flex flex-shrink-0 my-2 mr-2 ml-1.5 lg:my-3 lg:mr-3 lg:ml-2 bg-transparent rounded-[24px]">
+      <!-- Persistent Desktop & Tablet Floating Sidebar (Rounded in both expanded and collapsed states) -->
+      <div class="hidden min-[680px]:flex flex-shrink-0 my-2 mr-2 ml-1.5 md:my-2.5 md:mr-2.5 md:ml-2 lg:my-3 lg:mr-3 lg:ml-2 bg-transparent rounded-[24px]">
         <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
       </div>
 
-      <!-- Mobile / Tablet Slide-out Drawer Sidebar (Overlay above content) -->
+      <!-- Mobile / Small Tablet Slide-out Drawer Sidebar (Overlay above content) -->
       @if (mobileMenuOpen()) {
         <div
-          class="fixed inset-0 z-50 lg:hidden bg-[#17191C]/80"
+          class="fixed inset-0 z-50 min-[680px]:hidden bg-[#17191C]/80"
           (click)="closeMobileMenu()"
           role="dialog"
           aria-modal="true"
@@ -108,7 +108,7 @@ import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-mod
         }
 
         <!-- Main Viewport Canvas (Fluid touch scrolling and responsive padding) -->
-        <main #mainViewport class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-transparent focus:outline-none touch-scroll safe-bottom relative">
+        <main #mainViewport class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-3.5 md:p-4.5 lg:p-6 bg-transparent focus:outline-none touch-scroll safe-bottom relative">
           <!-- Mobile & PWA Pull-to-Refresh Indicator -->
           <app-pull-to-refresh-indicator />
 
@@ -216,6 +216,16 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
 
   closeDraftsDrawer(): void {
     this.draftsDrawerOpen.set(false);
+  }
+
+  @HostListener('window:beforeunload')
+  onBeforeUnload(): void {
+    this.authService.lockTerminalOnShutdown();
+  }
+
+  @HostListener('window:pagehide')
+  onPageHide(): void {
+    this.authService.lockTerminalOnShutdown();
   }
 
   onResumeDraft(draftId: number): void {

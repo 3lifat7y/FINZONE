@@ -23,14 +23,14 @@ import { StoreSwitcherComponent } from './store-switcher.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, StoreSwitcherComponent],
   template: `
-    <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#F3F5F3] dark:bg-[#1C1F23] flex items-center justify-between flex-shrink-0 z-30 text-[#111315] dark:text-[#F3F5F3] select-none" dir="rtl">
+    <header class="relative h-16 px-3 sm:px-4 md:px-5 lg:px-6 bg-[#F3F5F3] dark:bg-[#1C1F23] flex items-center justify-between flex-shrink-0 z-30 text-[#111315] dark:text-[#F3F5F3] select-none" dir="rtl">
       <!-- Right (in RTL): Mobile Menu Toggle & Store Identity -->
-      <div class="flex items-center gap-2 sm:gap-3 md:gap-4 z-10 min-w-0">
-        <!-- Mobile/Tablet Toggle Button (44px min touch target) -->
+      <div class="flex items-center gap-2 sm:gap-3 md:gap-3.5 z-10 min-w-0">
+        <!-- Mobile/Small Tablet Toggle Button (44px min touch target) -->
         <button
           type="button"
           (click)="menuToggle.emit()"
-          class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-full bg-[#E9EFEB] dark:bg-[#24272C] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] hover:bg-[#DFE7E1] dark:hover:bg-[#2C3036] cursor-pointer flex-shrink-0"
+          class="min-[680px]:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-full bg-[#E9EFEB] dark:bg-[#24272C] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] hover:bg-[#DFE7E1] dark:hover:bg-[#2C3036] cursor-pointer flex-shrink-0"
           title="القائمة الجانبية"
           aria-label="القائمة الجانبية"
         >
@@ -41,7 +41,7 @@ import { StoreSwitcherComponent } from './store-switcher.component';
 
         <!-- Store Brand Identity (Arabic Only) -->
         <div class="min-w-0 truncate">
-          <h2 class="text-xs sm:text-sm md:text-base font-bold text-[#111315] dark:text-[#F3F5F3] tracking-tight truncate max-w-[130px] min-[360px]:max-w-[170px] sm:max-w-none font-sans">
+          <h2 class="text-xs sm:text-sm md:text-base font-bold text-[#111315] dark:text-[#F3F5F3] tracking-tight truncate max-w-[110px] min-[360px]:max-w-[140px] sm:max-w-[180px] md:max-w-[220px] lg:max-w-none font-sans">
             {{ storeDisplayName() }}
           </h2>
         </div>
@@ -52,10 +52,10 @@ import { StoreSwitcherComponent } from './store-switcher.component';
         }
       </div>
 
-      <!-- EXACT HORIZONTAL CENTER: Live Cairo Operational Date & Time (English Numerals 0-9) -->
-      <div class="hidden sm:flex absolute left-1/2 -translate-x-1/2 items-center gap-3 px-4 py-1.5 rounded-full bg-[#E9EFEB] dark:bg-[#24272C] border border-[#D0DCD2] dark:border-[#2D3339] shadow-xs text-xs z-10 pointer-events-none sm:pointer-events-auto">
-        <!-- Cairo Date (Localized Arabic with English Digits) -->
-        <div class="flex items-center gap-1.5 text-[#5A6860] dark:text-[#9BAAA0]">
+      <!-- EXACT HORIZONTAL CENTER: Live Cairo Operational Date & Time (Anti-collision compact layout on 680px-880px) -->
+      <div class="hidden sm:flex absolute left-1/2 -translate-x-1/2 items-center gap-2 sm:gap-2.5 md:gap-3 px-3 sm:px-3.5 md:px-4 py-1.5 rounded-full bg-[#E9EFEB] dark:bg-[#24272C] border border-[#D0DCD2] dark:border-[#2D3339] shadow-xs text-xs z-10 pointer-events-none sm:pointer-events-auto">
+        <!-- Cairo Date (Localized Arabic with English Digits — hidden on compact tablets under 880px to avoid collisions) -->
+        <div class="hidden min-[880px]:flex items-center gap-1.5 text-[#5A6860] dark:text-[#9BAAA0]">
           <svg class="w-3.5 h-3.5 text-[#5A6860] dark:text-[#E9FF78] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
@@ -64,14 +64,11 @@ import { StoreSwitcherComponent } from './store-switcher.component';
           </span>
         </div>
 
-        <!-- Subtle Visual Separator -->
-        <span class="w-1.5 h-1.5 rounded-full bg-[#8B9690] dark:bg-[#E9FF78] flex-shrink-0" aria-hidden="true"></span>
+        <!-- Subtle Visual Separator (hidden on compact tablets) -->
+        <span class="w-1.5 h-1.5 rounded-full bg-[#8B9690] dark:bg-[#E9FF78] flex-shrink-0 hidden min-[880px]:inline" aria-hidden="true"></span>
 
-        <!-- Cairo Time (English Digits) -->
+        <!-- Cairo Time (English Digits — always visible and legible) -->
         <div class="flex items-center gap-1.5 text-[#111315] dark:text-[#E9FF78] font-mono">
-          <svg class="w-3.5 h-3.5 text-[#111315] dark:text-[#E9FF78] flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
           <span class="whitespace-nowrap font-bold tracking-wider">
             {{ cairoDate.currentTimeOnlyFormatted() }}
           </span>
@@ -117,7 +114,7 @@ import { StoreSwitcherComponent } from './store-switcher.component';
 
             <!-- Trigger Label -->
             <span class="text-xs font-bold font-sans flex items-center gap-1.5">
-              <span class="text-[#111315] dark:text-[#E9FF78] font-bold truncate max-w-[120px]">{{ authService.fullName() || 'المشغل' }}</span>
+              <span class="text-[#111315] dark:text-[#E9FF78] font-bold truncate max-w-[85px] sm:max-w-[105px] md:max-w-[120px]">{{ authService.fullName() || 'المشغل' }}</span>
               <span class="text-[#5A6860] dark:text-[#9BAAA0] font-normal hidden min-[400px]:inline">·</span>
               <span class="text-[#111315] dark:text-[#F3F5F3] font-medium hidden min-[400px]:inline">
                 {{ authService.isAdmin() ? 'مشرف عام' : 'كاشير' }}

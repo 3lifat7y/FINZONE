@@ -100,6 +100,7 @@ public class SqlMaintenanceCleanupService : ISqlMaintenanceCleanupService
         while (!cancellationToken.IsCancellationRequested)
         {
             var terminatedSessions = await _dbContext.TerminalSessions
+                .IgnoreQueryFilters()
                 .Where(s => !s.IsActive && s.TerminatedAtUtc.HasValue && s.TerminatedAtUtc.Value < sessionCutoff)
                 .Take(batchSize)
                 .ToListAsync(cancellationToken);

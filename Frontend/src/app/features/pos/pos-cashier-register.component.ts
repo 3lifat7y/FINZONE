@@ -169,7 +169,7 @@ export interface LookupProductDisplay {
                 <button
                   type="button"
                   (click)="clearCustomer()"
-                  class="min-w-[28px] min-h-[28px] flex items-center justify-center text-[#EF4444] hover:text-red-700 dark:hover:text-white mr-1 text-xs font-bold cursor-pointer rounded-lg hover:bg-red-100 dark:hover:bg-[#7F1D1D]/30"
+                  class="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#EF4444] hover:text-red-700 dark:hover:text-white mr-1 text-xs font-bold cursor-pointer rounded-lg hover:bg-red-100 dark:hover:bg-[#7F1D1D]/30"
                   title="إلغاء ربط العميل"
                   aria-label="إلغاء ربط العميل"
                 >
@@ -439,7 +439,7 @@ export interface LookupProductDisplay {
               </div>
 
               <!-- Table Body / Mobile Cards Viewport -->
-              <div class="flex-1 overflow-y-auto p-2 sm:p-2.5">
+              <div class="flex-1 overflow-y-auto p-2 sm:p-2.5 max-h-[340px] sm:max-h-[420px] lg:max-h-none touch-scroll">
                 @if (cart().length === 0) {
                   <div class="h-full min-h-[160px] flex flex-col items-center justify-center text-center p-6 sm:p-8 space-y-2 text-[#555E57] dark:text-[#B9AFC2]">
                     <p class="text-sm font-bold text-[#111315] dark:text-[#F4EFF8]">سلة الفاتورة فارغة حالياً</p>
@@ -511,7 +511,7 @@ export interface LookupProductDisplay {
                                 <button
                                   type="button"
                                   (click)="decrementItemQuantity(idx)"
-                                  class="min-w-[32px] min-h-[32px] rounded bg-white dark:bg-[#1C1F23] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-[#111315] dark:text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm"
+                                  class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] rounded bg-white dark:bg-[#1C1F23] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-[#111315] dark:text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm select-none"
                                   title="تقليل الكمية"
                                 >
                                   -
@@ -527,7 +527,7 @@ export interface LookupProductDisplay {
                                 <button
                                   type="button"
                                   (click)="incrementItemQuantity(idx)"
-                                  class="min-w-[32px] min-h-[32px] rounded bg-white dark:bg-[#1C1F23] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-[#111315] dark:text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm"
+                                  class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] rounded bg-white dark:bg-[#1C1F23] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-[#111315] dark:text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm select-none"
                                   title="زيادة الكمية"
                                 >
                                   +
@@ -541,7 +541,7 @@ export interface LookupProductDisplay {
                               <button
                                 type="button"
                                 (click)="removeCartItem(idx)"
-                                class="min-w-[32px] min-h-[32px] p-1.5 rounded-lg text-red-600 dark:text-[#EF4444] hover:bg-red-50 dark:hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer inline-flex items-center justify-center"
+                                class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] p-1.5 rounded-lg text-red-600 dark:text-[#EF4444] hover:bg-red-50 dark:hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer inline-flex items-center justify-center"
                                 title="حذف الصنف من السلة"
                                 aria-label="حذف الصنف من السلة"
                               >

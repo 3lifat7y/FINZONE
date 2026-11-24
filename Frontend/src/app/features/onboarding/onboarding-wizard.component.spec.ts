@@ -97,14 +97,6 @@ describe('OnboardingWizardComponent', () => {
       if (!/^\d{4,6}$/.test(normalized)) {
         return { isValid: false, errorCode: 'INVALID_LENGTH', errorMessage: 'رمز PIN يجب أن يتكون من 4 إلى 6 أرقام.' };
       }
-      if (/^(\d)\1+$/.test(normalized)) {
-        return { isValid: false, errorCode: 'WEAK_PIN_REPEATING_DIGITS', errorMessage: 'رمز PIN لا يمكن أن يتكون من أرقام متطابقة بالكامل.' };
-      }
-      const ascSeq = '0123456789';
-      const descSeq = '9876543210';
-      if (ascSeq.includes(normalized) || descSeq.includes(normalized)) {
-        return { isValid: false, errorCode: 'WEAK_PIN_SEQUENTIAL', errorMessage: 'رمز PIN لا يمكن أن يكون تسلسلاً تصاعدياً أو تنازلياً متتالياً.' };
-      }
       return { isValid: true };
     });
 
@@ -191,37 +183,37 @@ describe('OnboardingWizardComponent', () => {
     expect(component.isStep7Valid()).toBeFalse();
     expect(component.pinValidationError()).toBe('تأكيد رمز PIN غير متطابق مع رمز PIN المدخل.');
 
-    // Weak PIN: Repeated digits (1111) rejected
+    // Repeated digits PIN (1111) is now accepted
     component.pinForm.patchValue({
       personalPin: '1111',
       confirmPersonalPin: '1111'
     });
-    expect(component.isStep7Valid()).toBeFalse();
-    expect(component.pinValidationError()).toBe('رمز PIN لا يمكن أن يتكون من أرقام متطابقة بالكامل.');
+    expect(component.isStep7Valid()).toBeTrue();
+    expect(component.pinValidationError()).toBeNull();
 
-    // Weak PIN: Repeated zeros (00000) rejected
+    // Repeated zeros PIN (00000) is now accepted
     component.pinForm.patchValue({
       personalPin: '00000',
       confirmPersonalPin: '00000'
     });
-    expect(component.isStep7Valid()).toBeFalse();
-    expect(component.pinValidationError()).toBe('رمز PIN لا يمكن أن يتكون من أرقام متطابقة بالكامل.');
+    expect(component.isStep7Valid()).toBeTrue();
+    expect(component.pinValidationError()).toBeNull();
 
-    // Weak PIN: Sequential digits (1234) rejected
+    // Sequential digits PIN (1234) is now accepted
     component.pinForm.patchValue({
       personalPin: '1234',
       confirmPersonalPin: '1234'
     });
-    expect(component.isStep7Valid()).toBeFalse();
-    expect(component.pinValidationError()).toBe('رمز PIN لا يمكن أن يكون تسلسلاً تصاعدياً أو تنازلياً متتالياً.');
+    expect(component.isStep7Valid()).toBeTrue();
+    expect(component.pinValidationError()).toBeNull();
 
-    // Weak PIN: Sequential digits (654321) rejected
+    // Sequential digits PIN (654321) is now accepted
     component.pinForm.patchValue({
       personalPin: '654321',
       confirmPersonalPin: '654321'
     });
-    expect(component.isStep7Valid()).toBeFalse();
-    expect(component.pinValidationError()).toBe('رمز PIN لا يمكن أن يكون تسلسلاً تصاعدياً أو تنازلياً متتالياً.');
+    expect(component.isStep7Valid()).toBeTrue();
+    expect(component.pinValidationError()).toBeNull();
 
     // Valid 4-digit PIN: 4060 accepted
     component.pinForm.patchValue({

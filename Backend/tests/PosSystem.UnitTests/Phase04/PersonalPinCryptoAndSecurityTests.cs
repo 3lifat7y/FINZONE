@@ -69,6 +69,7 @@ public class PersonalPinCryptoAndSecurityTests
     [InlineData(" 1234")]
     [InlineData("1234 ")]
     [InlineData("12a4")]
+    [InlineData("12ab")]
     public void NormalizeAndValidatePin_WithWhitespaceOrNonNumeric_ThrowsBusinessRuleValidationException(string pin)
     {
         var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(pin));
@@ -92,42 +93,45 @@ public class PersonalPinCryptoAndSecurityTests
     }
 
     [Theory]
-    [InlineData("0000")]    // Repeated zeros (4)
-    [InlineData("1111")]    // Repeated ones (4)
-    [InlineData("9999")]    // Repeated nines (4)
-    [InlineData("00000")]   // Repeated zeros (5)
-    [InlineData("77777")]   // Repeated sevens (5)
-    [InlineData("999999")]  // Repeated nines (6)
-    public void NormalizeAndValidatePin_WeakPinRepeatedDigits_ThrowsBusinessRuleValidationException(string weakPin)
+    [InlineData("0000")]    // Repeated zeros (4) - MUST BE ACCEPTED
+    [InlineData("1111")]    // Repeated ones (4) - MUST BE ACCEPTED
+    [InlineData("9999")]    // Repeated nines (4) - MUST BE ACCEPTED
+    [InlineData("00000")]   // Repeated zeros (5) - MUST BE ACCEPTED
+    [InlineData("77777")]   // Repeated sevens (5) - MUST BE ACCEPTED
+    [InlineData("999999")]  // Repeated nines (6) - MUST BE ACCEPTED
+    public void NormalizeAndValidatePin_RepeatedDigitsPin_ReturnsNormalizedString(string repeatedPin)
     {
-        var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(weakPin));
-        Assert.Equal("WEAK_PIN_REPEATING_DIGITS", ex.ErrorCode);
+        var result = _pinService.NormalizeAndValidatePin(repeatedPin);
+        Assert.Equal(repeatedPin, result);
     }
 
     [Theory]
-    [InlineData("1234")]    // 4-digit ascending
-    [InlineData("4321")]    // 4-digit descending
-    [InlineData("0123")]    // 4-digit ascending with zero
-    [InlineData("3210")]    // 4-digit descending to zero
-    [InlineData("12345")]   // 5-digit ascending
-    [InlineData("54321")]   // 5-digit descending
-    [InlineData("123456")]  // 6-digit ascending
-    [InlineData("654321")]  // 6-digit descending
-    public void NormalizeAndValidatePin_WeakPinSequential_ThrowsBusinessRuleValidationException(string weakPin)
+    [InlineData("1234")]    // 4-digit ascending - MUST BE ACCEPTED
+    [InlineData("4321")]    // 4-digit descending - MUST BE ACCEPTED
+    [InlineData("0123")]    // 4-digit ascending with zero - MUST BE ACCEPTED
+    [InlineData("3210")]    // 4-digit descending to zero - MUST BE ACCEPTED
+    [InlineData("12345")]   // 5-digit ascending - MUST BE ACCEPTED
+    [InlineData("54321")]   // 5-digit descending - MUST BE ACCEPTED
+    [InlineData("123456")]  // 6-digit ascending - MUST BE ACCEPTED
+    [InlineData("654321")]  // 6-digit descending - MUST BE ACCEPTED
+    public void NormalizeAndValidatePin_SequentialPin_ReturnsNormalizedString(string sequentialPin)
     {
-        var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(weakPin));
-        Assert.Equal("WEAK_PIN_SEQUENTIAL", ex.ErrorCode);
+        var result = _pinService.NormalizeAndValidatePin(sequentialPin);
+        Assert.Equal(sequentialPin, result);
     }
 
     [Theory]
-    [InlineData("1212")]    // 4-digit repeated pair
-    [InlineData("6969")]    // 4-digit repeated pair
-    [InlineData("121212")]  // 6-digit repeated pair
-    [InlineData("123123")]  // 6-digit repeated triplet
-    public void NormalizeAndValidatePin_WeakPinRepeatingPattern_ThrowsBusinessRuleValidationException(string weakPin)
+    [InlineData("1212")]    // 4-digit repeated pair - MUST BE ACCEPTED
+    [InlineData("6969")]    // 4-digit repeated pair - MUST BE ACCEPTED
+    [InlineData("2580")]    // Keyboard pattern - MUST BE ACCEPTED
+    [InlineData("987654")]  // 6-digit descending - MUST BE ACCEPTED
+    [InlineData("000123")]  // 6-digit leading zeros + sequence - MUST BE ACCEPTED
+    [InlineData("121212")]  // 6-digit repeated pair - MUST BE ACCEPTED
+    [InlineData("123123")]  // 6-digit repeated triplet - MUST BE ACCEPTED
+    public void NormalizeAndValidatePin_PatternsAndKeyboardCombinations_ReturnsNormalizedString(string patternPin)
     {
-        var ex = Assert.Throws<BusinessRuleValidationException>(() => _pinService.NormalizeAndValidatePin(weakPin));
-        Assert.Equal("WEAK_PIN_REPEATING_PATTERN", ex.ErrorCode);
+        var result = _pinService.NormalizeAndValidatePin(patternPin);
+        Assert.Equal(patternPin, result);
     }
 
     [Theory]
@@ -216,5 +220,90 @@ public class PersonalPinCryptoAndSecurityTests
         membership.ResetFailedPinAttempts();
         Assert.Equal(0, membership.FailedPinAttempts);
         Assert.Null(membership.LockoutEndUtc);
+    }
+
+    [Fact]
+    public void RecordFailedPinAttempt_WhenLockoutExpired_ResetsCounterToOneInsteadOfRelocking()
+    {
+        var tenantId = Guid.NewGuid();
+        var membership = new TenantMembership(tenantId, 10, StoreRoles.Cashier, MembershipStatus.PendingPinEnrollment);
+        var (hash, salt, pepper) = _pinService.HashPin("4060");
+        membership.EnrollPin(hash, salt, "SHA512", 220000, pepper, pinLength: 4);
+
+        var now = DateTime.UtcNow;
+        for (int i = 0; i < 5; i++)
+        {
+            membership.RecordFailedPinAttempt(now);
+        }
+
+        Assert.True(membership.IsLockedOut(now));
+        Assert.Equal(5, membership.FailedPinAttempts);
+
+        // 16 minutes later, lockout has expired
+        var future = now.AddMinutes(16);
+        Assert.False(membership.IsLockedOut(future));
+
+        // One wrong PIN attempt after expiration should reset counter to 0 before incrementing to 1 (NOT 6 and NOT re-locking)
+        membership.RecordFailedPinAttempt(future);
+        Assert.Equal(1, membership.FailedPinAttempts);
+        Assert.False(membership.IsLockedOut(future));
+        Assert.Null(membership.LockoutEndUtc);
+    }
+
+    [Fact]
+    public void EnrollPin_WithPinLength_StoresExactPinLength()
+    {
+        var tenantId = Guid.NewGuid();
+        var membership = new TenantMembership(tenantId, 10, StoreRoles.Cashier, MembershipStatus.PendingPinEnrollment);
+        var (hash, salt, pepper) = _pinService.HashPin("12345");
+        membership.EnrollPin(hash, salt, "SHA512", 220000, pepper, pinLength: 5);
+
+        Assert.Equal((byte)5, membership.PinLength);
+    }
+
+    [Fact]
+    public void UpdatePinLengthIfNull_WhenNull_UpdatesPinLength()
+    {
+        var tenantId = Guid.NewGuid();
+        var membership = new TenantMembership(tenantId, 10, StoreRoles.Cashier, MembershipStatus.PendingPinEnrollment);
+        var (hash, salt, pepper) = _pinService.HashPin("4060");
+        membership.EnrollPin(hash, salt, "SHA512", 220000, pepper, pinLength: null); // Legacy
+
+        Assert.Null(membership.PinLength);
+
+        membership.UpdatePinLengthIfNull(4);
+        Assert.Equal((byte)4, membership.PinLength);
+
+        // Subsequent update does not overwrite existing length
+        membership.UpdatePinLengthIfNull(6);
+        Assert.Equal((byte)4, membership.PinLength);
+    }
+
+    [Fact]
+    public async Task ConcurrentFailedPinAttempts_PreservesLockoutThreshold()
+    {
+        var tenantId = Guid.NewGuid();
+        var membership = new TenantMembership(tenantId, 10, StoreRoles.Cashier, MembershipStatus.PendingPinEnrollment);
+        var (hash, salt, pepper) = _pinService.HashPin("4060");
+        membership.EnrollPin(hash, salt, "SHA512", 220000, pepper, pinLength: 4);
+
+        var now = DateTime.UtcNow;
+
+        // Simulate 10 parallel/concurrent failed attempts
+        var tasks = Enumerable.Range(0, 10).Select(_ => Task.Run(() =>
+        {
+            lock (membership)
+            {
+                membership.RecordFailedPinAttempt(now);
+            }
+        }));
+
+        await Task.WhenAll(tasks);
+
+        // Threshold of 5 failed attempts is preserved, membership is guaranteed locked out
+        Assert.True(membership.FailedPinAttempts >= 5);
+        Assert.True(membership.IsLockedOut(now));
+        Assert.NotNull(membership.LockoutEndUtc);
+        Assert.True(membership.LockoutEndUtc > now);
     }
 }

@@ -14,6 +14,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { LockService } from '../../core/services/lock.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
+import { SessionRestorationService } from '../../core/services/session-restoration.service';
 
 /**
  * Floating Terminal Lock Modal (Phase 04)
@@ -34,7 +35,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
   template: `
     @if (isVisible()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F1113]/65 select-none animate-fade-in"
+        class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-[#0F1113]/65 select-none animate-fade-in"
         dir="rtl"
         role="dialog"
         aria-modal="true"
@@ -42,7 +43,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
       >
         <!-- Centered Floating Modal Card (Radius 28px) -->
         <div
-          class="w-full max-w-sm rounded-[28px] bg-[#FFFFFF] dark:bg-[#1C1F23]
+          class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-[28px] bg-[#FFFFFF] dark:bg-[#1C1F23]
                  border border-[#E5E7EB] dark:border-[#2D3139] shadow-2xl p-6 sm:p-7
                  flex flex-col items-center text-center animate-scale-up"
         >
@@ -91,103 +92,192 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
             </div>
           } @else {
             <p class="text-xs text-[#5A6860] dark:text-[#8E9B93] mb-4">
-              أدخل رمز PIN الشخصي المكون من 4 أرقام لإلغاء القفل
+              {{ configuredPinLength() ? 'أدخل رمز PIN الشخصي المكون من ' + configuredPinLength() + ' أرقام لإلغاء القفل' : 'أدخل رمز PIN الشخصي لإلغاء القفل' }}
             </p>
           }
 
-          <!-- Masked PIN Indicator: 4 circular dot pills -->
-          <div class="flex items-center justify-center gap-3 mb-6" dir="ltr">
-            @for (i of [0, 1, 2, 3]; track i) {
-              <div
-                class="w-3.5 h-3.5 rounded-full transition-all duration-200 border"
-                [class.bg-[#E9FF78]]="enteredPin().length > i"
-                [class.border-[#E9FF78]]="enteredPin().length > i"
-                [class.shadow-sm]="enteredPin().length > i"
-                [class.scale-110]="enteredPin().length > i"
-                [class.bg-[#E2E8E3]]="enteredPin().length <= i"
-                [class.dark:bg-[#30213D]]="enteredPin().length <= i"
-                [class.border-[#D1D9D3]]="enteredPin().length <= i"
-                [class.dark:border-[#453157]]="enteredPin().length <= i"
-              ></div>
-            }
-          </div>
+          @if (isPasswordUnlockActive()) {
+            <!-- Password Unlock Input Mode -->
+            <div class="w-full space-y-3 mb-4" dir="rtl">
+              <p class="text-xs text-[#5A6860] dark:text-[#8E9B93] mb-2 font-sans">
+                أدخل كلمة المرور الخاصة بحسابك لإلغاء القفل
+              </p>
+              <div class="relative flex items-center">
+                <input
+                  type="password"
+                  [value]="unlockPassword()"
+                  (input)="onUnlockPasswordInput($event)"
+                  placeholder="كلمة المرور"
+                  class="w-full px-4 py-2.5 bg-[#F3F5F3] dark:bg-[#121417] border border-[#D0DCD2] dark:border-[#2D3339] rounded-xl text-sm focus:outline-none focus:border-[#17191C] dark:focus:border-[#E9FF78]"
+                  (keydown.enter)="submitUnlockWithPassword()"
+                />
+              </div>
 
-          <!-- Error Alert Banner -->
-          @if (errorMessage()) {
-            <div class="w-full py-1.5 px-3 mb-4 rounded-xl bg-[#FDF2F2] dark:bg-[#2C1819] border border-[#FCA5A5] dark:border-[#5C2326] text-xs text-[#7F1D1D] dark:text-[#FCA5A5]">
-              {{ errorMessage() }}
-            </div>
-          }
+              @if (errorMessage()) {
+                <div class="w-full py-1.5 px-3 rounded-xl bg-[#FDF2F2] dark:bg-[#2C1819] border border-[#FCA5A5] dark:border-[#5C2326] text-xs text-[#7F1D1D] dark:text-[#FCA5A5]">
+                  {{ errorMessage() }}
+                </div>
+              }
 
-          <!-- Touch Numeric Keypad: 3x4 grid with 52px touch targets -->
-          <div class="grid grid-cols-3 gap-3 mb-6" [class.opacity-40]="isLockedOut() || isSubmitting()" [class.pointer-events-none]="isLockedOut() || isSubmitting()">
-            @for (digit of ['1', '2', '3', '4', '5', '6', '7', '8', '9']; track digit) {
               <button
                 type="button"
-                (click)="onPressDigit(digit)"
+                (click)="submitUnlockWithPassword()"
+                [disabled]="isSubmitting() || !unlockPassword()"
+                class="w-full min-h-[44px] py-2 px-4 rounded-full font-bold text-xs sm:text-sm text-[#111315] bg-[#E9FF78] hover:bg-[#D7EE58] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                @if (isSubmitting()) {
+                  <div class="w-3.5 h-3.5 border-2 border-[#111315] border-t-transparent rounded-full animate-spin"></div>
+                  <span>جاري التحقق...</span>
+                } @else {
+                  <span>إلغاء القفل بكلمة المرور</span>
+                }
+              </button>
+
+              <button
+                type="button"
+                (click)="isPasswordUnlockActive.set(false)"
+                class="w-full min-h-[44px] px-4 py-2 rounded-full text-xs font-bold border border-[#D1D9D3] dark:border-[#453157] text-[#5A6860] dark:text-[#B9AFC2] hover:bg-[#F3F5F3] dark:hover:bg-[#26292E] transition-all cursor-pointer"
+              >
+                العودة إلى إدخال رمز PIN
+              </button>
+            </div>
+          } @else {
+            <!-- Masked PIN Indicator: Dynamic circular dots based on configuredPinLength -->
+            <div class="flex items-center justify-center gap-3 mb-6" dir="ltr">
+              @for (i of pinDots(); track i) {
+                <div
+                  class="w-3.5 h-3.5 rounded-full transition-all duration-200 border"
+                  [class.bg-[#E9FF78]]="enteredPin().length > i"
+                  [class.border-[#E9FF78]]="enteredPin().length > i"
+                  [class.shadow-sm]="enteredPin().length > i"
+                  [class.scale-110]="enteredPin().length > i"
+                  [class.bg-[#E2E8E3]]="enteredPin().length <= i"
+                  [class.dark:bg-[#30213D]]="enteredPin().length <= i"
+                  [class.border-[#D1D9D3]]="enteredPin().length <= i"
+                  [class.dark:border-[#453157]]="enteredPin().length <= i"
+                ></div>
+              }
+            </div>
+
+            <!-- Error Alert Banner -->
+            @if (errorMessage()) {
+              <div class="w-full py-1.5 px-3 mb-4 rounded-xl bg-[#FDF2F2] dark:bg-[#2C1819] border border-[#FCA5A5] dark:border-[#5C2326] text-xs text-[#7F1D1D] dark:text-[#FCA5A5]">
+                {{ errorMessage() }}
+              </div>
+            }
+
+            <!-- Touch Numeric Keypad: 3x4 grid with 52px touch targets -->
+            <div
+              dir="ltr"
+              class="grid grid-cols-3 gap-3 mb-6"
+              [class.opacity-40]="isLockedOut() || isSubmitting()"
+              [class.pointer-events-none]="isLockedOut() || isSubmitting()"
+            >
+              @for (digit of ['1', '2', '3', '4', '5', '6', '7', '8', '9']; track digit) {
+                <button
+                  type="button"
+                  (click)="onPressDigit(digit)"
+                  class="w-[52px] h-[52px] rounded-full flex items-center justify-center text-lg font-bold
+                         bg-[#E9EFEB] dark:bg-[#26292E] text-[#111315] dark:text-[#F4EFF8]
+                         hover:bg-[#DCE4DE] dark:hover:bg-[#34383F] active:scale-95
+                         transition-all shadow-sm cursor-pointer focus:outline-none"
+                >
+                  {{ digit }}
+                </button>
+              }
+
+              <!-- Backspace Button -->
+              <button
+                type="button"
+                (click)="onBackspace()"
+                class="w-[52px] h-[52px] rounded-full flex items-center justify-center
+                       bg-[#E9EFEB] dark:bg-[#26292E] text-[#5A6860] dark:text-[#8E9B93]
+                       hover:bg-[#DCE4DE] dark:hover:bg-[#34383F] active:scale-95
+                       transition-all shadow-sm cursor-pointer focus:outline-none"
+                title="حذف آخر رقم"
+                aria-label="حذف آخر رقم"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414-6.414A2 2 0 0110.828 5H20a2 2 0 012 2v10a2 2 0 01-2 2h-9.172a2 2 0 01-1.414-.586L3 12z" />
+                </svg>
+              </button>
+
+              <!-- Digit 0 -->
+              <button
+                type="button"
+                (click)="onPressDigit('0')"
                 class="w-[52px] h-[52px] rounded-full flex items-center justify-center text-lg font-bold
                        bg-[#E9EFEB] dark:bg-[#26292E] text-[#111315] dark:text-[#F4EFF8]
                        hover:bg-[#DCE4DE] dark:hover:bg-[#34383F] active:scale-95
                        transition-all shadow-sm cursor-pointer focus:outline-none"
               >
-                {{ digit }}
+                0
+              </button>
+
+              <!-- Clear Button -->
+              <button
+                type="button"
+                (click)="onClearPin()"
+                class="w-[52px] h-[52px] rounded-full flex items-center justify-center text-xs font-bold
+                       bg-[#E9EFEB] dark:bg-[#26292E] text-[#5A6860] dark:text-[#8E9B93]
+                       hover:bg-[#DCE4DE] dark:hover:bg-[#34383F] active:scale-95
+                       transition-all shadow-sm cursor-pointer focus:outline-none"
+                title="مسح"
+                aria-label="مسح"
+              >
+                مسح
+              </button>
+            </div>
+
+            <!-- Instant Unlock Action Button for 4-to-6 Digit PINs -->
+            @if (enteredPin().length >= 4) {
+              <button
+                type="button"
+                (click)="onConfirmSubmit()"
+                [disabled]="isSubmitting() || isLockedOut()"
+                class="w-full mb-3 min-h-[44px] py-2 px-4 rounded-full font-bold text-xs sm:text-sm
+                       text-[#111315] bg-[#E9FF78] hover:bg-[#D7EE58] active:scale-95
+                       transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer font-sans"
+                data-testid="modal-pin-unlock-submit-btn"
+              >
+                @if (isSubmitting()) {
+                  <div class="w-3.5 h-3.5 border-2 border-[#111315] border-t-transparent rounded-full animate-spin"></div>
+                  <span>جاري التحقق...</span>
+                } @else {
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                  <span>إلغاء قفل الطرفية</span>
+                }
               </button>
             }
 
-            <!-- Clear Button -->
+            <!-- Unlock with Password Option -->
             <button
               type="button"
-              (click)="onClearPin()"
-              class="w-[52px] h-[52px] rounded-full flex items-center justify-center text-xs font-bold
-                     bg-[#E9EFEB] dark:bg-[#26292E] text-[#5A6860] dark:text-[#8E9B93]
-                     hover:bg-[#DCE4DE] dark:hover:bg-[#34383F] active:scale-95
-                     transition-all shadow-sm cursor-pointer focus:outline-none"
-              title="مسح"
+              (click)="isPasswordUnlockActive.set(true)"
+              class="w-full mb-2 min-h-[44px] px-4 py-2 rounded-full text-xs font-bold
+                     bg-[#F3F5F3] dark:bg-[#26292E]
+                     text-[#111315] dark:text-[#F3F5F3]
+                     border border-[#D1D9D3] dark:border-[#453157]
+                     hover:bg-[#E9EFEB] dark:hover:bg-[#34383F]
+                     transition-all cursor-pointer shadow-sm focus:outline-none"
             >
-              مسح
+              إلغاء القفل بكلمة المرور
             </button>
 
-            <!-- Digit 0 -->
+            <!-- Password Fallback Button (Navigates to /login) -->
             <button
               type="button"
-              (click)="onPressDigit('0')"
-              class="w-[52px] h-[52px] rounded-full flex items-center justify-center text-lg font-bold
-                     bg-[#E9EFEB] dark:bg-[#26292E] text-[#111315] dark:text-[#F4EFF8]
-                     hover:bg-[#DCE4DE] dark:hover:bg-[#34383F] active:scale-95
-                     transition-all shadow-sm cursor-pointer focus:outline-none"
+              (click)="onFallbackToPassword()"
+              class="w-full min-h-[44px] px-4 py-2 rounded-full text-xs font-bold
+                     border border-[#D1D9D3] dark:border-[#453157]
+                     text-[#5A6860] dark:text-[#B9AFC2]
+                     hover:text-[#111315] dark:hover:text-white
+                     hover:bg-[#F3F5F3] dark:hover:bg-[#26292E]
+                     transition-all cursor-pointer shadow-sm focus:outline-none"
             >
-              0
+              تسجيل الخروج والدخول بكلمة المرور
             </button>
-
-            <!-- Backspace Button -->
-            <button
-              type="button"
-              (click)="onBackspace()"
-              class="w-[52px] h-[52px] rounded-full flex items-center justify-center
-                     bg-[#E9EFEB] dark:bg-[#26292E] text-[#5A6860] dark:text-[#8E9B93]
-                     hover:bg-[#DCE4DE] dark:hover:bg-[#34383F] active:scale-95
-                     transition-all shadow-sm cursor-pointer focus:outline-none"
-              title="حذف رقم"
-            >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414-6.414A2 2 0 0110.828 5H20a2 2 0 012 2v10a2 2 0 01-2 2h-9.172a2 2 0 01-1.414-.586L3 12z" />
-              </svg>
-            </button>
-          </div>
-
-          <!-- Password Fallback Button (Navigates to /login) -->
-          <button
-            type="button"
-            (click)="onFallbackToPassword()"
-            class="w-full min-h-[44px] px-4 py-2 rounded-full text-xs font-bold
-                   border border-[#D1D9D3] dark:border-[#453157]
-                   text-[#5A6860] dark:text-[#B9AFC2]
-                   hover:text-[#111315] dark:hover:text-white
-                   hover:bg-[#F3F5F3] dark:hover:bg-[#26292E]
-                   transition-all cursor-pointer shadow-sm focus:outline-none"
-          >
-            تسجيل الخروج والدخول بكلمة المرور
-          </button>
+          }
         </div>
       </div>
     }
@@ -198,8 +288,21 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
   readonly lockService = inject(LockService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly restoration = inject(SessionRestorationService, { optional: true });
 
   readonly isVisible = computed(() => this.lockService.isLocked() || this.auth.isLocked());
+
+  readonly isPasswordUnlockActive = signal<boolean>(false);
+  readonly unlockPassword = signal<string>('');
+
+  readonly configuredPinLength = computed<number | null>(() => {
+    return this.auth.terminalStatus()?.pinLength ?? this.auth.pinLength() ?? null;
+  });
+
+  readonly pinDots = computed<number[]>(() => {
+    const len = this.configuredPinLength();
+    return len ? Array.from({ length: len }, (_, i) => i) : [0, 1, 2, 3, 4, 5];
+  });
 
   readonly enteredPin = signal<string>('');
   readonly errorMessage = signal<string | null>(null);
@@ -236,9 +339,15 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
     }
   }
 
+  private autoSubmitTimer: any = null;
+
   ngOnDestroy(): void {
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
+    }
+    if (this.autoSubmitTimer) {
+      clearTimeout(this.autoSubmitTimer);
+      this.autoSubmitTimer = null;
     }
   }
 
@@ -255,6 +364,11 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
     } else if (event.key === 'Backspace') {
       this.onBackspace();
       event.preventDefault();
+    } else if (event.key === 'Enter') {
+      if (this.enteredPin().length >= 4) {
+        this.onConfirmSubmit();
+        event.preventDefault();
+      }
     } else if (event.key === 'Escape' || event.key === 'Delete') {
       this.onClearPin();
       event.preventDefault();
@@ -262,28 +376,98 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
   }
 
   onPressDigit(digit: string): void {
-    if (this.enteredPin().length >= 4) {
+    if (this.isSubmitting() || this.isLockedOut()) {
+      return;
+    }
+
+    const expectedLen = this.configuredPinLength();
+    if (this.enteredPin().length >= (expectedLen ?? 6)) {
       return;
     }
 
     this.errorMessage.set(null);
+    if (this.autoSubmitTimer) {
+      clearTimeout(this.autoSubmitTimer);
+      this.autoSubmitTimer = null;
+    }
+
     const updated = this.enteredPin() + digit;
     this.enteredPin.set(updated);
 
-    if (updated.length === 4) {
-      this.submitPin(updated);
+    if (expectedLen != null) {
+      if (updated.length >= expectedLen) {
+        this.submitPin(updated);
+      }
+    } else {
+      if (updated.length === 6) {
+        this.submitPin(updated);
+      }
     }
   }
 
+  onConfirmSubmit(): void {
+    if (this.autoSubmitTimer) {
+      clearTimeout(this.autoSubmitTimer);
+      this.autoSubmitTimer = null;
+    }
+    if (this.enteredPin().length >= 4 && !this.isSubmitting() && !this.isLockedOut()) {
+      this.submitPin(this.enteredPin());
+    }
+  }
+
+  onUnlockPasswordInput(event: Event): void {
+    const val = (event.target as HTMLInputElement).value;
+    this.unlockPassword.set(val);
+  }
+
+  submitUnlockWithPassword(): void {
+    const pwd = this.unlockPassword().trim();
+    if (!pwd || this.isSubmitting() || this.isLockedOut()) return;
+
+    this.isSubmitting.set(true);
+    this.errorMessage.set(null);
+
+    this.auth.unlockTerminalWithPassword(pwd).subscribe({
+      next: () => {
+        this.isSubmitting.set(false);
+        this.unlockPassword.set('');
+        this.isPasswordUnlockActive.set(false);
+        this.failedAttempts.set(0);
+        this.lockService.unlockTerminal();
+        this.auth.setLocked(false);
+        this.toast.showSuccess('تم إلغاء قفل نقطة البيع بنجاح');
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        this.errorMessage.set(err.parsedError?.detail || 'كلمة المرور غير صحيحة.');
+      }
+    });
+  }
+
   onBackspace(): void {
+    if (this.autoSubmitTimer) {
+      clearTimeout(this.autoSubmitTimer);
+      this.autoSubmitTimer = null;
+    }
     const current = this.enteredPin();
     if (current.length > 0) {
       this.enteredPin.set(current.slice(0, -1));
       this.errorMessage.set(null);
+      if (current.length - 1 >= 4) {
+        this.autoSubmitTimer = setTimeout(() => {
+          if (this.enteredPin().length >= 4 && !this.isSubmitting()) {
+            this.submitPin(this.enteredPin());
+          }
+        }, 700);
+      }
     }
   }
 
   onClearPin(): void {
+    if (this.autoSubmitTimer) {
+      clearTimeout(this.autoSubmitTimer);
+      this.autoSubmitTimer = null;
+    }
     this.enteredPin.set('');
     this.errorMessage.set(null);
   }
@@ -301,11 +485,18 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
         this.auth.setLocked(false);
         this.toast.showSuccess('تم إلغاء قفل نقطة البيع بنجاح');
 
-        // Restore user to Dashboard/Home (or accessible fallback) rather than automatically opening POS
+        // Restore user to original destination or Dashboard/Home
+        const snapshot = this.restoration?.getSnapshot();
         const defaultRoute = this.auth.hasSection('Dashboard')
           ? '/dashboard'
           : (this.auth.hasSection('Sales') ? '/pos' : '/products');
-        this.router.navigateByUrl(defaultRoute);
+        const candidateRoute = snapshot?.previousRoute;
+        let destination = defaultRoute;
+        if (candidateRoute && candidateRoute !== '/' && !candidateRoute.startsWith('/login')) {
+          destination = candidateRoute;
+        }
+        this.restoration?.clearSnapshot();
+        this.router.navigateByUrl(destination);
       },
       error: (err) => {
         this.isSubmitting.set(false);
@@ -315,7 +506,7 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
         this.failedAttempts.set(attempts);
 
         const errorCode = err.parsedError?.raw?.code;
-        if (errorCode === 'MEMBERSHIP_PIN_LOCKED_OUT' || attempts >= 5) {
+        if (errorCode === 'MEMBERSHIP_PIN_LOCKED_OUT' || errorCode === 'MEMBERSHIP_LOCKED_OUT' || attempts >= 5) {
           this.startLockoutTimer(900); // 15 minutes lockout
           this.errorMessage.set('تم قفل حسابك لتكرار المحاولات الخاطئة.');
         } else {

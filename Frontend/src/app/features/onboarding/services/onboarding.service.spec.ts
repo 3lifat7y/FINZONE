@@ -56,40 +56,28 @@ describe('OnboardingService', () => {
       expect(tooLong.errorCode).toBe('INVALID_LENGTH');
     });
 
-    it('should reject repeating digits PIN like 1111, 00000, 999999', () => {
-      expect(service.validatePinStrength('1111').isValid).toBeFalse();
-      expect(service.validatePinStrength('1111').errorCode).toBe('WEAK_PIN_REPEATING_DIGITS');
-
-      expect(service.validatePinStrength('00000').isValid).toBeFalse();
-      expect(service.validatePinStrength('00000').errorCode).toBe('WEAK_PIN_REPEATING_DIGITS');
-
-      expect(service.validatePinStrength('999999').isValid).toBeFalse();
-      expect(service.validatePinStrength('999999').errorCode).toBe('WEAK_PIN_REPEATING_DIGITS');
+    it('should accept repeating digits PIN like 0000, 1111, 00000, 999999', () => {
+      expect(service.validatePinStrength('0000').isValid).toBeTrue();
+      expect(service.validatePinStrength('1111').isValid).toBeTrue();
+      expect(service.validatePinStrength('00000').isValid).toBeTrue();
+      expect(service.validatePinStrength('999999').isValid).toBeTrue();
     });
 
-    it('should reject sequential ascending or descending PIN like 1234, 4321, 12345, 654321', () => {
-      expect(service.validatePinStrength('1234').isValid).toBeFalse();
-      expect(service.validatePinStrength('1234').errorCode).toBe('WEAK_PIN_SEQUENTIAL');
-
-      expect(service.validatePinStrength('4321').isValid).toBeFalse();
-      expect(service.validatePinStrength('4321').errorCode).toBe('WEAK_PIN_SEQUENTIAL');
-
-      expect(service.validatePinStrength('12345').isValid).toBeFalse();
-      expect(service.validatePinStrength('12345').errorCode).toBe('WEAK_PIN_SEQUENTIAL');
-
-      expect(service.validatePinStrength('654321').isValid).toBeFalse();
-      expect(service.validatePinStrength('654321').errorCode).toBe('WEAK_PIN_SEQUENTIAL');
+    it('should accept sequential ascending or descending PIN like 1234, 4321, 12345, 654321, 123456', () => {
+      expect(service.validatePinStrength('1234').isValid).toBeTrue();
+      expect(service.validatePinStrength('4321').isValid).toBeTrue();
+      expect(service.validatePinStrength('12345').isValid).toBeTrue();
+      expect(service.validatePinStrength('654321').isValid).toBeTrue();
+      expect(service.validatePinStrength('123456').isValid).toBeTrue();
     });
 
-    it('should reject repeating patterns like 1212, 121212, 123123', () => {
-      expect(service.validatePinStrength('1212').isValid).toBeFalse();
-      expect(service.validatePinStrength('1212').errorCode).toBe('WEAK_PIN_REPEATING_PATTERN');
-
-      expect(service.validatePinStrength('121212').isValid).toBeFalse();
-      expect(service.validatePinStrength('121212').errorCode).toBe('WEAK_PIN_REPEATING_PATTERN');
-
-      expect(service.validatePinStrength('123123').isValid).toBeFalse();
-      expect(service.validatePinStrength('123123').errorCode).toBe('WEAK_PIN_REPEATING_PATTERN');
+    it('should accept repeating patterns and keyboard combinations like 1212, 2580, 121212, 123123, 987654, 000123', () => {
+      expect(service.validatePinStrength('1212').isValid).toBeTrue();
+      expect(service.validatePinStrength('2580').isValid).toBeTrue();
+      expect(service.validatePinStrength('121212').isValid).toBeTrue();
+      expect(service.validatePinStrength('123123').isValid).toBeTrue();
+      expect(service.validatePinStrength('987654').isValid).toBeTrue();
+      expect(service.validatePinStrength('000123').isValid).toBeTrue();
     });
 
     it('should accept arbitrary valid 4, 5, and 6-digit PINs and preserve leading zeros', () => {
@@ -100,15 +88,13 @@ describe('OnboardingService', () => {
       expect(service.validatePinStrength('084912').isValid).toBeTrue();
     });
 
-    it('should normalize Eastern Arabic digits before validating', () => {
+    it('should normalize Eastern Arabic digits before validating and accept any valid combination', () => {
       // ٤٠٦٠ = 4060 (valid)
       expect(service.validatePinStrength('٤٠٦٠').isValid).toBeTrue();
-      // ١٢٣٤ = 1234 (sequential weak PIN rejected)
-      expect(service.validatePinStrength('١٢٣٤').isValid).toBeFalse();
-      expect(service.validatePinStrength('١٢٣٤').errorCode).toBe('WEAK_PIN_SEQUENTIAL');
-      // ٠٠٠٠ = 0000 (repeating weak PIN rejected)
-      expect(service.validatePinStrength('٠٠٠٠').isValid).toBeFalse();
-      expect(service.validatePinStrength('٠٠٠٠').errorCode).toBe('WEAK_PIN_REPEATING_DIGITS');
+      // ١٢٣٤ = 1234 (sequential PIN now accepted)
+      expect(service.validatePinStrength('١٢٣٤').isValid).toBeTrue();
+      // ٠٠٠٠ = 0000 (repeating PIN now accepted)
+      expect(service.validatePinStrength('٠٠٠٠').isValid).toBeTrue();
     });
   });
 

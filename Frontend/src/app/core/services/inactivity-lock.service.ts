@@ -1,4 +1,4 @@
-import { Injectable, NgZone, inject, OnDestroy, signal } from '@angular/core';
+import { Injectable, NgZone, inject, OnDestroy, signal, effect } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { LockService } from './lock.service';
@@ -44,6 +44,16 @@ export class InactivityLockService implements OnDestroy {
   constructor() {
     this.initWatchdog();
     this.syncWithBackend();
+
+    effect(() => {
+      const isAuth = this.authService.isAuthenticated();
+      const isLocked = this.isTerminalLocked();
+      if (isAuth && !isLocked) {
+        this.resetWatchdog();
+      } else if (!isAuth || isLocked) {
+        this.stopWatchdog();
+      }
+    });
   }
 
   private getInitialDurationMinutes(): number {
@@ -209,11 +219,16 @@ export class InactivityLockService implements OnDestroy {
     // 1. Capture non-sensitive navigation state and active draft (never save /login)
     this.restoration.saveSnapshot(currentUrl);
 
-    // 2. Set lock state and reason
+    // 2. Set lock state and reason locally and update auth state
     this.lockService.lockTerminal(reason, cairoTime);
+    this.authService.setLocked(true);
 
-    // 3. Completely purge JWT and active session claims
-    this.authService.clearSession();
+    // 3. Inform backend server to lock session asynchronously
+    if (this.authService.sessionId()) {
+      this.authService.lockTerminal(reason).subscribe({
+        error: () => {}
+      });
+    }
 
     // 4. Stop watchdog timer while in locked state to prevent rapid timeout loops
     this.stopWatchdog();

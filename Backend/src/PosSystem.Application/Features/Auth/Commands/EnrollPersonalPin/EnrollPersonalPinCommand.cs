@@ -2,13 +2,14 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Domain.Constants;
 using PosSystem.Domain.Entities;
 using PosSystem.Domain.Exceptions;
 
 namespace PosSystem.Application.Features.Auth.Commands.EnrollPersonalPin;
 
-public record EnrollPersonalPinCommand(Guid MembershipId, string Pin) : IRequest;
+public record EnrollPersonalPinCommand(Guid MembershipId, string Pin) : IRequest<EnrollPersonalPinResponseDto>;
 
 public class EnrollPersonalPinCommandValidator : AbstractValidator<EnrollPersonalPinCommand>
 {
@@ -32,23 +33,29 @@ public class EnrollPersonalPinCommandValidator : AbstractValidator<EnrollPersona
     }
 }
 
-public class EnrollPersonalPinCommandHandler : IRequestHandler<EnrollPersonalPinCommand>
+public class EnrollPersonalPinCommandHandler : IRequestHandler<EnrollPersonalPinCommand, EnrollPersonalPinResponseDto>
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentUserService _currentUserService;
     private readonly IPersonalPinService _pinService;
+    private readonly IRefreshTokenService? _refreshTokenService;
+    private readonly IJwtTokenService _jwtTokenService;
 
     public EnrollPersonalPinCommandHandler(
         IApplicationDbContext context,
         ICurrentUserService currentUserService,
-        IPersonalPinService pinService)
+        IPersonalPinService pinService,
+        IJwtTokenService jwtTokenService,
+        IRefreshTokenService? refreshTokenService = null)
     {
         _context = context;
         _currentUserService = currentUserService;
         _pinService = pinService;
+        _jwtTokenService = jwtTokenService;
+        _refreshTokenService = refreshTokenService;
     }
 
-    public async Task Handle(EnrollPersonalPinCommand request, CancellationToken cancellationToken)
+    public async Task<EnrollPersonalPinResponseDto> Handle(EnrollPersonalPinCommand request, CancellationToken cancellationToken)
     {
         var currentUserId = _currentUserService.UserId;
         if (!currentUserId.HasValue)
@@ -87,8 +94,50 @@ public class EnrollPersonalPinCommandHandler : IRequestHandler<EnrollPersonalPin
         var normalizedPin = _pinService.NormalizeAndValidatePin(request.Pin);
         var (pinHash, salt, pepperVersion) = _pinService.HashPin(normalizedPin);
 
-        membership.EnrollPin(pinHash, salt, "SHA512", 220000, pepperVersion);
+        membership.EnrollPin(pinHash, salt, "SHA512", 220000, pepperVersion, (byte)normalizedPin.Length);
+
+        // If enrolling for the current authenticated user, establish the persistent terminal session and refresh token
+        if (membership.UserId == currentUserId.Value)
+        {
+            var user = await _context.AppUsers
+                .Include(u => u.SectionPermissions)
+                .FirstOrDefaultAsync(u => u.Id == currentUserId.Value, cancellationToken);
+
+            if (user != null)
+            {
+                var session = new TerminalSession(membership.TenantId, user.Id, membership.Id, "DefaultDevice");
+                _context.TerminalSessions.Add(session);
+
+                string rawRt = string.Empty;
+                if (_refreshTokenService != null)
+                {
+                    var (token, entity) = _refreshTokenService.CreateRefreshToken(session.Id, user.Id, membership.TenantId);
+                    rawRt = token;
+                    _context.RefreshTokens.Add(entity);
+                }
+
+                await _context.SaveChangesAsync(cancellationToken);
+
+                var (sessionToken, expiresAtUtc) = _jwtTokenService.GenerateSessionToken(user, membership, session);
+
+                return new EnrollPersonalPinResponseDto(
+                    sessionToken,
+                    rawRt,
+                    expiresAtUtc,
+                    session.Id,
+                    membership.Id,
+                    membership.TenantId);
+            }
+        }
 
         await _context.SaveChangesAsync(cancellationToken);
+
+        return new EnrollPersonalPinResponseDto(
+            string.Empty,
+            string.Empty,
+            DateTime.MinValue,
+            Guid.Empty,
+            membership.Id,
+            membership.TenantId);
     }
 }

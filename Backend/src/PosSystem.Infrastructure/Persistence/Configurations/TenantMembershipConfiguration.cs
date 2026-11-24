@@ -58,6 +58,9 @@ public class TenantMembershipConfiguration : IEntityTypeConfiguration<TenantMemb
             .HasDefaultValue("v1")
             .IsRequired();
 
+        builder.Property(m => m.PinLength)
+            .IsRequired(false);
+
         builder.Property(m => m.FailedPinAttempts)
             .HasDefaultValue(0)
             .IsRequired();

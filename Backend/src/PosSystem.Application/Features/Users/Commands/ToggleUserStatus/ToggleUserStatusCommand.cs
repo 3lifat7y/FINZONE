@@ -43,14 +43,19 @@ public class ToggleUserStatusCommandHandler : IRequestHandler<ToggleUserStatusCo
             }
         }
 
-        // Phase 04: Validate that store does not deactivate its last active TenantOwner
-        if (!request.IsActive && _currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
+        // Phase 04 / Multi-Tenant: Store-scoped status toggling
+        if (_currentUserService.TenantId.HasValue && _currentUserService.TenantId.Value != Guid.Empty)
         {
             var tenantId = _currentUserService.TenantId.Value;
             var membership = await _context.TenantMemberships
-                .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == request.Id && m.IsActive, cancellationToken);
+                .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == request.Id, cancellationToken);
 
-            if (membership != null && membership.Role == StoreRoles.TenantOwner)
+            if (membership == null)
+            {
+                throw new EntityNotFoundException(nameof(AppUser), request.Id);
+            }
+
+            if (!request.IsActive && membership.Role == StoreRoles.TenantOwner && membership.IsActive)
             {
                 var otherActiveOwners = await _context.TenantMemberships
                     .CountAsync(m => m.TenantId == tenantId && m.UserId != request.Id && m.Role == StoreRoles.TenantOwner && m.IsActive, cancellationToken);
@@ -63,10 +68,36 @@ public class ToggleUserStatusCommandHandler : IRequestHandler<ToggleUserStatusCo
                 }
             }
 
-            if (membership != null)
+            if (request.IsActive)
+            {
+                if (membership.Status == MembershipStatus.Deactivated)
+                {
+                    if (!string.IsNullOrWhiteSpace(membership.PinHash))
+                    {
+                        membership.Activate();
+                    }
+                    else
+                    {
+                        membership.RestorePendingPinEnrollment();
+                    }
+                }
+                user.Activate();
+            }
+            else
             {
                 membership.Deactivate();
+
+                var otherActiveMemberships = await _context.TenantMemberships
+                    .AnyAsync(m => m.TenantId != tenantId && m.UserId == request.Id && m.IsActive, cancellationToken);
+
+                if (!otherActiveMemberships && user.Role != Roles.Admin)
+                {
+                    user.Deactivate();
+                }
             }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return Unit.Value;
         }
 
         if (request.IsActive)

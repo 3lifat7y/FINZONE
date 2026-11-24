@@ -22,6 +22,7 @@ public class TenantMembership : AuditableEntity<Guid>, IAggregateRoot
     public string HashAlgorithm { get; private set; } = "SHA512";
     public int Iterations { get; private set; } = 220000;
     public string PepperVersion { get; private set; } = "v1";
+    public byte? PinLength { get; private set; }
 
     public int FailedPinAttempts { get; private set; } = 0;
     public DateTime? LockoutEndUtc { get; private set; }
@@ -80,7 +81,7 @@ public class TenantMembership : AuditableEntity<Guid>, IAggregateRoot
         IncrementTokenVersion();
     }
 
-    public void EnrollPin(string pinHash, string pinSalt, string hashAlgorithm = "SHA512", int iterations = 220000, string pepperVersion = "v1")
+    public void EnrollPin(string pinHash, string pinSalt, string hashAlgorithm = "SHA512", int iterations = 220000, string pepperVersion = "v1", byte? pinLength = null)
     {
         if (string.IsNullOrWhiteSpace(pinHash))
             throw new BusinessRuleValidationException("PIN_HASH_REQUIRED", "PIN hash cannot be empty.");
@@ -92,6 +93,7 @@ public class TenantMembership : AuditableEntity<Guid>, IAggregateRoot
         HashAlgorithm = hashAlgorithm;
         Iterations = iterations;
         PepperVersion = pepperVersion;
+        PinLength = pinLength;
         Status = MembershipStatus.Active;
         IsActive = true;
         FailedPinAttempts = 0;
@@ -99,10 +101,20 @@ public class TenantMembership : AuditableEntity<Guid>, IAggregateRoot
         IncrementTokenVersion();
     }
 
+    public void UpdatePinLengthIfNull(byte length)
+    {
+        if (!PinLength.HasValue && length >= 4 && length <= 6)
+        {
+            PinLength = length;
+            IncrementTokenVersion();
+        }
+    }
+
     public void ResetPinCredentialsForLossOrCompromise(string activePepperVersion)
     {
         PinHash = null;
         PinSalt = null;
+        PinLength = null;
         PepperVersion = activePepperVersion;
         Status = MembershipStatus.PendingPinEnrollment;
         IsActive = false;
@@ -113,6 +125,13 @@ public class TenantMembership : AuditableEntity<Guid>, IAggregateRoot
 
     public void RecordFailedPinAttempt(DateTime utcNow, int maxAttempts = 5, int lockoutMinutes = 15)
     {
+        // Safe reset if the previous lockout period has already elapsed
+        if (LockoutEndUtc.HasValue && utcNow >= LockoutEndUtc.Value)
+        {
+            FailedPinAttempts = 0;
+            LockoutEndUtc = null;
+        }
+
         FailedPinAttempts++;
         if (FailedPinAttempts >= maxAttempts)
         {
@@ -138,6 +157,15 @@ public class TenantMembership : AuditableEntity<Guid>, IAggregateRoot
 
         Status = MembershipStatus.Active;
         IsActive = true;
+        IncrementTokenVersion();
+    }
+
+    public void RestorePendingPinEnrollment()
+    {
+        Status = MembershipStatus.PendingPinEnrollment;
+        IsActive = false;
+        FailedPinAttempts = 0;
+        LockoutEndUtc = null;
         IncrementTokenVersion();
     }
 

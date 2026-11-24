@@ -6,6 +6,7 @@ describe('LockService', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [LockService]
     });
@@ -14,6 +15,7 @@ describe('LockService', () => {
 
   afterEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('should be created with unlocked state by default', () => {

@@ -2184,6 +2184,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<byte?>("PinLength")
+                        .HasColumnType("tinyint");
+
                     b.Property<string>("PinSalt")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
@@ -2192,6 +2195,13 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SalesVisibilityScope")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("OwnSalesOnly");
 
                     b.Property<string>("Status")
                         .IsRequired()

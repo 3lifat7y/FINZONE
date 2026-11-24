@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, N
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { interval, Subscription } from 'rxjs';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { PosService } from '../../core/services/pos.service';
@@ -14,6 +15,25 @@ import { ActiveDraftsDrawerComponent } from '../pos/active-drafts-drawer.compone
 import { DailySalesReportModalComponent } from './daily-sales-report-modal.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
+
+export interface DashboardDestination {
+  id: string;
+  title: string;
+  subtitle: string;
+  route: string;
+  iconSvg: string;
+  safeIconSvg?: SafeHtml;
+  section: string;
+  adminOnly?: boolean;
+}
+
+export interface DashboardGroup {
+  id: string;
+  title: string;
+  iconSvg: string;
+  safeIconSvg?: SafeHtml;
+  destinations: DashboardDestination[];
+}
 
 /**
  * Operational Dashboard Overview Component
@@ -145,10 +165,80 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         </div>
       }
 
-      <!-- Daily Cairo Summary Metrics Cards (6-Grid) -->
+      <!-- ========================================================================= -->
+      <!-- OPERATIONAL HUBS & CORE DESTINATIONS (Tablet Redesign - All 11 Sections)  -->
+      <!-- ========================================================================= -->
+      <div class="space-y-4" data-testid="dashboard-operational-destinations">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#E9FF78] shadow-[0_0_8px_rgba(233,255,120,0.8)]"></span>
+            <h2 class="text-base sm:text-lg font-bold text-[#111315] dark:text-[#F4EFF8] tracking-tight">
+              أقسام ووجهات النظام التشغيلية
+            </h2>
+          </div>
+          <span class="text-xs text-[#5A6860] dark:text-[#9BAAA0] font-medium hidden sm:inline">
+            الوصول المباشر لكافة وحدات إدارة المتجر
+          </span>
+        </div>
+
+        <!-- Groups Grid (2 groups per row on large tablet/desktop, 1 per row on small/standard tablet) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          @for (group of visibleOperationalGroups(); track group.id) {
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-xs space-y-3 flex flex-col justify-between">
+              <!-- Group Header -->
+              <div class="flex items-center justify-between border-b border-[#E2E8E3] dark:border-[#2D3339] pb-2.5 px-0.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-[#E9EFEB] dark:bg-[#25292E] text-[#111315] dark:text-[#E9FF78] flex items-center justify-center text-xs flex-shrink-0" [innerHTML]="group.safeIconSvg"></span>
+                  <h3 class="text-xs sm:text-sm font-bold text-[#111315] dark:text-[#F3F5F3]">{{ group.title }}</h3>
+                </div>
+                <span class="text-[10px] sm:text-xs font-mono font-semibold text-[#5A6860] dark:text-[#9BAAA0] bg-[#F3F5F3] dark:bg-[#25292E] px-2 py-0.5 rounded-full border border-[#D0DCD2] dark:border-[#2D3339]">
+                  {{ group.destinations.length }} وجهات
+                </span>
+              </div>
+
+              <!-- Destination Cards Responsive Grid -->
+              <div
+                class="grid gap-2.5 sm:gap-3"
+                [ngClass]="group.destinations.length === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3'"
+              >
+                @for (card of group.destinations; track card.route; let cardIdx = $index) {
+                  <a
+                    [routerLink]="card.route"
+                    class="group p-3 sm:p-3.5 rounded-xl bg-[#F8FAF9] dark:bg-[#242A30] border border-[#E2E8E3] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#E9FF78] hover:shadow-md active:scale-[0.98] transition-all flex flex-col justify-between min-h-[100px] sm:min-h-[110px] cursor-pointer"
+                    [class.sm:col-span-2]="group.destinations.length === 3 && cardIdx === 2"
+                    [class.md:col-span-1]="group.destinations.length === 3 && cardIdx === 2"
+                    data-testid="dashboard-destination-card" [attr.data-card-id]="card.id"
+                  >
+                    <!-- Card Top: Icon & Arrow -->
+                    <div class="flex items-center justify-between mb-2">
+                      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white dark:bg-[#1C1F23] text-[#111315] dark:text-[#E9FF78] group-hover:bg-[#E9FF78] group-hover:text-[#111315] flex items-center justify-center transition-colors shadow-2xs border border-[#E2E8E3] dark:border-[#2D3339]" [innerHTML]="card.safeIconSvg">
+                      </div>
+                      <span class="w-5 h-5 rounded-full text-[#8B9690] group-hover:text-[#111315] dark:group-hover:text-[#E9FF78] flex items-center justify-center transition-transform group-hover:translate-x-[-2px]">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                      </span>
+                    </div>
+
+                    <!-- Card Bottom: Title & Subtitle (Complete description without clipping) -->
+                    <div>
+                      <h4 class="text-xs sm:text-sm font-bold text-[#111315] dark:text-[#F4EFF8] group-hover:text-amber-700 dark:group-hover:text-[#E9FF78] transition-colors leading-snug">
+                        {{ card.title }}
+                      </h4>
+                      <p class="text-[10px] sm:text-[11px] text-[#555E57] dark:text-[#9BAAA0] mt-0.5 leading-relaxed line-clamp-2">
+                        {{ card.subtitle }}
+                      </p>
+                    </div>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Daily Cairo Summary Metrics Cards (Responsive Tablet Grid) -->
       @if (dashboardService.isLoading() && !dashboardService.summary()) {
         <!-- Skeleton Loading Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5" [ngClass]="authService.hasSection('Sales') ? 'lg:grid-cols-6' : 'lg:grid-cols-5'">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-3.5">
           @for (i of (authService.hasSection('Sales') ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]); track i) {
             <div class="h-28 rounded-2xl bg-[#F3F5F3] dark:bg-[#25292E]/40 border border-[#D0DCD2] dark:border-[#2D3339] p-4 animate-pulse space-y-3">
               <div class="h-3 w-16 bg-[#D0DCD2] dark:bg-[#453157] rounded"></div>
@@ -158,7 +248,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           }
         </div>
       } @else {
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5" [ngClass]="authService.hasSection('Sales') ? 'lg:grid-cols-6' : 'lg:grid-cols-5'">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-3.5">
           <!-- Card 1: Total Sales Today (Cairo) -->
           <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-amber-500 shadow-sm flex flex-col justify-between hover:scale-[1.01] transition-transform">
             <div class="text-[11px] font-bold text-[#555E57] dark:text-[#B9AFC2]">إجمالي مبيعات اليوم</div>
@@ -395,7 +485,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                             <button
                               type="button"
                               (click)="navigateTo('/sales/' + inv.id)"
-                              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#F2BE45] text-[#111315] dark:text-[#F4EFF8] text-xs transition-colors cursor-pointer"
+                              class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#F2BE45] text-[#111315] dark:text-[#F4EFF8] text-xs transition-colors cursor-pointer"
                               title="عرض تفاصيل الفاتورة والمواد"
                             >
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
@@ -405,7 +495,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                             <button
                               type="button"
                               (click)="printInvoiceReceipt(inv.id)"
-                              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs transition-colors cursor-pointer shadow-sm"
+                              class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center p-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs transition-colors cursor-pointer shadow-sm"
                               title="طباعة الإيصال البسيط (DEC-07)"
                             >
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -416,7 +506,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                               <button
                                 type="button"
                                 (click)="navigateTo('/sales/credit/' + inv.id + '/pay')"
-                                class="min-h-[32px] px-2.5 py-1 inline-flex items-center justify-center rounded-lg bg-amber-100 dark:bg-[#78350F]/60 border border-amber-400 dark:border-[#F59E0B] hover:bg-amber-400 hover:text-[#100B18] text-amber-900 dark:text-[#FCD34D] text-xs font-bold transition-all cursor-pointer"
+                                class="min-h-[36px] sm:min-h-[38px] px-3 py-1.5 inline-flex items-center justify-center rounded-lg bg-amber-100 dark:bg-[#78350F]/60 border border-amber-400 dark:border-[#F59E0B] hover:bg-amber-400 hover:text-[#100B18] text-amber-900 dark:text-[#FCD34D] text-xs font-bold transition-all cursor-pointer"
                                 title="تحصيل المبلغ المتبقي"
                               >
                                 سداد
@@ -708,6 +798,7 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
   private readonly posService = inject(PosService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly searchQuery = signal<string>('');
   readonly isDraftsDrawerOpen = signal<boolean>(false);
@@ -716,6 +807,153 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
   readonly activeReceipt = signal<SimpleSalesReceiptDto | null>(null);
 
   private refreshSubscription?: Subscription;
+  readonly allOperationalGroups: DashboardGroup[] = [
+    {
+      id: 'sales-group',
+      title: 'المبيعات',
+      iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>',
+      destinations: [
+        {
+          id: 'sales-history',
+          title: 'سجل المبيعات',
+          subtitle: 'مراجعة وتدقيق فواتير المبيعات السابقة والإيرادات',
+          route: '/sales',
+          section: 'Sales',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>'
+        },
+        {
+          id: 'sales-credit',
+          title: 'أجل المبيعات',
+          subtitle: 'متابعة وتحصيل الفواتير والديون الآجلة للعملاء',
+          route: '/sales/credit',
+          section: 'Sales',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>'
+        },
+        {
+          id: 'sales-returns',
+          title: 'المرتجعات',
+          subtitle: 'إدارة واستبدال مرتجعات مبيعات العملاء',
+          route: '/returns',
+          section: 'Sales',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>'
+        }
+      ]
+    },
+    {
+      id: 'products-inventory-group',
+      title: 'المنتجات والمخزون',
+      iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>',
+      destinations: [
+        {
+          id: 'products-catalog',
+          title: 'دليل المنتجات',
+          subtitle: 'كتالوج المنتجات والباركود وقوائم الأسعار',
+          route: '/products',
+          section: 'Products',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>'
+        },
+        {
+          id: 'categories-master',
+          title: 'التصنيفات',
+          subtitle: 'تبويب وتصنيف الأقسام والمنتجات لتسهيل الفرز',
+          route: '/categories',
+          section: 'Categories',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>'
+        },
+        {
+          id: 'stock-adjustment',
+          title: 'ضبط المخزون',
+          subtitle: 'مراقبة وجرد وتعديل الأرصدة الفعلية وضبط الفروقات',
+          route: '/inventory',
+          section: 'Inventory',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2m0 10V7m6 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>'
+        }
+      ]
+    },
+    {
+      id: 'purchases-group',
+      title: 'المشتريات',
+      iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293h3.172a1 1 0 00.707-.293l2.414-2.414A1 1 0 0116.586 13H19"/></svg>',
+      destinations: [
+        {
+          id: 'purchases-intake',
+          title: 'المشتريات والتوريد',
+          subtitle: 'تسجيل واستلام فواتير المشتريات وتوريد البضاعة',
+          route: '/purchases',
+          section: 'Purchases',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293h3.172a1 1 0 00.707-.293l2.414-2.414A1 1 0 0116.586 13H19"/></svg>'
+        },
+        {
+          id: 'suppliers-registry',
+          title: 'الموردون',
+          subtitle: 'سجل الموردين وبيانات الاتصال والأرصدة الدائنة',
+          route: '/suppliers',
+          section: 'Suppliers',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>'
+        }
+      ]
+    },
+    {
+      id: 'system-management-group',
+      title: 'إدارة النظام',
+      iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>',
+      destinations: [
+        {
+          id: 'customers-registry',
+          title: 'سجل العملاء',
+          subtitle: 'إدارة بيانات العملاء والديون والأرصدة',
+          route: '/customers',
+          section: 'Customers',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>'
+        },
+        {
+          id: 'system-settings',
+          title: 'إعداد النظام',
+          subtitle: 'تكوين بيانات المتجر والطباعة والفرع',
+          route: '/settings',
+          section: 'Settings',
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>'
+        },
+        {
+          id: 'user-management',
+          title: 'إعداد المستخدمين',
+          subtitle: 'إدارة حسابات المشغلين وصلاحيات الأقسام',
+          route: '/settings/users',
+          section: 'Users',
+          adminOnly: true,
+          iconSvg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>'
+        }
+      ]
+    }
+  ];
+
+  readonly visibleOperationalGroups = computed<DashboardGroup[]>(() => {
+    const isAdmin = this.authService.isAdmin();
+    return this.allOperationalGroups
+      .map(group => ({
+        ...group,
+        destinations: group.destinations.filter(item => {
+          if (item.adminOnly) {
+            return isAdmin;
+          }
+          if (item.section === 'Suppliers') {
+            return this.authService.hasSection('Suppliers') || this.authService.hasSection('Purchases');
+          }
+          return this.authService.hasSection(item.section);
+        })
+      }))
+      .filter(group => group.destinations.length > 0);
+  });
+
+  constructor() {
+    for (const group of this.allOperationalGroups) {
+      group.safeIconSvg = this.sanitizer.bypassSecurityTrustHtml(group.iconSvg);
+      for (const dest of group.destinations) {
+        dest.safeIconSvg = this.sanitizer.bypassSecurityTrustHtml(dest.iconSvg);
+      }
+    }
+  }
+
 
   // Filtered today invoices computed signal
   readonly filteredTodayInvoices = computed<TodaySalesInvoiceSummaryDto[]>(() => {

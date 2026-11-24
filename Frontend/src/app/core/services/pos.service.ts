@@ -36,6 +36,15 @@ export class PosService {
   readonly isCompletingSale = signal<boolean>(false);
 
   /**
+   * Reset store-dependent reactive signals upon switching stores or logout.
+   */
+  resetTenantState(): void {
+    this.activeDrafts.set([]);
+    this.activeDraftsCount.set(0);
+    this.industryProfile.set(null);
+  }
+
+  /**
    * Retrieve the current store's industry profile, business activity, and enabled capabilities.
    */
   getStoreIndustryProfile(): Observable<StoreIndustryProfileDto> {

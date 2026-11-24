@@ -2,6 +2,7 @@ import { Injectable, inject, signal, OnDestroy } from '@angular/core';
 import { Subject, Subscription, of, Observable } from 'rxjs';
 import { debounceTime, switchMap, catchError, tap } from 'rxjs/operators';
 import { PurchasesService } from './purchases.service';
+import { TenantStateService } from './tenant-state.service';
 import {
   PurchaseDraftSnapshot,
   PurchaseDraftLineItem,
@@ -17,12 +18,15 @@ export type AutoSaveState = 'UNSAVED' | 'SAVING' | 'SAVED' | 'SAVE_FAILED' | 'LO
  * Purchase Draft Persistence & Auto-Save Service
  * Manages active purchase draft state, resilient localStorage/sessionStorage snapshot caching,
  * and debounced auto-save engine preventing data loss on navigation or refresh.
+ * Scoped by TenantId to prevent cross-store purchase draft bleed.
  */
 @Injectable({
   providedIn: 'root'
 })
 export class PurchaseDraftService implements OnDestroy {
   private readonly purchasesService = inject(PurchasesService);
+  private readonly tenantState = inject(TenantStateService, { optional: true });
+
   private readonly snapshotStorageKey = 'finzone_purchase_draft_snapshot';
   private readonly legacySnapshotStorageKey = 'younes_purchase_draft_snapshot';
   private readonly multiDraftStorageKey = 'finzone_purchase_drafts_multi_v1';
@@ -62,13 +66,43 @@ export class PurchaseDraftService implements OnDestroy {
     this.onDraftCreatedCallback = callback;
   }
 
+  private getActiveTenantId(): string | null {
+    const fromSignal = this.tenantState?.currentTenantId();
+    if (fromSignal) return fromSignal.trim();
+    if (typeof window !== 'undefined') {
+      try {
+        const rawUser = sessionStorage.getItem('finzone_pos_user_info') || localStorage.getItem('finzone_pos_user_info');
+        if (rawUser) {
+          const parsed = JSON.parse(rawUser);
+          if (parsed?.tenantId) return String(parsed.tenantId).trim();
+        }
+      } catch {
+        // Fallback
+      }
+    }
+    return null;
+  }
+
+  private getSnapshotStorageKey(): string {
+    const tid = this.getActiveTenantId();
+    return tid ? `${this.snapshotStorageKey}_${tid}` : this.snapshotStorageKey;
+  }
+
+  private getMultiDraftStorageKey(): string {
+    const tid = this.getActiveTenantId();
+    return tid ? `${this.multiDraftStorageKey}_${tid}` : this.multiDraftStorageKey;
+  }
+
   /**
    * Load snapshot from storage on startup.
    */
   private loadSnapshotFromStorage(): PurchaseDraftSnapshot | null {
     if (typeof window === 'undefined') return null;
     try {
-      const raw = sessionStorage.getItem(this.snapshotStorageKey)
+      const scopedKey = this.getSnapshotStorageKey();
+      const raw = sessionStorage.getItem(scopedKey)
+        || localStorage.getItem(scopedKey)
+        || sessionStorage.getItem(this.snapshotStorageKey)
         || localStorage.getItem(this.snapshotStorageKey)
         || sessionStorage.getItem(this.legacySnapshotStorageKey)
         || localStorage.getItem(this.legacySnapshotStorageKey);
@@ -127,7 +161,10 @@ export class PurchaseDraftService implements OnDestroy {
   private getMultiDraftMap(): Record<string, PurchaseDraftSnapshot> {
     if (typeof window === 'undefined') return {};
     try {
-      const raw = sessionStorage.getItem(this.multiDraftStorageKey)
+      const scopedKey = this.getMultiDraftStorageKey();
+      const raw = sessionStorage.getItem(scopedKey)
+        || localStorage.getItem(scopedKey)
+        || sessionStorage.getItem(this.multiDraftStorageKey)
         || localStorage.getItem(this.multiDraftStorageKey)
         || sessionStorage.getItem(this.legacyMultiDraftStorageKey)
         || localStorage.getItem(this.legacyMultiDraftStorageKey);
@@ -141,8 +178,9 @@ export class PurchaseDraftService implements OnDestroy {
     if (typeof window === 'undefined') return;
     try {
       const serialized = JSON.stringify(map);
-      sessionStorage.setItem(this.multiDraftStorageKey, serialized);
-      localStorage.setItem(this.multiDraftStorageKey, serialized);
+      const scopedKey = this.getMultiDraftStorageKey();
+      sessionStorage.setItem(scopedKey, serialized);
+      localStorage.setItem(scopedKey, serialized);
     } catch {
       // Fallback
     }
@@ -163,8 +201,9 @@ export class PurchaseDraftService implements OnDestroy {
     if (typeof window !== 'undefined') {
       try {
         const serialized = JSON.stringify(snapshot);
-        sessionStorage.setItem(this.snapshotStorageKey, serialized);
-        localStorage.setItem(this.snapshotStorageKey, serialized);
+        const scopedKey = this.getSnapshotStorageKey();
+        sessionStorage.setItem(scopedKey, serialized);
+        localStorage.setItem(scopedKey, serialized);
 
         // Update multi-draft store without overwriting other drafts
         const draftKey = snapshot.draftId
@@ -411,6 +450,9 @@ export class PurchaseDraftService implements OnDestroy {
 
     if (typeof window !== 'undefined') {
       try {
+        const scopedKey = this.getSnapshotStorageKey();
+        sessionStorage.removeItem(scopedKey);
+        localStorage.removeItem(scopedKey);
         sessionStorage.removeItem(this.snapshotStorageKey);
         localStorage.removeItem(this.snapshotStorageKey);
         sessionStorage.removeItem(this.legacySnapshotStorageKey);
@@ -424,6 +466,29 @@ export class PurchaseDraftService implements OnDestroy {
       } catch {
         // Fallback
       }
+    }
+  }
+
+  /**
+   * Purge all local purchase draft caches across tenants.
+   */
+  clearAllDraftCaches(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const cleanStorage = (storage: Storage) => {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < storage.length; i++) {
+          const k = storage.key(i);
+          if (k && (k.startsWith('finzone_purchase_draft') || k.startsWith('younes_purchase_draft'))) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach(k => storage.removeItem(k));
+      };
+      cleanStorage(sessionStorage);
+      cleanStorage(localStorage);
+    } catch {
+      // Fallback
     }
   }
 

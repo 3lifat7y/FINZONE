@@ -46,9 +46,10 @@ public class RotateRefreshTokenCommandHandler : IRequestHandler<RotateRefreshTok
         var (newPlaintextToken, newTokenEntity) = rotationResult.Value;
 
         var session = await _context.TerminalSessions
+            .IgnoreQueryFilters()
             .FirstOrDefaultAsync(s => s.Id == newTokenEntity.TerminalSessionId, cancellationToken);
 
-        if (session == null || !session.IsActive)
+        if (session == null || !session.IsActive || session.TenantId != newTokenEntity.TenantId)
         {
             throw new SessionTerminatedException("تم إنهاء الجلسة. يرجى تسجيل الدخول مجدداً برقم الهاتف وكلمة المرور.");
         }

@@ -411,6 +411,10 @@ export class SidebarComponent {
 
   onNavItemClick(item: NavItem): void {
     this.navItemClick.emit(item);
+    // On tablet portrait (680px <= width < 1024px), if sidebar was manually expanded, collapse back to compact mode on navigation to maximize content workspace
+    if (typeof window !== 'undefined' && window.innerWidth >= 680 && window.innerWidth < 1024 && !this.collapsed() && !this.isMobileDrawer()) {
+      this.toggleCollapse.emit();
+    }
   }
 
   getSafeSvg(svg: string): SafeHtml {

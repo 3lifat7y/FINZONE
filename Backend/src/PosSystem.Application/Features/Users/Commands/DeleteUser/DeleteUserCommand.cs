@@ -57,9 +57,14 @@ public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand, Unit>
         {
             var tenantId = _currentUserService.TenantId.Value;
             var membership = await _context.TenantMemberships
-                .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == request.Id && m.IsActive, cancellationToken);
+                .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == request.Id, cancellationToken);
 
-            if (membership != null && membership.Role == StoreRoles.TenantOwner)
+            if (membership == null)
+            {
+                throw new EntityNotFoundException(nameof(AppUser), request.Id);
+            }
+
+            if (membership.Role == StoreRoles.TenantOwner && membership.IsActive)
             {
                 var otherActiveOwners = await _context.TenantMemberships
                     .CountAsync(m => m.TenantId == tenantId && m.UserId != request.Id && m.Role == StoreRoles.TenantOwner && m.IsActive, cancellationToken);
@@ -72,13 +77,25 @@ public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand, Unit>
                 }
             }
 
-            if (membership != null)
+            membership.Deactivate();
+            _context.TenantMemberships.Remove(membership);
+
+            var otherStoreMemberships = await _context.TenantMemberships
+                .AnyAsync(m => m.TenantId != tenantId && m.UserId == request.Id, cancellationToken);
+
+            if (!otherStoreMemberships && user.Role != Roles.Admin)
             {
-                membership.Deactivate();
+                user.IsDeleted = true;
+                user.Deactivate();
+                user.DeletedAtUtc = DateTime.UtcNow;
+                user.DeletedByUserId = _currentUserService.UserId;
             }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return Unit.Value;
         }
 
-        // 4. Perform soft-delete and deactivate
+        // 4. Perform global soft-delete and deactivate
         user.IsDeleted = true;
         user.Deactivate();
         user.DeletedAtUtc = DateTime.UtcNow;

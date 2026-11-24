@@ -22,6 +22,9 @@ export interface LoginResponseDto {
   tenantId?: string;
   sessionId?: string;
   membershipId?: string;
+  pinLength?: number | null;
+  needsPinReEnrollment?: boolean;
+  isLocked?: boolean;
   requiresPinEnrollment?: boolean;
   availableStores?: TenantStoreDto[];
 }
@@ -59,6 +62,11 @@ export interface UnlockTerminalRequest {
   pin: string;
 }
 
+export interface UnlockTerminalWithPasswordRequest {
+  sessionId: string;
+  password: string;
+}
+
 export interface LockTerminalRequest {
   sessionId: string;
 }
@@ -66,6 +74,33 @@ export interface LockTerminalRequest {
 export interface EnrollPersonalPinRequest {
   membershipId: string;
   pin: string;
+}
+
+export interface EnrollPersonalPinResponse {
+  token: string;
+  refreshToken: string;
+  expiresAtUtc: string;
+  sessionId: string;
+  membershipId: string;
+  tenantId: string;
+}
+
+export interface TerminalStatusDto {
+  sessionId: string;
+  tenantId: string;
+  storeName: string;
+  membershipId: string;
+  userId: number;
+  fullName: string;
+  phoneNumber: string;
+  role: string;
+  isLocked: boolean;
+  isActive: boolean;
+  isLockedOut: boolean;
+  lockoutRemainingSeconds: number | null;
+  requiresPinEnrollment: boolean;
+  pinLength?: number | null;
+  needsPinReEnrollment?: boolean;
 }
 
 export interface EnrollPinRequest {

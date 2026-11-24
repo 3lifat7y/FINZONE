@@ -26,7 +26,10 @@ describe('InactivityLockService', () => {
     } catch {
       // ignore
     }
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'clearSession']);
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'clearSession', 'setLocked', 'lockTerminal'], {
+      sessionId: () => 'test-session-id'
+    });
+    authServiceSpy.lockTerminal.and.returnValue(of(void 0));
     lockServiceSpy = jasmine.createSpyObj('LockService', ['lockTerminal']);
     restorationSpy = jasmine.createSpyObj('SessionRestorationService', ['saveSnapshot']);
     routerSpy = jasmine.createSpyObj('Router', ['navigate'], { url: '/pos' });
@@ -101,21 +104,23 @@ describe('InactivityLockService', () => {
 
     expect(restorationSpy.saveSnapshot).toHaveBeenCalledWith('/pos');
     expect(lockServiceSpy.lockTerminal).toHaveBeenCalledWith('AutoLock', '04:30:00 م');
-    expect(authServiceSpy.clearSession).toHaveBeenCalled();
+    expect(authServiceSpy.setLocked).toHaveBeenCalledWith(true);
+    expect(authServiceSpy.clearSession).not.toHaveBeenCalled();
     expect(toastSpy.showWarning).toHaveBeenCalledWith('تم قفل نقطة البيع تلقائياً لعدم النشاط (15 دقيقة)');
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { locked: 'auto' }
     });
   });
 
-  it('should execute Manual lock workflow when authenticated', () => {
+  it('should execute Manual lock workflow when authenticated without clearing session', () => {
     authServiceSpy.isAuthenticated.and.returnValue(true);
 
     service.executeLock('Manual');
 
     expect(restorationSpy.saveSnapshot).toHaveBeenCalledWith('/pos');
     expect(lockServiceSpy.lockTerminal).toHaveBeenCalledWith('Manual', '04:30:00 م');
-    expect(authServiceSpy.clearSession).toHaveBeenCalled();
+    expect(authServiceSpy.setLocked).toHaveBeenCalledWith(true);
+    expect(authServiceSpy.clearSession).not.toHaveBeenCalled();
     expect(toastSpy.showWarning).toHaveBeenCalledWith('تم قفل نقطة البيع يدوياً');
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { locked: 'manual' }

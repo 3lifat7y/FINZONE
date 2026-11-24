@@ -245,4 +245,44 @@ describe('UserCreateComponent', () => {
       expect(component.onSubmit).not.toHaveBeenCalled();
     });
   });
+
+  describe('Form Cleanup & Autofill Prevention', () => {
+    it('should have empty personal fields on initial load', () => {
+      expect(component.form.get('fullName')?.value).toBe('');
+      expect(component.form.get('phoneNumber')?.value).toBe('');
+      expect(component.form.get('password')?.value).toBe('');
+
+      const nameInput = fixture.nativeElement.querySelector('#new_user_fullname') as HTMLInputElement;
+      const phoneInput = fixture.nativeElement.querySelector('#new_user_phone') as HTMLInputElement;
+      const passInput = fixture.nativeElement.querySelector('#userCreatePasswordInput') as HTMLInputElement;
+
+      expect(nameInput.value).toBe('');
+      expect(phoneInput.value).toBe('');
+      expect(passInput.value).toBe('');
+    });
+
+    it('should configure anti-autofill attributes on form and input elements', () => {
+      const formEl = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+      expect(formEl.getAttribute('autocomplete')).toBe('off');
+
+      const passInput = fixture.nativeElement.querySelector('#userCreatePasswordInput') as HTMLInputElement;
+      expect(passInput.getAttribute('autocomplete')).toBe('new-password');
+
+      const phoneInput = fixture.nativeElement.querySelector('#new_user_phone') as HTMLInputElement;
+      expect(phoneInput.getAttribute('autocomplete')).toBe('off');
+    });
+
+    it('should display selected badge for selected permissions and hide for unselected', () => {
+      fixture.detectChanges();
+      const compiled = fixture.nativeElement as HTMLElement;
+
+      // Sales is selected by default
+      const salesLabel = compiled.querySelector('label[for="section-checkbox-Sales"]');
+      expect(salesLabel?.textContent).toContain('مُفعل');
+
+      // Dashboard is not selected by default
+      const dashboardLabel = compiled.querySelector('label[for="section-checkbox-Dashboard"]');
+      expect(dashboardLabel?.textContent).not.toContain('مُفعل');
+    });
+  });
 });

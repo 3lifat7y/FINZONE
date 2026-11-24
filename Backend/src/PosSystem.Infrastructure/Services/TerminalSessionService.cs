@@ -12,15 +12,18 @@ public class TerminalSessionService : ITerminalSessionService
     private readonly IApplicationDbContext _context;
     private readonly IPersonalPinService _pinService;
     private readonly IDistributedCache _cache;
+    private readonly ITenantContext? _tenantContext;
 
     public TerminalSessionService(
         IApplicationDbContext context,
         IPersonalPinService pinService,
-        IDistributedCache cache)
+        IDistributedCache cache,
+        ITenantContext? tenantContext = null)
     {
         _context = context;
         _pinService = pinService;
         _cache = cache;
+        _tenantContext = tenantContext;
     }
 
     public async Task<TerminalSession> CreateSessionAsync(
@@ -44,6 +47,12 @@ public class TerminalSessionService : ITerminalSessionService
 
         if (session == null)
             throw new EntityNotFoundException("TerminalSession", sessionId);
+
+        if (_tenantContext?.IsResolved == true && _tenantContext.TenantId.HasValue && _tenantContext.TenantId.Value != Guid.Empty)
+        {
+            if (session.TenantId != _tenantContext.TenantId.Value)
+                throw new EntityNotFoundException("TerminalSession", sessionId);
+        }
 
         return session;
     }
@@ -117,6 +126,17 @@ public class TerminalSessionService : ITerminalSessionService
         }
 
         membership.ResetFailedPinAttempts();
+
+        // Safeguard: If PinLength was null (legacy user), save the exact verified PIN length upon successful verification
+        if (!membership.PinLength.HasValue && !string.IsNullOrWhiteSpace(pin))
+        {
+            var trimmedPin = pin.Trim();
+            if (trimmedPin.Length >= 4 && trimmedPin.Length <= 6)
+            {
+                membership.UpdatePinLengthIfNull((byte)trimmedPin.Length);
+            }
+        }
+
         session.Unlock();
 
         _context.SecurityOutboxMessages.Add(new SecurityOutboxMessage(
@@ -132,6 +152,23 @@ public class TerminalSessionService : ITerminalSessionService
     public async Task RevokeSessionAsync(Guid sessionId, int requestingUserId, string reason, CancellationToken cancellationToken = default)
     {
         var session = await GetSessionAsync(sessionId, cancellationToken);
+
+        if (session.UserId != requestingUserId)
+        {
+            var requestingMembership = await _context.TenantMemberships
+                .FirstOrDefaultAsync(m => m.TenantId == session.TenantId && m.UserId == requestingUserId && m.IsActive, cancellationToken);
+
+            var requestingUser = await _context.AppUsers
+                .FirstOrDefaultAsync(u => u.Id == requestingUserId, cancellationToken);
+
+            bool isStoreOwner = requestingMembership != null && (requestingMembership.Role == StoreRoles.TenantOwner || requestingMembership.Role == Roles.Admin);
+            bool isSystemAdmin = requestingUser != null && requestingUser.Role == Roles.Admin;
+
+            if (!isStoreOwner && !isSystemAdmin)
+            {
+                throw new BusinessRuleValidationException("UNAUTHORIZED_SESSION_REVOKE", "Cannot revoke a terminal session belonging to another operator.");
+            }
+        }
 
         session.Terminate(reason);
 
@@ -178,6 +215,12 @@ public class TerminalSessionService : ITerminalSessionService
 
         if (session == null || !session.IsActive || session.IsLocked)
             return false;
+
+        if (_tenantContext?.IsResolved == true && _tenantContext.TenantId.HasValue && _tenantContext.TenantId.Value != Guid.Empty)
+        {
+            if (session.TenantId != _tenantContext.TenantId.Value)
+                return false;
+        }
 
         // TerminalSession.SessionVersion increments monotonically on state transitions (Lock, Unlock, Terminate)
         // for distributed Redis/outbox event fencing. While the session remains active and unlocked, an operator's

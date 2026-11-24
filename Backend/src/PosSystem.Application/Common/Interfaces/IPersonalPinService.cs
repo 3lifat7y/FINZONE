@@ -8,7 +8,7 @@ public interface IPersonalPinService
 {
     string CurrentPepperVersion { get; }
 
-    string NormalizeAndValidatePin(string rawPin, bool enforceStrength = true);
+    string NormalizeAndValidatePin(string rawPin, bool enforceStrength = false);
 
     (string PinHash, string PinSalt, string PepperVersion) HashPin(string normalizedPin, string? pepperVersion = null);
 

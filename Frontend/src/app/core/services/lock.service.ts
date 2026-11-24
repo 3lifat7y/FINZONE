@@ -26,10 +26,9 @@ export class LockService {
     this.lockedAtCairo.set(time);
 
     try {
-      sessionStorage.setItem(
-        this.lockStorageKey,
-        JSON.stringify({ isLocked: true, reason, time })
-      );
+      const payload = JSON.stringify({ isLocked: true, reason, time });
+      sessionStorage.setItem(this.lockStorageKey, payload);
+      localStorage.setItem(this.lockStorageKey, payload);
     } catch {
       // Memory fallback
     }
@@ -43,6 +42,8 @@ export class LockService {
     try {
       sessionStorage.removeItem(this.lockStorageKey);
       sessionStorage.removeItem(this.legacyLockStorageKey);
+      localStorage.removeItem(this.lockStorageKey);
+      localStorage.removeItem(this.legacyLockStorageKey);
     } catch {
       // Memory fallback
     }
@@ -55,7 +56,10 @@ export class LockService {
 
   private getInitialLockReason(): LockReason | null {
     const state = this.getStoredState();
-    return state?.reason ?? null;
+    if (state?.reason) {
+      return state.reason;
+    }
+    return this.getInitialLockStatus() ? 'Manual' : null;
   }
 
   private getInitialLockedTime(): string | null {
@@ -65,7 +69,10 @@ export class LockService {
 
   private getStoredState(): { isLocked?: boolean; reason?: LockReason; time?: string } | null {
     try {
-      const data = sessionStorage.getItem(this.lockStorageKey) || sessionStorage.getItem(this.legacyLockStorageKey);
+      const data = sessionStorage.getItem(this.lockStorageKey)
+        || localStorage.getItem(this.lockStorageKey)
+        || sessionStorage.getItem(this.legacyLockStorageKey)
+        || localStorage.getItem(this.legacyLockStorageKey);
       return data ? JSON.parse(data) : null;
     } catch {
       return null;

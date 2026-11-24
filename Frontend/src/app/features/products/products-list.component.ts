@@ -236,7 +236,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                     <!-- View Details -->
                     <a
                       [routerLink]="['/products', prod.id]"
-                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg text-[#F4EFF8] hover:bg-[#30213D] hover:text-[#F2BE45] transition-colors border border-transparent hover:border-[#453157]"
+                      class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center p-1.5 rounded-lg text-[#F4EFF8] hover:bg-[#30213D] hover:text-[#F2BE45] transition-colors border border-transparent hover:border-[#453157]"
                       title="عرض تفاصيل المنتج"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -250,7 +250,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                       <button
                         type="button"
                         (click)="openPrintModal(prod.id)"
-                        class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors cursor-pointer"
+                        class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors cursor-pointer"
                         title="طباعة ملصق الباركود"
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -262,7 +262,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                     <!-- Edit Product -->
                     <a
                       [routerLink]="['/products', prod.id, 'edit']"
-                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors cursor-pointer"
+                      class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors cursor-pointer"
                       title="تعديل المنتج"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -274,7 +274,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                     <button
                       type="button"
                       (click)="confirmDelete(prod)"
-                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer"
+                      class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer"
                       title="حذف المنتج"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
