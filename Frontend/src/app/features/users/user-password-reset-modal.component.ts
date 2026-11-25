@@ -18,20 +18,20 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
   imports: [CommonModule, ReactiveFormsModule],
   template: `
     <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in" dir="rtl">
-      <div class="w-full max-w-md bg-[#1C1426] border border-[#453157] shadow-2xl rounded-2xl overflow-hidden flex flex-col">
+      <div class="w-full max-w-md bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-2xl rounded-2xl overflow-hidden flex flex-col">
         <!-- Header -->
-        <div class="px-6 py-4 bg-[#231A30] border-b border-[#453157] flex items-center justify-between">
+        <div class="px-6 py-4 bg-[#F3F5F3] dark:bg-[#24272C] border-b border-[#D0DCD2] dark:border-[#2D3339] flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-[#F2BE45]/15 border border-[#F2BE45]/30 flex items-center justify-center text-[#F2BE45]">
+            <div class="w-9 h-9 rounded-xl bg-[#E9FF78]/25 dark:bg-[#E9FF78]/15 border border-[#17191C]/20 dark:border-[#E9FF78]/30 flex items-center justify-center text-[#111315] dark:text-[#E9FF78]">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
               </svg>
             </div>
             <div>
-              <h3 class="text-lg font-bold text-[#F4EFF8] font-sans">
+              <h3 class="text-base sm:text-lg font-bold text-[#111315] dark:text-[#F3F5F3] font-sans">
                 إعادة تعيين كلمة المرور
               </h3>
-              <p class="text-xs text-[#B9AFC2]">
+              <p class="text-xs text-[#5A6860] dark:text-[#AAB8AF]">
                 المستخدم: {{ user.fullName }} ({{ user.phoneNumber }})
               </p>
             </div>
@@ -39,7 +39,7 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
           <button
             type="button"
             (click)="closed.emit()"
-            class="text-[#B9AFC2] hover:text-[#F4EFF8] p-1.5 rounded-lg hover:bg-white/5 transition-colors"
+            class="text-[#5A6860] dark:text-[#AAB8AF] hover:text-[#111315] dark:hover:text-[#F3F5F3] p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -49,8 +49,8 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
 
         <!-- Form Body -->
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="p-6 space-y-4">
-          <div class="p-3 rounded-xl bg-[#F2BE45]/10 border border-[#F2BE45]/30 text-xs text-[#F2BE45] flex items-start gap-2">
-            <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="p-3 rounded-xl bg-[#E9EFEB] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] text-xs text-[#111315] dark:text-[#AAB8AF] flex items-start gap-2">
+            <svg class="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-[#E9FF78]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <span>يجب أن لا تقل كلمة المرور عن 6 أحرف وتحتوي على حرف كبير، حرف صغير، ورقم على الأقل.</span>
@@ -58,7 +58,7 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
 
           <!-- New Password -->
           <div>
-            <label class="block text-xs font-semibold text-[#F2BE45] mb-1 text-right">
+            <label class="block text-xs font-bold text-[#111315] dark:text-[#E9FF78] mb-1 text-right">
               كلمة المرور الجديدة <span class="text-[#EF4444]">*</span>
             </label>
             <div class="relative">
@@ -67,13 +67,13 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
                 formControlName="newPassword"
                 dir="ltr"
                 placeholder="••••••••"
-                class="w-full px-4 py-2.5 bg-[#120B1A] border border-[#453157] rounded-xl text-[#F4EFF8] text-sm focus:outline-none focus:border-[#F2BE45] pl-10"
+                class="w-full px-4 py-2.5 bg-[#F9FAF9] dark:bg-[#121417] border border-[#D0DCD2] dark:border-[#2D3339] rounded-xl text-[#111315] dark:text-[#F3F5F3] text-sm focus:outline-none focus:border-[#17191C] dark:focus:border-[#E9FF78] pl-10"
               />
               <button
                 type="button"
                 (click)="togglePasswordVisibility($event)"
                 (mousedown)="$event.preventDefault()"
-                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] focus:text-[#F2BE45] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2BE45] p-1.5 rounded-lg transition-colors cursor-pointer"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#5A6860] dark:text-[#AAB8AF] hover:text-[#111315] dark:hover:text-[#E9FF78] focus:text-[#111315] dark:focus:text-[#E9FF78] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#17191C] dark:focus-visible:ring-[#E9FF78] p-1.5 rounded-lg transition-colors cursor-pointer"
                 [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
                 [title]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
                 data-testid="toggle-password-visibility"
@@ -91,7 +91,7 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
               </button>
             </div>
             @if (form.get('newPassword')?.touched && form.get('newPassword')?.invalid) {
-              <p class="text-xs text-[#EF4444] mt-1 text-right">
+              <p class="text-xs text-[#DC2626] dark:text-[#EF4444] mt-1 text-right">
                 كلمة المرور يجب أن تكون 6 أحرف على الأقل، وتحتوي على حرف كبير وصغير ورقم.
               </p>
             }
@@ -99,7 +99,7 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
 
           <!-- Confirm Password -->
           <div>
-            <label class="block text-xs font-semibold text-[#F2BE45] mb-1 text-right">
+            <label class="block text-xs font-bold text-[#111315] dark:text-[#E9FF78] mb-1 text-right">
               تأكيد كلمة المرور <span class="text-[#EF4444]">*</span>
             </label>
             <input
@@ -107,29 +107,29 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
               formControlName="confirmPassword"
               dir="ltr"
               placeholder="••••••••"
-              class="w-full px-4 py-2.5 bg-[#120B1A] border border-[#453157] rounded-xl text-[#F4EFF8] text-sm focus:outline-none focus:border-[#F2BE45]"
+              class="w-full px-4 py-2.5 bg-[#F9FAF9] dark:bg-[#121417] border border-[#D0DCD2] dark:border-[#2D3339] rounded-xl text-[#111315] dark:text-[#F3F5F3] text-sm focus:outline-none focus:border-[#17191C] dark:focus:border-[#E9FF78]"
             />
             @if (form.errors?.['passwordMismatch'] && form.get('confirmPassword')?.touched) {
-              <p class="text-xs text-[#EF4444] mt-1 text-right">كلمتا المرور غير متطابقتين.</p>
+              <p class="text-xs text-[#DC2626] dark:text-[#EF4444] mt-1 text-right">كلمتا المرور غير متطابقتين.</p>
             }
           </div>
 
           <!-- Actions -->
-          <div class="pt-4 flex items-center justify-end gap-3 border-t border-[#453157]">
+          <div class="pt-4 flex items-center justify-end gap-3 border-t border-[#D0DCD2] dark:border-[#2D3339]">
             <button
               type="button"
               (click)="closed.emit()"
-              class="px-4 py-2 rounded-xl text-sm font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors"
+              class="px-4 py-2 rounded-xl text-sm font-semibold border border-[#D0DCD2] dark:border-[#2D3339] text-[#5A6860] dark:text-[#AAB8AF] hover:text-[#111315] dark:hover:text-[#F3F5F3] hover:bg-[#E9EFEB] dark:hover:bg-white/5 transition-colors cursor-pointer"
             >
               إلغاء
             </button>
             <button
               type="submit"
               [disabled]="form.invalid || isSubmitting()"
-              class="px-5 py-2 rounded-xl text-sm font-bold bg-[#F2BE45] text-[#1C1426] hover:bg-[#e0ac34] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md flex items-center gap-2"
+              class="px-5 py-2 rounded-xl text-sm font-bold bg-[#111315] text-[#E9FF78] dark:bg-[#E9FF78] dark:text-[#111315] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm flex items-center gap-2 cursor-pointer"
             >
               @if (isSubmitting()) {
-                <div class="w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></div>
+                <div class="w-4 h-4 border-2 border-[#E9FF78] dark:border-[#111315] border-t-transparent rounded-full animate-spin"></div>
                 <span>جاري الحفظ...</span>
               } @else {
                 <span>حفظ كلمة المرور</span>

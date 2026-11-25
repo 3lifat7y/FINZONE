@@ -10,4 +10,5 @@ public record BarcodeLabelDto(
     string BarcodeImageBase64,
     string BarcodeNumber,
     string BarcodeFormat = "CODE_128",
-    string BarcodeSource = "Generated");
+    string BarcodeSource = "Generated",
+    string? AttributesJson = null);

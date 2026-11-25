@@ -55,6 +55,30 @@ public class SettingsController : ApiControllerBase
         var result = await Mediator.Send(new UpdateAutoLockSettingCommand(request.AutoLockTimeoutMinutes));
         return Ok(result);
     }
+
+    /// <summary>
+    /// Retrieve the active store's currency and timezone preferences.
+    /// </summary>
+    [HttpGet("store-preferences")]
+    [Authorize]
+    [ProducesResponseType(typeof(StorePreferencesDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<StorePreferencesDto>> GetStorePreferences()
+    {
+        var result = await Mediator.Send(new GetStorePreferencesQuery());
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Update the active store's currency and timezone preferences.
+    /// </summary>
+    [HttpPut("store-preferences")]
+    [ProducesResponseType(typeof(StorePreferencesDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<StorePreferencesDto>> UpdateStorePreferences([FromBody] UpdateStorePreferencesRequest request)
+    {
+        var result = await Mediator.Send(new UpdateStorePreferencesCommand(request.Currency, request.Timezone));
+        return Ok(result);
+    }
 }
 
 /// <summary>

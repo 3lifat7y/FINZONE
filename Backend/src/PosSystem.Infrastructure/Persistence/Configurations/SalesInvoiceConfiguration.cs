@@ -74,6 +74,14 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
             .IsRequired()
             .HasDefaultValue(SalesInvoicePaymentStatus.Unpaid);
 
+        builder.Property(s => s.OrderType)
+            .HasMaxLength(30)
+            .IsRequired(false);
+
+        builder.Property(s => s.Notes)
+            .HasMaxLength(500)
+            .IsRequired(false);
+
         builder.Property(s => s.CompletedAtUtc)
             .IsRequired(false);
 

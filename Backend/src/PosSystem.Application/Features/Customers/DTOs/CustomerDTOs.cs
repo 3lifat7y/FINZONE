@@ -6,13 +6,21 @@ public record CustomerDto(
     string PhoneNumber,
     decimal OutstandingBalance,
     DateTime CreatedAtUtc,
-    DateTime? LastModifiedAtUtc);
+    DateTime? LastModifiedAtUtc,
+    string? Allergies = null,
+    string? ChronicConditions = null,
+    string? InsuranceProvider = null,
+    decimal? DiscountRate = null);
 
 public record CustomerLookupDto(
     int Id,
     string Name,
     string PhoneNumber,
-    decimal OutstandingBalance);
+    decimal OutstandingBalance,
+    string? Allergies = null,
+    string? ChronicConditions = null,
+    string? InsuranceProvider = null,
+    decimal? DiscountRate = null);
 
 public record CustomerBalanceAdjustmentDto(
     int Id,

@@ -11,7 +11,11 @@ namespace PosSystem.Application.Features.Customers.Commands.UpdateCustomer;
 public record UpdateCustomerCommand(
     int Id,
     string Name,
-    string PhoneNumber) : IRequest<CustomerDto>;
+    string PhoneNumber,
+    string? Allergies = null,
+    string? ChronicConditions = null,
+    string? InsuranceProvider = null,
+    decimal? DiscountRate = null) : IRequest<CustomerDto>;
 
 public class UpdateCustomerCommandValidator : AbstractValidator<UpdateCustomerCommand>
 {
@@ -28,6 +32,13 @@ public class UpdateCustomerCommandValidator : AbstractValidator<UpdateCustomerCo
             .NotEmpty().WithMessage("Phone number is required.")
             .MinimumLength(3).WithMessage("Phone number must be at least 3 characters.")
             .MaximumLength(20).WithMessage("Phone number cannot exceed 20 characters.");
+
+        When(x => x.DiscountRate.HasValue, () =>
+        {
+            RuleFor(x => x.DiscountRate!.Value)
+                .InclusiveBetween(0m, 100m)
+                .WithMessage("Discount rate must be between 0 and 100.");
+        });
     }
 }
 
@@ -64,7 +75,13 @@ public class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustomerComman
                 $"A customer with phone number '{trimmedPhone}' already exists.");
         }
 
-        customer.UpdateDetails(trimmedName, trimmedPhone);
+        customer.UpdateDetails(
+            trimmedName,
+            trimmedPhone,
+            request.Allergies,
+            request.ChronicConditions,
+            request.InsuranceProvider,
+            request.DiscountRate);
         await _context.SaveChangesAsync(cancellationToken);
 
         return new CustomerDto(
@@ -73,6 +90,10 @@ public class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustomerComman
             customer.PhoneNumber,
             customer.OutstandingBalance,
             customer.CreatedAtUtc,
-            customer.LastModifiedAtUtc);
+            customer.LastModifiedAtUtc,
+            customer.Allergies,
+            customer.ChronicConditions,
+            customer.InsuranceProvider,
+            customer.DiscountRate);
     }
 }

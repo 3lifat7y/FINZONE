@@ -15,6 +15,9 @@ export interface ReturnableInvoiceLookupDto {
   status: string;
   paymentStatus: string;
   items: ReturnableInvoiceItemDto[];
+  daysSinceSale?: number;
+  isReturnWindowExpired?: boolean;
+  returnWindowDays?: number;
 }
 
 export interface ReturnableInvoiceItemDto {
@@ -26,14 +29,26 @@ export interface ReturnableInvoiceItemDto {
   eligibleQuantity: number;
   sellingPricePerUnit: number;
   lineTotal: number;
+  productVariantId?: number | null;
+  variantLabel?: string | null;
+  serialNumber?: string | null;
+  batchNumber?: string | null;
+  isMenuDish?: boolean;
+  isColdChain?: boolean;
+  requiresSerial?: boolean;
   // Local UI state
   returnQuantity?: number;
   selected?: boolean;
+  inputSerialNumber?: string;
+  disposition?: 'Restock' | 'Waste' | 'Defective' | 'Exchange';
 }
 
 export interface ReturnItemInput {
   salesInvoiceItemId: number;
   quantityReturned: number;
+  productVariantId?: number | null;
+  serialNumber?: string | null;
+  disposition?: 'Restock' | 'Waste' | 'Defective' | 'Exchange';
 }
 
 export interface ProcessSaleReturnRequest {
@@ -41,6 +56,31 @@ export interface ProcessSaleReturnRequest {
   refundPaymentMethod: 'Cash' | 'ElectronicWallet';
   reason?: string;
   items: ReturnItemInput[];
+  managerOverride?: boolean;
+}
+
+export interface ExchangeFashionItemRequest {
+  originalSalesInvoiceId: number;
+  originalSalesInvoiceItemId: number;
+  quantity: number;
+  replacementProductId: number;
+  replacementVariantId?: number | null;
+  settlementPaymentMethod: 'Cash' | 'ElectronicWallet';
+  reason?: string;
+  allowExpiredWindowOverride?: boolean;
+}
+
+export interface ExchangeFashionItemResultDto {
+  returnId: number;
+  returnNumber: string;
+  exchangeInvoiceId: number;
+  exchangeInvoiceNumber: string;
+  returnedValue: number;
+  replacementValue: number;
+  netDifferenceAmount: number;
+  settlementDirection: 'CustomerPays' | 'StoreRefunds' | 'Even' | string;
+  wasBeyondReturnWindow: boolean;
+  daysSinceOriginalSale: number;
 }
 
 export interface SaleReturnResultDto {

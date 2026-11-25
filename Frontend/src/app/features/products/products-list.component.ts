@@ -8,7 +8,9 @@ import { ProductsService } from '../../core/services/products.service';
 import { CategoriesService } from '../../core/services/categories.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ToastService } from '../../core/services/toast.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
 import { ProductDto } from '../../core/models/product.models';
+import { formatProductAttributeBadges, isStockExemptProduct, ProductAttributeBadge } from '../../core/models/product-attributes.models';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
@@ -17,6 +19,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.component';
 import { CameraBarcodeScannerModalComponent } from '../../shared/components/camera-barcode-scanner/camera-barcode-scanner-modal.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Products List Component
  * Management and catalog view for perfumes and cosmetics master records.
@@ -36,8 +39,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
     EmptyStateComponent,
     LoadingSpinnerComponent,
     BarcodeLabelPrintModalComponent,
-    CameraBarcodeScannerModalComponent
-  ],
+    CameraBarcodeScannerModalComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
       <!-- Screen Header -->
@@ -46,11 +48,11 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
           <div class="flex items-center gap-2.5">
             
             <h1 class="text-lg md:text-xl font-bold text-[#F4EFF8] tracking-wide">
-              دليل المنتجات والعطور
+              {{ industryContext?.catalogTitle() || 'دليل المنتجات والأصناف' }}
             </h1>
           </div>
           <p class="text-xs text-[#B9AFC2] mt-1">
-            إدارة بيانات العطور ومستحضرات التجميل، التسعير التجاري، وتوليد وطباعة ملصقات الباركود
+            إدارة بيانات {{ industryContext?.itemPluralLabel() || 'المنتجات والأصناف' }}، التسعير التجاري، وتوليد وطباعة ملصقات الباركود
           </p>
         </div>
 
@@ -77,7 +79,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
               type="text"
               [ngModel]="searchTerm()"
               (ngModelChange)="onSearchChange($event)"
-              placeholder="بحث سريع باسم المنتج، العطر، أو الباركود..."
+              [placeholder]="'بحث سريع باسم ال' + (industryContext?.itemSingularLabel() || 'منتج') + ' أو الباركود...'"
               class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] transition-colors"
             />
             @if (searchTerm()) {
@@ -145,7 +147,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
       } @else if (products().length === 0) {
         <app-empty-state
           title="لم يتم العثور على أي منتجات مطابقة"
-          description="يمكنك مسح التصفية أو البدء بإدراج أول عطر ومنتج في الدليل التجاري."
+          [description]="'يمكنك مسح التصفية أو البدء بإدراج أول ' + (industryContext?.itemSingularLabel() || 'منتج') + ' في الدليل التجاري.'"
         >
           <div class="flex items-center gap-3">
             @if (searchTerm() || selectedCategoryId() !== null || selectedSupplierId() !== null) {
@@ -170,7 +172,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
         <app-data-table [hasMobileCards]="true">
           <tr table-header>
             <th class="px-4 py-3.5 text-right w-12">#</th>
-            <th class="px-4 py-3.5 text-right">اسم المنتج / العطر</th>
+            <th class="px-4 py-3.5 text-right">اسم {{ industryContext?.itemSingularLabel() || 'المنتج / الصنف' }}</th>
             <th class="px-4 py-3.5 text-right">التصنيف</th>
             <th class="px-4 py-3.5 text-right">المورد</th>
             <th class="px-4 py-3.5 text-right">سعر الشراء</th>
@@ -186,11 +188,20 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                   {{ idx + 1 }}
                 </td>
 
-                <!-- Product Name -->
+                <!-- Product Name & Industry Highlights -->
                 <td class="px-4 py-3.5 font-semibold text-[#F4EFF8]">
-                  <a [routerLink]="['/products', prod.id]" class="hover:text-[#F2BE45] transition-colors">
+                  <a [routerLink]="['/products', prod.id]" class="hover:text-[#F2BE45] transition-colors block">
                     {{ prod.name }}
                   </a>
+                  @if (getSummaryBadges(prod).length > 0) {
+                    <div class="flex flex-wrap items-center gap-1 mt-1">
+                      @for (b of getSummaryBadges(prod); track b.label) {
+                        <span class="px-1.5 py-0.5 rounded bg-[#1C1426] border border-[#453157] text-[10px] font-medium text-[#D99B32]">
+                          {{ b.label }}: {{ b.value }}
+                        </span>
+                      }
+                    </div>
+                  }
                 </td>
 
                 <!-- Category -->
@@ -205,12 +216,12 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
 
                 <!-- Default Purchase Price -->
                 <td class="px-4 py-3.5 text-xs text-[#B9AFC2]">
-                  {{ prod.defaultPurchasePrice | number: '1.2-2' }} ج.م
+                  {{ prod.defaultPurchasePrice | number: '1.2-2' }} {{ '' | storeCurrency }}
                 </td>
 
                 <!-- Selling Price -->
                 <td class="px-4 py-3.5 font-bold text-[#F2BE45] text-xs">
-                  {{ prod.sellingPrice | number: '1.2-2' }} ج.م
+                  {{ prod.sellingPrice | number: '1.2-2' }} {{ '' | storeCurrency }}
                 </td>
 
                 <!-- Barcode Indicator -->
@@ -218,6 +229,10 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                   @if (prod.barcodeNumber) {
                     <span class="inline-block px-2.5 py-0.5 rounded-full font-mono font-bold text-[11px] bg-[#1C1426] border border-[#D99B32] text-[#F2BE45]">
                       {{ prod.barcodeNumber }}
+                    </span>
+                  } @else if (isStockExempt(prod)) {
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-[#065F46]/30 border border-emerald-200 dark:border-[#10B981]/50 text-emerald-800 dark:text-[#6EE7B7]">
+                      بيع باللمس (بدون باركود)
                     </span>
                   } @else {
                     <button
@@ -305,6 +320,10 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                       <span class="inline-block px-2 py-0.5 rounded-md font-mono font-bold text-[10px] bg-[#30213D] border border-[#D99B32] text-[#F2BE45]">
                         {{ prod.barcodeNumber }}
                       </span>
+                    } @else if (isStockExempt(prod)) {
+                      <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-[#065F46]/30 border border-emerald-200 dark:border-[#10B981]/50 text-emerald-800 dark:text-[#6EE7B7]">
+                        بدون باركود
+                      </span>
                     } @else {
                       <button
                         type="button"
@@ -321,11 +340,11 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
                 <div class="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 text-xs">
                   <div>
                     <span class="text-[#B9AFC2] block text-[10px] mb-0.5">سعر الشراء</span>
-                    <span class="font-mono text-[#F4EFF8]">{{ prod.defaultPurchasePrice | number: '1.2-2' }} ج.م</span>
+                    <span class="font-mono text-[#F4EFF8]">{{ prod.defaultPurchasePrice | number: '1.2-2' }} {{ '' | storeCurrency }}</span>
                   </div>
                   <div class="text-left">
                     <span class="text-[#B9AFC2] block text-[10px] mb-0.5">سعر البيع</span>
-                    <span class="font-mono font-bold text-[#F2BE45] text-sm">{{ prod.sellingPrice | number: '1.2-2' }} ج.م</span>
+                    <span class="font-mono font-bold text-[#F2BE45] text-sm">{{ prod.sellingPrice | number: '1.2-2' }} {{ '' | storeCurrency }}</span>
                   </div>
                 </div>
 
@@ -436,6 +455,7 @@ export class ProductsListComponent implements OnInit, OnDestroy {
   private readonly categoriesService = inject(CategoriesService);
   private readonly suppliersService = inject(SuppliersService);
   private readonly toast = inject(ToastService);
+  readonly industryContext = inject(IndustryContextService, { optional: true });
   private readonly barcodeScanner = inject(BarcodeScannerService, { optional: true });
   private scannerSub?: Subscription;
 
@@ -475,6 +495,14 @@ export class ProductsListComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.scannerSub?.unsubscribe();
+  }
+
+  getSummaryBadges(product: ProductDto): ProductAttributeBadge[] {
+    return formatProductAttributeBadges(product.attributesJson, this.industryContext?.industryCode()).slice(0, 2);
+  }
+
+  isStockExempt(product: ProductDto): boolean {
+    return isStockExemptProduct(product.attributesJson, product.productKind);
   }
 
   loadProducts(): void {

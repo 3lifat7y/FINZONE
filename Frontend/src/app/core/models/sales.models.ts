@@ -39,6 +39,7 @@ export interface SalesInvoiceItemDetailDto {
   lineProfit?: number | null;
   quantityReturned?: number;
   netQuantity?: number;
+  attributesJson?: string | null;
 }
 
 export interface SalesInvoiceDetailsDto {
@@ -62,6 +63,8 @@ export interface SalesInvoiceDetailsDto {
   lastModifiedByUserName?: string | null;
   totalProfit?: number | null;
   hasUndeterminedCost?: boolean;
+  orderType?: string | null;
+  notes?: string | null;
 }
 
 export type SalesPeriodFilter = 'daily' | 'weekly' | 'monthly' | 'custom';

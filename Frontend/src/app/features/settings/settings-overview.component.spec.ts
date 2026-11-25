@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { SettingsOverviewComponent } from './settings-overview.component';
@@ -8,7 +8,9 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { PosService } from '../../core/services/pos.service';
 import { UserProfileDto, AutoLockSettingDto } from '../../core/models/settings.models';
+import { StoreIndustryProfileDto } from '../../core/models/industry-profile.models';
 
 describe('SettingsOverviewComponent (Native Browser Printing & Settings)', () => {
   let component: SettingsOverviewComponent;
@@ -42,6 +44,11 @@ describe('SettingsOverviewComponent (Native Browser Printing & Settings)', () =>
     printA4SalesReport: jasmine.Spy;
   };
 
+  let mockPosService: {
+    getStoreIndustryProfile: jasmine.Spy;
+    updateStoreIndustryProfile: jasmine.Spy;
+  };
+
   const sampleUser: UserProfileDto = {
     id: 1,
     username: 'System Cashier',
@@ -52,6 +59,21 @@ describe('SettingsOverviewComponent (Native Browser Printing & Settings)', () =>
 
   const sampleAutoLock: AutoLockSettingDto = {
     autoLockTimeoutMinutes: 15
+  };
+
+  const sampleIndustryProfile: StoreIndustryProfileDto = {
+    tenantId: 'tenant-demo',
+    storeName: 'متجر تجريبي',
+    industryCode: 'RESTAURANT_CAFE',
+    industryNameAr: 'المطاعم والكافيهات',
+    industryNameEn: 'RESTAURANT_CAFE',
+    subtypeCode: 'FAST_CASUAL',
+    subtypeNameAr: 'وجبات سريعة وكافيه',
+    subtypeNameEn: 'FAST_CASUAL',
+    icon: '🍔',
+    capabilities: ['طلب المطبخ (KOT)', 'إدارة الطاولات والسفري', 'إضافات وملاحظات الصنف (Modifiers)'],
+    customConfigurationsJson: null,
+    hasValidProfile: true
   };
 
   beforeEach(async () => {
@@ -83,6 +105,11 @@ describe('SettingsOverviewComponent (Native Browser Printing & Settings)', () =>
       printA4SalesReport: jasmine.createSpy('printA4SalesReport')
     };
 
+    mockPosService = {
+      getStoreIndustryProfile: jasmine.createSpy('getStoreIndustryProfile').and.returnValue(of(sampleIndustryProfile)),
+      updateStoreIndustryProfile: jasmine.createSpy('updateStoreIndustryProfile').and.returnValue(of(sampleIndustryProfile))
+    };
+
     await TestBed.configureTestingModule({
       imports: [SettingsOverviewComponent],
       providers: [
@@ -91,7 +118,8 @@ describe('SettingsOverviewComponent (Native Browser Printing & Settings)', () =>
         { provide: InactivityLockService, useValue: mockInactivityLockService },
         { provide: ToastService, useValue: mockToastService },
         { provide: AuthService, useValue: mockAuthService },
-        { provide: PrintManagerService, useValue: mockPrintManager }
+        { provide: PrintManagerService, useValue: mockPrintManager },
+        { provide: PosService, useValue: mockPosService }
       ]
     }).compileComponents();
 
@@ -100,16 +128,27 @@ describe('SettingsOverviewComponent (Native Browser Printing & Settings)', () =>
     fixture.detectChanges();
   });
 
-  it('should initialize operator profile and auto-lock setting', () => {
+  it('should initialize operator profile, auto-lock setting, and industry profile', () => {
     expect(component).toBeTruthy();
     expect(mockSettingsService.getCurrentUser).toHaveBeenCalled();
     expect(mockSettingsService.getAutoLockSetting).toHaveBeenCalled();
+    expect(mockPosService.getStoreIndustryProfile).toHaveBeenCalled();
+    expect(component.selectedIndustryCode()).toBe('RESTAURANT_CAFE');
   });
 
   it('should display native browser printing active status', () => {
     const banner = fixture.nativeElement.textContent;
     expect(banner).toContain('الطباعة الأصلية مفعلة وجاهزة');
     expect(banner).toContain('إعدادات ومعاينة الطباعة');
+  });
+
+  it('should display read-only locked industry profile card without save button', () => {
+    const content = fixture.nativeElement.textContent;
+    expect(content).toContain('تخصيص نشاط المتجر ونقاط البيع');
+    expect(content).toContain('المطاعم والكافيهات');
+    expect(content).toContain('مقفل على هذا النشاط');
+    expect(content).toContain('إنشاء متجر لنشاط جديد');
+    expect(fixture.nativeElement.querySelector('.btn-save-industry')).toBeNull();
   });
 
   it('should trigger test receipt print via PrintManagerService', () => {

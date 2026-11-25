@@ -7,9 +7,15 @@
  * DEC-07 (Strict 9-field thermal receipt), DEC-08 (Decoupled customer balance).
  */
 
+import type { RestaurantModifierGroupDto } from '../services/industry-specialization.service';
+
+export type RestaurantOrderType = 'DineIn' | 'Takeaway' | 'Delivery';
+
 export interface DraftItemInput {
   productId: number;
   quantitySold: number;
+  attributesJson?: string | null;
+  unitSellingPriceOverride?: number | null;
 }
 
 export interface PaymentInput {
@@ -24,6 +30,7 @@ export interface SalesInvoiceDraftItemDto {
   sellingPricePerUnit: number;
   lineTotal: number;
   barcodeNumber?: string | null;
+  attributesJson?: string | null;
 }
 
 export interface SalesInvoiceDraftDto {
@@ -35,6 +42,8 @@ export interface SalesInvoiceDraftDto {
   totalAmount: number;
   items: SalesInvoiceDraftItemDto[];
   createdAtUtc: string;
+  orderType?: RestaurantOrderType | string | null;
+  notes?: string | null;
 }
 
 export interface SalesInvoiceDraftSummaryDto {
@@ -45,11 +54,15 @@ export interface SalesInvoiceDraftSummaryDto {
   totalAmount: number;
   totalItems: number;
   createdAtUtc: string;
+  orderType?: RestaurantOrderType | string | null;
 }
 
 export interface SaveSalesDraftRequest {
   customerId?: number | null;
   items: DraftItemInput[];
+  orderType?: RestaurantOrderType | string | null;
+  notes?: string | null;
+  restaurantTableId?: number | null;
 }
 
 export interface CompleteSaleRequest {
@@ -71,6 +84,7 @@ export interface ReceiptItemDto {
   productName: string;
   quantity: number;
   unitSellingPrice: number;
+  attributesJson?: string | null;
 }
 
 export interface SimpleSalesReceiptDto {
@@ -81,6 +95,8 @@ export interface SimpleSalesReceiptDto {
   totalAmount: number;
   paidAmount: number;
   remainingAmount: number;
+  orderType?: string | null;
+  notes?: string | null;
 }
 
 export interface BarcodeLookupDto {
@@ -93,6 +109,9 @@ export interface BarcodeLookupDto {
   sellingPrice: number;
   defaultPurchasePrice: number;
   barcodeNumber: string;
+  scannedQuantity?: number;
+  isScaleBarcode?: boolean;
+  attributesJson?: string | null;
 }
 
 export interface CustomerLookupDto {
@@ -100,6 +119,35 @@ export interface CustomerLookupDto {
   name: string;
   phoneNumber: string;
   outstandingBalance: number;
+}
+
+export interface PosCatalogCategoryDto {
+  id: number;
+  name: string;
+}
+
+export interface PosCatalogItemDto {
+  id: number;
+  name: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  sellingPrice: number;
+  defaultPurchasePrice: number;
+  barcodeNumber: string | null;
+  barcodeFormat?: string | null;
+  availableStock: number;
+  isStockExempt: boolean;
+  productKind: 'StockItem' | 'MenuDish' | 'Service' | string;
+  allowOpenPrice: boolean;
+  attributesJson?: string | null;
+}
+
+export interface PosCatalogDto {
+  industryCode: string;
+  categories: PosCatalogCategoryDto[];
+  products: PosCatalogItemDto[];
+  activeDrafts: SalesInvoiceDraftSummaryDto[];
+  modifierGroups?: RestaurantModifierGroupDto[];
 }
 
 export interface CartLineItem {
@@ -110,4 +158,9 @@ export interface CartLineItem {
   quantity: number;
   lineTotal: number;
   availableStock?: number;
+  attributesJson?: string | null;
+  isScaleItem?: boolean;
+  isStockExempt?: boolean;
+  requiresSerial?: boolean;
+  stripsPerBox?: number;
 }

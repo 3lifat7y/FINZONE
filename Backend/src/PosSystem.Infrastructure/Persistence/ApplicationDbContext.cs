@@ -71,6 +71,16 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<TenantBranding> TenantBrandings => Set<TenantBranding>();
     public DbSet<TenantSetting> TenantSettings => Set<TenantSetting>();
 
+    // Phase 04 Industry Specialization Entities
+    public DbSet<RestaurantTable> RestaurantTables => Set<RestaurantTable>();
+    public DbSet<KitchenOrderTicket> KitchenOrderTickets => Set<KitchenOrderTicket>();
+    public DbSet<RestaurantModifierGroup> RestaurantModifierGroups => Set<RestaurantModifierGroup>();
+    public DbSet<RestaurantModifierOption> RestaurantModifierOptions => Set<RestaurantModifierOption>();
+    public DbSet<InventoryBatch> InventoryBatches => Set<InventoryBatch>();
+    public DbSet<PromotionRule> PromotionRules => Set<PromotionRule>();
+    public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+    public DbSet<InventorySerialUnit> InventorySerialUnits => Set<InventorySerialUnit>();
+
     public virtual async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (Database.ProviderName?.Contains("InMemory") == true)
@@ -151,6 +161,16 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 
         // Terminal Session Isolation Filter
         modelBuilder.Entity<TerminalSession>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+
+        // Phase 04 Industry Specialization Tenant Isolation Filters
+        modelBuilder.Entity<RestaurantTable>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<KitchenOrderTicket>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RestaurantModifierGroup>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RestaurantModifierOption>().HasQueryFilter(e => !e.IsDeleted && !e.ModifierGroup!.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<InventoryBatch>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<PromotionRule>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProductVariant>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<InventorySerialUnit>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == CurrentTenantId);
 
         base.OnModelCreating(modelBuilder);
     }

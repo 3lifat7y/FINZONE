@@ -57,28 +57,62 @@ public class CancelReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Cance
 
         var now = DateTime.UtcNow;
 
-        // 1. Invariant check: Verify all items can be reversed without negative inventory (Decision 06)
+        // 1. Invariant check: Verify all items (by Product + Variant) can be reversed without negative inventory (Decision 06)
         var productIds = invoice.Items.Select(i => i.ProductId).Distinct().ToList();
-        var inventoryItems = await _context.InventoryItems
+        var inventoryList = await _context.InventoryItems
             .Where(i => productIds.Contains(i.ProductId))
-            .ToDictionaryAsync(i => i.ProductId, cancellationToken);
+            .ToListAsync(cancellationToken);
 
-        foreach (var item in invoice.Items)
+        var requestedByKey = invoice.Items
+            .GroupBy(i => (i.ProductId, i.ProductVariantId))
+            .Select(g => new { g.Key, Quantity = g.Sum(x => x.Quantity), Name = g.First().ProductNameSnapshot })
+            .ToList();
+
+        foreach (var req in requestedByKey)
         {
-            if (!inventoryItems.TryGetValue(item.ProductId, out var inv) || inv.AvailableQuantity < item.Quantity)
+            var inv = inventoryList.FirstOrDefault(i => i.ProductId == req.Key.ProductId && i.ProductVariantId == req.Key.ProductVariantId);
+            if (inv == null || inv.AvailableQuantity < req.Quantity)
             {
-                var available = inventoryItems.TryGetValue(item.ProductId, out var existing) ? existing.AvailableQuantity : 0;
+                var available = inv?.AvailableQuantity ?? 0;
                 throw new BusinessRuleValidationException(
                     "NEGATIVE_STOCK_PREVENTED",
-                    $"Cannot cancel purchase invoice: reversing {item.Quantity} units of '{item.ProductNameSnapshot}' would result in negative stock. Current available: {available}.");
+                    $"Cannot cancel purchase invoice: reversing {req.Quantity} units of '{req.Name}' would result in negative stock. Current available: {available}.");
             }
         }
 
-        // 2. Perform atomic reversal of stock
-        foreach (var item in invoice.Items)
+        // Verify serial units from this purchase haven't been sold
+        var serialUnits = await _context.InventorySerialUnits
+            .Where(s => s.PurchaseInvoiceId == invoice.Id)
+            .ToListAsync(cancellationToken);
+        if (serialUnits.Any(s => s.Status == PosSystem.Domain.Constants.SerialUnitStatus.Sold))
         {
-            var inv = inventoryItems[item.ProductId];
-            inv.Decrement(item.Quantity, now);
+            throw new BusinessRuleValidationException(
+                "SERIAL_ALREADY_SOLD",
+                "لا يمكن إلغاء فاتورة التوريد بعد بيع أحد الأجهزة المسلسلة المرتبطة بها.");
+        }
+
+        // Reverse batches from this purchase
+        var batches = await _context.InventoryBatches
+            .Where(b => b.PurchaseInvoiceId == invoice.Id)
+            .ToListAsync(cancellationToken);
+        foreach (var batch in batches)
+        {
+            batch.ReverseOnPurchaseCancel(batch.RemainingQuantity);
+            batch.IsDeleted = true;
+            batch.DeletedAtUtc = now;
+        }
+
+        foreach (var serialUnit in serialUnits)
+        {
+            serialUnit.IsDeleted = true;
+            serialUnit.DeletedAtUtc = now;
+        }
+
+        // 2. Perform atomic reversal of stock
+        foreach (var req in requestedByKey)
+        {
+            var inv = inventoryList.First(i => i.ProductId == req.Key.ProductId && i.ProductVariantId == req.Key.ProductVariantId);
+            inv.Decrement(req.Quantity, now);
         }
 
         // 3. Mark invoice as Cancelled with audit
@@ -98,12 +132,6 @@ public class CancelReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Cance
             invoice.CancelledByUserId,
             invoice.CancellationReason,
             invoice.CreatedAtUtc,
-            invoice.Items.Select(i => new PurchaseInvoiceItemDto(
-                i.Id,
-                i.ProductId,
-                i.ProductNameSnapshot,
-                i.Quantity,
-                i.ActualPurchasePricePerUnit,
-                i.LineTotal)).ToList());
+            invoice.Items.Select(i => PurchaseItemMapper.ToDto(i)).ToList());
     }
 }

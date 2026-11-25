@@ -46,10 +46,22 @@ export class ThemeService {
    * Explicitly set the active theme
    */
   setTheme(theme: AppTheme): void {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.add('disable-transitions');
+    }
+
     // Immediately synchronize DOM attributes & classes synchronously (zero-delay, zero-flicker)
     this.applyThemeToDom(theme);
     this.currentTheme.set(theme);
     this.persistTheme(theme);
+
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          document.documentElement.classList.remove('disable-transitions');
+        });
+      });
+    }
   }
 
   /**

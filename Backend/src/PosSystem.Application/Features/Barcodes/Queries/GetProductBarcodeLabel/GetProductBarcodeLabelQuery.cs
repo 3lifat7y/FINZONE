@@ -52,6 +52,7 @@ public class GetProductBarcodeLabelQueryHandler : IRequestHandler<GetProductBarc
             imageBase64,
             product.Barcode.BarcodeNumber,
             product.Barcode.BarcodeFormat,
-            product.Barcode.Source);
+            product.Barcode.Source,
+            product.AttributesJson);
     }
 }

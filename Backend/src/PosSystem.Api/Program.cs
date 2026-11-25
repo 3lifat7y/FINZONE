@@ -137,7 +137,7 @@ builder.Services.AddCors(options =>
             : defaultOrigins;
 
         policy.WithOrigins(origins.Select(o => o.TrimEnd('/')).Distinct().ToArray())
-              .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD")
+              .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD")
               .WithHeaders("Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin")
               .AllowAnyHeader()
               .AllowCredentials();

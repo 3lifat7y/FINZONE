@@ -31,6 +31,7 @@ describe('PosCashierRegisterComponent', () => {
     activeDraftsCount: ReturnType<typeof signal<number>>;
     isCompletingSale: ReturnType<typeof signal<boolean>>;
     industryProfile: ReturnType<typeof signal<StoreIndustryProfileDto | null>>;
+    catalog: ReturnType<typeof signal<any>>;
     getActiveDrafts: jasmine.Spy;
     getDraftById: jasmine.Spy;
     createDraft: jasmine.Spy;
@@ -41,6 +42,7 @@ describe('PosCashierRegisterComponent', () => {
     lookupCustomers: jasmine.Spy;
     getSimpleReceipt: jasmine.Spy;
     getStoreIndustryProfile: jasmine.Spy;
+    getPosCatalog: jasmine.Spy;
   };
 
   let mockProductsService: {
@@ -194,9 +196,16 @@ describe('PosCashierRegisterComponent', () => {
       activeDraftsCount: signal<number>(0),
       isCompletingSale: signal<boolean>(false),
       industryProfile: signal<StoreIndustryProfileDto | null>(sampleIndustryProfile),
+      catalog: signal<any>(null),
       getActiveDrafts: jasmine.createSpy('getActiveDrafts').and.returnValue(of([])),
       getDraftById: jasmine.createSpy('getDraftById').and.returnValue(of(sampleDraft)),
       getStoreIndustryProfile: jasmine.createSpy('getStoreIndustryProfile').and.returnValue(of(sampleIndustryProfile)),
+      getPosCatalog: jasmine.createSpy('getPosCatalog').and.returnValue(of({
+        industryCode: 'GENERAL_RETAIL',
+        categories: [],
+        products: [],
+        activeDrafts: []
+      })),
       createDraft: jasmine.createSpy('createDraft').and.returnValue(of({
         id: 8,
         invoiceNumber: 'DFT-0008',
@@ -695,29 +704,146 @@ describe('PosCashierRegisterComponent', () => {
     });
   });
 
-  describe('Keyboard Hotkeys Handling', () => {
+  describe('Keyboard Hotkeys Handling (F1-F10 + Escape)', () => {
+    it('should trigger focusScannerInput on F1 keydown', () => {
+      spyOn(component, 'focusScannerInput');
+      const event = new KeyboardEvent('keydown', { key: 'F1', cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(component.focusScannerInput).toHaveBeenCalled();
+      expect(event.defaultPrevented).toBeTrue();
+    });
+
+    it('should toggle price lookup or start invoice on F2 keydown', () => {
+      component.posMode.set('PriceLookup');
+      spyOn(component, 'startNewInvoice');
+      const event = new KeyboardEvent('keydown', { key: 'F2', cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(component.startNewInvoice).toHaveBeenCalled();
+      expect(event.defaultPrevented).toBeTrue();
+    });
+
+    it('should trigger focusCustomerInput on F3 keydown', () => {
+      spyOn(component, 'focusCustomerInput');
+      const event = new KeyboardEvent('keydown', { key: 'F3', cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(component.focusCustomerInput).toHaveBeenCalled();
+      expect(event.defaultPrevented).toBeTrue();
+    });
+
+    it('should select Cash payment mode on F4 keydown', () => {
+      component.paymentMode.set('Split');
+      const event = new KeyboardEvent('keydown', { key: 'F4', cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(component.paymentMode()).toBe('Cash');
+      expect(event.defaultPrevented).toBeTrue();
+    });
+
+    it('should select ElectronicWallet payment mode on F5 keydown and prevent browser reload', () => {
+      component.paymentMode.set('Cash');
+      const event = new KeyboardEvent('keydown', { key: 'F5', cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(component.paymentMode()).toBe('ElectronicWallet');
+      expect(event.defaultPrevented).toBeTrue();
+    });
+
     it('should trigger saveDraft on F6 keydown', () => {
       spyOn(component, 'saveDraft');
-      const event = new KeyboardEvent('keydown', { key: 'F6' });
+      const event = new KeyboardEvent('keydown', { key: 'F6', cancelable: true });
       window.dispatchEvent(event);
 
       expect(component.saveDraft).toHaveBeenCalled();
+      expect(event.defaultPrevented).toBeTrue();
     });
 
     it('should toggle drafts drawer on F7 keydown', () => {
-      spyOn(component, 'openDraftsDrawer');
-      const event = new KeyboardEvent('keydown', { key: 'F7' });
+      spyOn(component, 'toggleDraftsDrawer');
+      const event = new KeyboardEvent('keydown', { key: 'F7', cancelable: true });
       window.dispatchEvent(event);
 
-      expect(component.openDraftsDrawer).toHaveBeenCalled();
+      expect(component.toggleDraftsDrawer).toHaveBeenCalled();
+      expect(event.defaultPrevented).toBeTrue();
+    });
+
+    it('should trigger confirmClearCart on F8 keydown', () => {
+      spyOn(component, 'confirmClearCart');
+      const event = new KeyboardEvent('keydown', { key: 'F8', cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(component.confirmClearCart).toHaveBeenCalled();
+      expect(event.defaultPrevented).toBeTrue();
     });
 
     it('should trigger completeCheckout on F10 keydown', () => {
       spyOn(component, 'completeCheckout');
-      const event = new KeyboardEvent('keydown', { key: 'F10' });
+      const event = new KeyboardEvent('keydown', { key: 'F10', cancelable: true });
       window.dispatchEvent(event);
 
       expect(component.completeCheckout).toHaveBeenCalled();
+      expect(event.defaultPrevented).toBeTrue();
+    });
+
+    it('should handle Escape keydown to close drawer or dismiss modals', () => {
+      component.draftsDrawerOpen.set(true);
+      const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(component.draftsDrawerOpen()).toBeFalse();
+      expect(event.defaultPrevented).toBeTrue();
+    });
+  });
+
+  describe('Streamlined POS UX & Industry Isolation', () => {
+    it('should not render industry switcher toolbar, capabilities strip, or quick tender strip in DOM', () => {
+      const hostText = fixture.nativeElement.textContent;
+      expect(fixture.nativeElement.querySelector('app-industry-switcher-toolbar')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-testid="pos-capabilities-strip"]')).toBeNull();
+      expect(hostText).not.toContain('تخصيص النشاط:');
+      expect(hostText).not.toContain('إمكانيات القطاع المفعلة:');
+      expect(hostText).not.toContain('فئات النقد السريع');
+    });
+
+    it('should restrict restaurant touch grid exclusively to RESTAURANT_CAFE profile', () => {
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'RETAIL_FASHION',
+        capabilities: []
+      });
+      fixture.detectChanges();
+      expect(component.isRestaurantMenu()).toBeFalse();
+      expect(fixture.nativeElement.querySelector('app-restaurant-touch-grid')).toBeNull();
+
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'RESTAURANT_CAFE',
+        capabilities: ['KitchenOrders']
+      });
+      fixture.detectChanges();
+      expect(component.isRestaurantMenu()).toBeTrue();
+      expect(fixture.nativeElement.querySelector('app-restaurant-touch-grid')).not.toBeNull();
+    });
+
+    it('should keep secondary invoice tools and shortcuts collapsed by default and toggle on click', () => {
+      expect(component.isSecondaryToolsOpen()).toBeFalse();
+      expect(component.isShortcutsBarOpen()).toBeFalse();
+      expect(fixture.nativeElement.querySelector('[data-testid="secondary-tools-panel"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-testid="pos-shortcuts-bar"]')).toBeNull();
+
+      const toggleToolsBtn = fixture.nativeElement.querySelector('[data-testid="toggle-secondary-tools-btn"]') as HTMLButtonElement;
+      toggleToolsBtn.click();
+      fixture.detectChanges();
+      expect(component.isSecondaryToolsOpen()).toBeTrue();
+      expect(fixture.nativeElement.querySelector('[data-testid="secondary-tools-panel"]')).not.toBeNull();
+
+      const toggleShortcutsBtn = fixture.nativeElement.querySelector('[data-testid="toggle-shortcuts-btn"]') as HTMLButtonElement;
+      toggleShortcutsBtn.click();
+      fixture.detectChanges();
+      expect(component.isShortcutsBarOpen()).toBeTrue();
+      expect(fixture.nativeElement.querySelector('[data-testid="pos-shortcuts-bar"]')).not.toBeNull();
     });
   });
 
@@ -1575,6 +1701,253 @@ describe('PosCashierRegisterComponent', () => {
 
       const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
       expect(mobileCard.textContent).toContain('تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ 3 قطع.');
+    });
+
+    it('19. Decimal fractional quantity updates cart item and recalculates exact line total and grand total', () => {
+      component.addProductToCart(prodStock25); // sellingPrice = 35
+      component.onQuantityInputChange(0, { type: 'input', target: { value: '1.250' } } as unknown as Event);
+      fixture.detectChanges();
+
+      expect(component.cart()[0].quantity).toBe(1.25);
+      expect(component.cart()[0].lineTotal).toBe(43.75); // 1.25 * 35 = 43.75
+      expect(component.grandTotal()).toBe(43.75);
+    });
+
+    it('20. addProductByBarcode with scale barcode scanned quantity sets fractional weight in kilograms', () => {
+      component.addProductByBarcode({
+        productId: 102,
+        productName: 'جبنة بيضاء بالوزن',
+        barcodeNumber: '2000102007505',
+        sellingPrice: 120,
+        defaultPurchasePrice: 90,
+        categoryId: null,
+        categoryName: null,
+        supplierId: null,
+        supplierName: null,
+        scannedQuantity: 0.75,
+        isScaleBarcode: true
+      });
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(0.75);
+      expect(component.cart()[0].lineTotal).toBe(90); // 0.75 * 120 = 90
+      expect(component.grandTotal()).toBe(90);
+      expect(component.cart()[0].isScaleItem).toBeTrue();
+    });
+  });
+
+  describe('Phase 07.4: Industry-Specific Experiences & Restaurant Order Types', () => {
+    it('1. should compute isRestaurant correctly based on industryCode or capabilities', () => {
+      // Default sample profile is RETAIL_GENERAL
+      expect(component.isRestaurant()).toBeFalse();
+
+      // Change to RESTAURANT_CAFE
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'RESTAURANT_CAFE',
+        industryNameAr: 'المطاعم والمقاهي',
+        subtypeCode: 'REST_CAFE',
+        subtypeNameAr: 'مقهى وكافيه',
+        capabilities: ['KitchenOrders', 'DeliveryOrders']
+      });
+      expect(component.isRestaurant()).toBeTrue();
+
+      // Retail store with DeliveryOrders capability
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'FOOD_GROCERY',
+        capabilities: ['DeliveryOrders']
+      });
+      expect(component.isRestaurant()).toBeTrue();
+    });
+
+    it('2. should adapt invoice search placeholder dynamically per industry', () => {
+      // Restaurant
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'RESTAURANT_CAFE',
+        subtypeNameAr: 'مطعم كاجوال'
+      });
+      expect(component.invoiceSearchPlaceholder()).toContain('الوجبة أو المشروب');
+
+      // Grocery
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'FOOD_GROCERY',
+        subtypeNameAr: 'سوبرماركت'
+      });
+      expect(component.invoiceSearchPlaceholder()).toContain('يدعم الوزن');
+
+      // Fashion
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'RETAIL_FASHION',
+        subtypeNameAr: 'أزياء'
+      });
+      expect(component.invoiceSearchPlaceholder()).toContain('الموديل');
+
+      // Pharmacy
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'HEALTHCARE_PHARMACY',
+        subtypeNameAr: 'صيدلية'
+      });
+      expect(component.invoiceSearchPlaceholder()).toContain('الدواء');
+
+      // Electronics
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'ELECTRONICS',
+        subtypeNameAr: 'هواتف'
+      });
+      expect(component.invoiceSearchPlaceholder()).toContain('الجهاز');
+    });
+
+    it('3. should update orderType and orderNotes', () => {
+      component.setOrderType('DineIn');
+      expect(component.selectedOrderType()).toBe('DineIn');
+
+      component.setOrderType('Delivery');
+      expect(component.selectedOrderType()).toBe('Delivery');
+
+      component.onOrderNotesChange({ target: { value: 'طاولة رقم 3 - بدون بصل' } } as unknown as Event);
+      expect(component.orderNotes()).toBe('طاولة رقم 3 - بدون بصل');
+    });
+
+    it('4. should include orderType and notes in draft creation when store is restaurant', () => {
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'RESTAURANT_CAFE',
+        capabilities: ['KitchenOrders', 'DeliveryOrders']
+      });
+
+      component.addProductToCart(sampleProduct);
+      component.setOrderType('DineIn');
+      component.orderNotes.set('طاولة رقم 5');
+
+      component.saveDraft();
+
+      expect(mockPosService.createDraft).toHaveBeenCalledWith(jasmine.objectContaining({
+        orderType: 'DineIn',
+        notes: 'طاولة رقم 5'
+      }));
+    });
+
+    it('5. should restore orderType and notes when resuming a saved draft', () => {
+      mockPosService.getDraftById.and.returnValue(of({
+        ...sampleDraft,
+        orderType: 'Delivery',
+        notes: 'شارع المعز - عمارة 4 شقة 7'
+      }));
+
+      component.resumeDraft(7);
+
+      expect(component.selectedOrderType()).toBe('Delivery');
+      expect(component.orderNotes()).toBe('شارع المعز - عمارة 4 شقة 7');
+    });
+
+    it('6. should format product attributes JSON into readable text', () => {
+      const json = JSON.stringify({ Size: '42', Material: 'Leather' });
+      expect(component.formatAttributes(json)).toBe('Size: 42 | Material: Leather');
+      expect(component.formatAttributes(null)).toBe('');
+    });
+  });
+
+  describe('Phase 3: Real DB Catalog, Serial Guard, Open Price & Fashion Integers', () => {
+    it('should load real POS catalog on init without crashing when catalog is present', () => {
+      expect(mockPosService.getPosCatalog).toHaveBeenCalled();
+    });
+
+    it('should block checkout if any cart item has requiresSerial without a recorded serialNumber', () => {
+      component.cart.set([
+        {
+          productId: 601,
+          productName: 'آيفون 16',
+          sellingPrice: 55000,
+          quantity: 1,
+          lineTotal: 55000,
+          requiresSerial: true,
+          attributesJson: JSON.stringify({ requiresSerial: true })
+        }
+      ]);
+      fixture.detectChanges();
+
+      expect(component.hasMissingSerialItem()).toBeTrue();
+      expect(component.isCheckoutDisabled()).toBeTrue();
+
+      component.cart.set([
+        {
+          productId: 601,
+          productName: 'آيفون 16',
+          sellingPrice: 55000,
+          quantity: 1,
+          lineTotal: 55000,
+          requiresSerial: true,
+          attributesJson: JSON.stringify({ requiresSerial: true, serialNumber: 'SN-12345' })
+        }
+      ]);
+      fixture.detectChanges();
+
+      expect(component.hasMissingSerialItem()).toBeFalse();
+      expect(component.isCheckoutDisabled()).toBeFalse();
+    });
+
+    it('should enforce integer quantities in Fashion store mode', () => {
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'RETAIL_FASHION'
+      });
+
+      component.addProductToCart(sampleProduct);
+      component.onQuantityInputChange(0, { type: 'input', target: { value: '2.6' } } as unknown as Event);
+
+      expect(component.cart()[0].quantity).toBe(3);
+    });
+
+    it('should open open-price prompt modal for AllowOpenPrice products and add with custom price', () => {
+      const openPriceProd: ProductDto = {
+        ...sampleProduct,
+        id: 505,
+        name: 'خدمة تغليف هدايا',
+        sellingPrice: 0,
+        productKind: 'Service',
+        allowOpenPrice: true,
+        attributesJson: JSON.stringify({ productKind: 'Service', isService: true, allowOpenPrice: true })
+      };
+
+      component.addProductToCart(openPriceProd);
+      fixture.detectChanges();
+
+      expect(component.isOpenPriceModalOpen()).toBeTrue();
+      component.openPriceValue.set(45);
+      component.confirmOpenPricePrompt();
+      fixture.detectChanges();
+
+      expect(component.isOpenPriceModalOpen()).toBeFalse();
+      expect(component.cart()[0].sellingPrice).toBe(45);
+      expect(component.cart()[0].isStockExempt).toBeTrue();
+    });
+
+    it('should support pharmacy inline strip fraction toggle directly on cart row', () => {
+      component.storeProfile.set({
+        ...sampleIndustryProfile,
+        industryCode: 'HEALTHCARE_PHARMACY'
+      });
+
+      const drug: ProductDto = {
+        ...sampleProduct,
+        id: 707,
+        name: 'بنادول أدفانس',
+        sellingPrice: 60,
+        attributesJson: JSON.stringify({ stripsPerBox: 3, tabsPerStrip: 8 })
+      };
+
+      component.addProductToCart(drug);
+      component.setCartItemPharmacyFraction(0, 'strip');
+
+      expect(component.cart()[0].quantity).toBeCloseTo(0.333, 2);
+      expect(component.cart()[0].attributesJson).toContain('شريط');
     });
   });
 });

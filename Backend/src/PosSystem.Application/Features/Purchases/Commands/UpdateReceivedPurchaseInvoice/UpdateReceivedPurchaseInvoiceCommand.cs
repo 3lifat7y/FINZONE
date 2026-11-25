@@ -34,7 +34,7 @@ public class UpdateReceivedPurchaseInvoiceCommandValidator : AbstractValidator<U
         RuleForEach(x => x.Items).ChildRules(item =>
         {
             item.RuleFor(i => i.ProductId).GreaterThan(0).WithMessage("Valid product ID is required.");
-            item.RuleFor(i => i.Quantity).GreaterThan(0).WithMessage("Quantity must be greater than zero.");
+            item.RuleFor(i => i.Quantity).GreaterThan(0m).WithMessage("Quantity must be greater than zero.");
             item.RuleFor(i => i.ActualPurchasePricePerUnit).GreaterThanOrEqualTo(0).WithMessage("Purchase price cannot be negative.");
         });
     }
@@ -109,30 +109,37 @@ public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Updat
 
         var now = DateTime.UtcNow;
 
-        // If Received, calculate and apply inventory deltas with negative stock protection (Decision 06)
+        // If Received, calculate and apply inventory deltas keyed by (ProductId, ProductVariantId) with negative stock protection (Decision 06)
         if (invoice.Status == PurchaseInvoiceStatus.Received)
         {
-            var inventoryMap = await _context.InventoryItems
+            var inventoryList = await _context.InventoryItems
                 .Where(i => allProductIds.Contains(i.ProductId))
-                .ToDictionaryAsync(i => i.ProductId, cancellationToken);
+                .ToListAsync(cancellationToken);
 
-            var oldQuantities = invoice.Items.GroupBy(i => i.ProductId).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
-            var newQuantities = request.Items.GroupBy(i => i.ProductId).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
+            var oldQuantities = invoice.Items
+                .GroupBy(i => (i.ProductId, i.ProductVariantId))
+                .ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
+            var newQuantities = request.Items
+                .GroupBy(i => (i.ProductId, i.ProductVariantId))
+                .ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
+
+            var allKeys = oldQuantities.Keys.Union(newQuantities.Keys).Distinct().ToList();
 
             // Verify non-negative stock constraint
-            foreach (var productId in allProductIds)
+            foreach (var key in allKeys)
             {
-                var oldQty = oldQuantities.GetValueOrDefault(productId, 0);
-                var newQty = newQuantities.GetValueOrDefault(productId, 0);
+                var oldQty = oldQuantities.GetValueOrDefault(key, 0);
+                var newQty = newQuantities.GetValueOrDefault(key, 0);
                 var delta = newQty - oldQty;
 
                 if (delta < 0)
                 {
                     var reduction = -delta;
-                    var currentStock = inventoryMap.TryGetValue(productId, out var inv) ? inv.AvailableQuantity : 0;
+                    var inv = inventoryList.FirstOrDefault(i => i.ProductId == key.ProductId && i.ProductVariantId == key.ProductVariantId);
+                    var currentStock = inv?.AvailableQuantity ?? 0;
                     if (currentStock < reduction)
                     {
-                        var prodName = products[productId].Name;
+                        var prodName = products[key.ProductId].Name;
                         throw new BusinessRuleValidationException(
                             "NEGATIVE_STOCK_PREVENTED",
                             $"Stock cannot be reduced: modifying '{prodName}' reduces stock by {reduction}, but only {currentStock} units are available.");
@@ -141,27 +148,29 @@ public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Updat
             }
 
             // Apply stock deltas
-            foreach (var productId in allProductIds)
+            foreach (var key in allKeys)
             {
-                var oldQty = oldQuantities.GetValueOrDefault(productId, 0);
-                var newQty = newQuantities.GetValueOrDefault(productId, 0);
+                var oldQty = oldQuantities.GetValueOrDefault(key, 0);
+                var newQty = newQuantities.GetValueOrDefault(key, 0);
                 var delta = newQty - oldQty;
 
                 if (delta > 0)
                 {
-                    if (inventoryMap.TryGetValue(productId, out var inv))
+                    var inv = inventoryList.FirstOrDefault(i => i.ProductId == key.ProductId && i.ProductVariantId == key.ProductVariantId);
+                    if (inv != null)
                     {
                         inv.Increment(delta, now);
                     }
                     else
                     {
-                        inv = new InventoryItem(productId, delta, now);
+                        inv = new InventoryItem(key.ProductId, delta, now, key.ProductVariantId);
                         _context.InventoryItems.Add(inv);
+                        inventoryList.Add(inv);
                     }
                 }
                 else if (delta < 0)
                 {
-                    var inv = inventoryMap[productId];
+                    var inv = inventoryList.First(i => i.ProductId == key.ProductId && i.ProductVariantId == key.ProductVariantId);
                     inv.Decrement(-delta, now);
                 }
             }
@@ -200,7 +209,15 @@ public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Updat
         foreach (var item in request.Items)
         {
             var product = products[item.ProductId];
-            invoice.AddItem(item.ProductId, product.Name, item.Quantity, item.ActualPurchasePricePerUnit);
+            invoice.AddItem(
+                item.ProductId,
+                product.Name,
+                item.Quantity,
+                item.ActualPurchasePricePerUnit,
+                item.ProductVariantId,
+                item.BatchNumber,
+                item.ExpiryDate,
+                PurchaseItemMapper.SerializeSerials(item.SerialNumbers));
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -218,13 +235,8 @@ public class UpdateReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Updat
             invoice.CancelledByUserId,
             invoice.CancellationReason,
             invoice.CreatedAtUtc,
-            invoice.Items.Select(i => new PurchaseInvoiceItemDto(
-                i.Id,
-                i.ProductId,
-                i.ProductNameSnapshot,
-                i.Quantity,
-                i.ActualPurchasePricePerUnit,
-                i.LineTotal,
+            invoice.Items.Select(i => PurchaseItemMapper.ToDto(
+                i,
                 products.TryGetValue(i.ProductId, out var prod) ? prod.Barcode?.BarcodeNumber : null)).ToList());
     }
 }

@@ -18,7 +18,11 @@ public class InventoryItemConfiguration : IEntityTypeConfiguration<InventoryItem
         builder.Property(i => i.ProductId)
             .IsRequired();
 
+        builder.Property(i => i.ProductVariantId)
+            .IsRequired(false);
+
         builder.Property(i => i.AvailableQuantity)
+            .HasPrecision(18, 3)
             .IsRequired();
 
         builder.Property(i => i.LastUpdatedUtc)
@@ -30,21 +34,34 @@ public class InventoryItemConfiguration : IEntityTypeConfiguration<InventoryItem
         // Indexes
         builder.HasIndex(i => i.TenantId);
 
-        // Unique composite index per product per tenant (1-to-1)
+        // Unique composite index per product when unvarianted, plus unique per variant when ProductVariantId is present
         builder.HasIndex(i => new { i.TenantId, i.ProductId })
             .IsUnique()
+            .HasFilter("[ProductVariantId] IS NULL")
             .HasDatabaseName("IX_InventoryItems_TenantId_ProductId");
+
+        builder.HasIndex(i => new { i.TenantId, i.ProductId, i.ProductVariantId })
+            .IsUnique()
+            .HasFilter("[ProductVariantId] IS NOT NULL")
+            .HasDatabaseName("IX_InventoryItems_TenantId_ProductId_VariantId");
 
         builder.HasOne<Tenant>()
             .WithMany()
             .HasForeignKey(i => i.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Relationship
+        // Relationships
         builder.HasOne(i => i.Product)
-            .WithOne(p => p.InventoryItem)
-            .HasForeignKey<InventoryItem>(i => new { i.TenantId, i.ProductId })
-            .HasPrincipalKey<Product>(p => new { p.TenantId, p.Id })
+            .WithMany(p => p.InventoryItems)
+            .HasForeignKey(i => new { i.TenantId, i.ProductId })
+            .HasPrincipalKey(p => new { p.TenantId, p.Id })
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(i => i.ProductVariant)
+            .WithMany()
+            .HasForeignKey(i => new { i.TenantId, i.ProductVariantId })
+            .HasPrincipalKey(v => new { v.TenantId, v.Id })
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
     }

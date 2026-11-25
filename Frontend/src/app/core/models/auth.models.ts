@@ -27,6 +27,8 @@ export interface LoginResponseDto {
   isLocked?: boolean;
   requiresPinEnrollment?: boolean;
   availableStores?: TenantStoreDto[];
+  currency?: string;
+  timezone?: string;
 }
 
 export interface TenantStoreDto {
@@ -55,6 +57,8 @@ export interface SwitchStoreResponse {
   targetSessionId?: string;
   expiresAtUtc: string;
   operationId?: string;
+  currency?: string;
+  timezone?: string;
 }
 
 export interface UnlockTerminalRequest {
@@ -101,6 +105,8 @@ export interface TerminalStatusDto {
   requiresPinEnrollment: boolean;
   pinLength?: number | null;
   needsPinReEnrollment?: boolean;
+  currency?: string;
+  timezone?: string;
 }
 
 export interface EnrollPinRequest {

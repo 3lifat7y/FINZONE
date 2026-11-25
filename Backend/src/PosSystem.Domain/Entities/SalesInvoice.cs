@@ -23,6 +23,8 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot, ITenantEntity
     public string PaymentStatus { get; private set; } = SalesInvoicePaymentStatus.Unpaid;
     public DateTime? CompletedAtUtc { get; private set; }
     public int? CompletedByUserId { get; private set; }
+    public string? OrderType { get; private set; }
+    public string? Notes { get; private set; }
 
     // Navigation properties
     public virtual Customer? Customer { get; private set; }
@@ -39,7 +41,9 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot, ITenantEntity
         string invoiceNumber,
         int cashierUserId,
         DateTime invoiceDate,
-        int? customerId = null)
+        int? customerId = null,
+        string? orderType = null,
+        string? notes = null)
     {
         SetInvoiceNumber(invoiceNumber);
         if (cashierUserId <= 0)
@@ -50,6 +54,8 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot, ITenantEntity
         CashierUserId = cashierUserId;
         InvoiceDate = invoiceDate;
         CustomerId = customerId;
+        OrderType = orderType;
+        Notes = notes;
         Status = SalesInvoiceStatus.Draft;
         PaymentStatus = SalesInvoicePaymentStatus.Unpaid;
         TotalAmount = 0m;
@@ -67,14 +73,54 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot, ITenantEntity
         CustomerId = customerId;
     }
 
-    public void AddItem(int productId, string productNameSnapshot, int quantitySold, decimal sellingPricePerUnit, decimal? unitPurchaseCost = null)
+    public void SetOrderType(string? orderType)
+    {
+        if (Status == SalesInvoiceStatus.Completed)
+        {
+            throw new BusinessRuleValidationException("INVOICE_ALREADY_COMPLETED", "Cannot modify order type on a completed invoice.");
+        }
+
+        OrderType = orderType;
+    }
+
+    public void SetNotes(string? notes)
+    {
+        if (Status == SalesInvoiceStatus.Completed)
+        {
+            throw new BusinessRuleValidationException("INVOICE_ALREADY_COMPLETED", "Cannot modify notes on a completed invoice.");
+        }
+
+        Notes = notes;
+    }
+
+    public void AddItem(
+        int productId,
+        string productNameSnapshot,
+        decimal quantitySold,
+        decimal sellingPricePerUnit,
+        decimal? unitPurchaseCost = null,
+        string? attributesJson = null,
+        int? productVariantId = null,
+        string? serialNumber = null,
+        string? batchNumber = null,
+        decimal? unitRate = null)
     {
         if (Status == SalesInvoiceStatus.Completed)
         {
             throw new BusinessRuleValidationException("INVOICE_ALREADY_COMPLETED", "Cannot add items to a completed invoice.");
         }
 
-        var item = new SalesInvoiceItem(productId, productNameSnapshot, quantitySold, sellingPricePerUnit, unitPurchaseCost);
+        var item = new SalesInvoiceItem(
+            productId,
+            productNameSnapshot,
+            quantitySold,
+            sellingPricePerUnit,
+            unitPurchaseCost,
+            attributesJson,
+            productVariantId,
+            serialNumber,
+            batchNumber,
+            unitRate);
         Items.Add(item);
         RecalculateTotals();
     }

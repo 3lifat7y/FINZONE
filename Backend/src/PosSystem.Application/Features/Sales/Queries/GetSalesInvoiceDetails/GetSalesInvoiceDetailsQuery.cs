@@ -63,8 +63,8 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
         // Frozen product snapshot verification (Historical Immutability)
         var itemDtos = invoice.Items.Select(i =>
         {
-            var returnedQty = returnsByItem.GetValueOrDefault(i.Id, 0);
-            var netQty = Math.Max(0, i.QuantitySold - returnedQty);
+            var returnedQty = returnsByItem.GetValueOrDefault(i.Id, 0m);
+            var netQty = Math.Max(0m, i.QuantitySold - returnedQty);
             decimal? lineProfit = null;
 
             if (i.UnitPurchaseCost.HasValue)
@@ -86,7 +86,8 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
                 i.UnitPurchaseCost,
                 lineProfit,
                 returnedQty,
-                netQty);
+                netQty,
+                i.AttributesJson);
         }).ToList();
 
         var cashierName = invoice.CashierUser?.FullName
@@ -160,6 +161,8 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             invoice.LastModifiedByUserId,
             modifiedByName,
             invoiceHasUndeterminedCost ? null : totalProfitSum,
-            invoiceHasUndeterminedCost);
+            invoiceHasUndeterminedCost,
+            invoice.OrderType,
+            invoice.Notes);
     }
 }

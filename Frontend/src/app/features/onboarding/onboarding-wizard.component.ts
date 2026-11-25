@@ -929,6 +929,8 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
           tenantId: res.tenantId,
           sessionId: res.sessionId,
           requiresPinEnrollment: false,
+          currency: res.currency || payload.currency,
+          timezone: res.timezone || payload.timezone,
           availableStores: res.availableStores.map(s => ({
             tenantId: s.tenantId,
             storeName: s.storeName,
@@ -944,13 +946,25 @@ export class OnboardingWizardComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSubmitting.set(false);
+        const errorCode = err.error?.errorCode || err.error?.extensions?.code || '';
         const msg = err.error?.message || err.error?.detail || '';
+        const isDuplicateIndustry =
+          errorCode === 'DUPLICATE_INDUSTRY_FOR_PHONE' ||
+          msg.includes('من نفس النشاط');
+        const isInvalidExistingPass =
+          errorCode === 'INVALID_EXISTING_ACCOUNT_PASSWORD';
         const isDuplicatePhone =
-          err.error?.errorCode === 'PHONE_ALREADY_REGISTERED' ||
+          errorCode === 'PHONE_ALREADY_REGISTERED' ||
           msg.includes('مسجل بالفعل') ||
           msg.includes('already registered');
 
-        if (isDuplicatePhone) {
+        if (isDuplicateIndustry) {
+          this.currentStep.set(2);
+          this.toast.error(msg || 'رقم الهاتف مربوط بالفعل بمتجر من نفس النشاط التجاري.');
+        } else if (isInvalidExistingPass) {
+          this.currentStep.set(5);
+          this.toast.error(msg || 'رقم الهاتف مسجل بالفعل. يرجى إدخال كلمة المرور الصحيحة لحسابك.');
+        } else if (isDuplicatePhone) {
           this.phoneAlreadyRegistered.set(true);
           this.currentStep.set(5);
           this.toast.error('رقم الهاتف مسجل بالفعل. يرجى تسجيل الدخول إلى حسابك.');

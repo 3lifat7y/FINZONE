@@ -69,4 +69,14 @@ public class TimeZoneServiceTests
         act.Should().Throw<BusinessRuleValidationException>()
             .WithMessage("*is not supported*");
     }
+
+    [Theory]
+    [InlineData("Asia/Riyadh")]
+    [InlineData("UTC")]
+    [InlineData("Africa/Cairo")]
+    public void ResolveTimeZone_ShouldResolveSupportedIanaTimeZones(string timeZoneId)
+    {
+        var zone = _service.ResolveTimeZone(timeZoneId);
+        zone.Should().NotBeNull();
+    }
 }

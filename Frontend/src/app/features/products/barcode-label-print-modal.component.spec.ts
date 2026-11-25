@@ -184,4 +184,30 @@ describe('BarcodeLabelPrintModalComponent (Native Thermal Label Printing)', () =
     component.onClose();
     expect(component.closed.emit).toHaveBeenCalled();
   });
+
+  it('should enable fashion garment tag options when label attributes contain fashion sizes and colors', () => {
+    const fashionLabel: BarcodeLabelDto = {
+      ...mockLabel,
+      attributesJson: JSON.stringify({
+        styleCode: 'POLO26',
+        availableSizes: ['M', 'L'],
+        availableColors: [{ name: 'أسود', hex: '#111827' }],
+        variants: [
+          { size: 'M', color: 'أسود', sku: 'POLO26-M-1118' },
+          { size: 'L', color: 'أسود', sku: 'POLO26-L-1118' }
+        ]
+      })
+    };
+    productsServiceSpy.getBarcodeLabel.and.returnValue(of(fashionLabel));
+
+    fixture.componentRef.setInput('isOpen', true);
+    fixture.componentRef.setInput('productId', 1);
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-testid="fashion-tag-selector"]')).toBeTruthy();
+    expect(component.includeGarmentTag()).toBeTrue();
+    expect(component.garmentVariantSku()).toBe('POLO26-M-1118');
+    expect(el.textContent).toContain('المقاس: M | اللون: أسود');
+  });
 });

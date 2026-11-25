@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 export type PrintDocumentType =
   | 'thermal-receipt'
+  | 'kot-ticket'
   | 'daily-report'
   | 'sales-history-report'
   | 'barcode-labels'
@@ -173,6 +174,26 @@ export class PrintManagerService {
 
     this.printDocument({
       documentType: 'thermal-receipt',
+      pageCss,
+      jobTitle,
+      onAfterPrint
+    });
+  }
+
+  /**
+   * Helper to print 80mm restaurant Kitchen Order Tickets (KOT).
+   */
+  printKotTicket(containerId: string, onAfterPrint?: () => void, jobTitle?: string): void {
+    const heightMm = this.measureElementHeightMm(containerId, 76);
+    const pageCss = `
+      @page {
+        size: 80mm ${heightMm}mm;
+        margin: 0;
+      }
+    `;
+
+    this.printDocument({
+      documentType: 'kot-ticket',
       pageCss,
       jobTitle,
       onAfterPrint

@@ -39,7 +39,11 @@ public class GetReturnDetailsQueryHandler : IRequestHandler<GetReturnDetailsQuer
             item.ProductNameSnapshot,
             item.QuantityReturned,
             item.UnitRefundPrice,
-            item.LineTotalRefund)).ToList();
+            item.LineTotalRefund,
+            item.ProductVariantId,
+            item.SerialNumber,
+            item.Disposition,
+            item.RestockToInventory)).ToList();
 
         return new ReturnDetailsDto(
             returnEntity.Id,

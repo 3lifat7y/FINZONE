@@ -16,6 +16,7 @@ import { DailySalesReportModalComponent } from './daily-sales-report-modal.compo
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 export interface DashboardDestination {
   id: string;
   title: string;
@@ -59,8 +60,7 @@ export interface DashboardGroup {
     ActiveDraftsDrawerComponent,
     DailySalesReportModalComponent,
     EmptyStateComponent,
-    CopyInvoiceButtonComponent
-  ],
+    CopyInvoiceButtonComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
       <!-- Dashboard Header -->
@@ -86,7 +86,7 @@ export interface DashboardGroup {
             type="button"
             (click)="refreshData()"
             [disabled]="dashboardService.isRefreshing() || dashboardService.isLoading()"
-            class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#F2BE45]/60 text-xs text-[#111315] dark:text-[#E5DEEC] flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-sm"
+            class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-[#E9FF78] dark:hover:border-[#E9FF78]/60 text-xs text-[#111315] dark:text-[#E5DEEC] flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-sm"
             title="تحديث البيانات يدويًا"
           >
             <span
@@ -115,7 +115,7 @@ export interface DashboardGroup {
               type="button"
               (click)="onQuickSale()"
               title="بدء فاتورة بيع جديدة (F2)"
-              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#E9FF78] hover:bg-[#d8f060] active:bg-[#c8e050] text-[#111315] text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
               <span>عملية بيع سريعة</span>
@@ -241,9 +241,9 @@ export interface DashboardGroup {
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-3.5">
           @for (i of (authService.hasSection('Sales') ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]); track i) {
             <div class="h-28 rounded-2xl bg-[#F3F5F3] dark:bg-[#25292E]/40 border border-[#D0DCD2] dark:border-[#2D3339] p-4 animate-pulse space-y-3">
-              <div class="h-3 w-16 bg-[#D0DCD2] dark:bg-[#453157] rounded"></div>
-              <div class="h-6 w-24 bg-[#D0DCD2] dark:bg-[#453157] rounded"></div>
-              <div class="h-2 w-20 bg-[#D0DCD2] dark:bg-[#453157] rounded"></div>
+              <div class="h-3 w-16 bg-[#D0DCD2] dark:bg-[#2D3339] rounded"></div>
+              <div class="h-6 w-24 bg-[#D0DCD2] dark:bg-[#2D3339] rounded"></div>
+              <div class="h-2 w-20 bg-[#D0DCD2] dark:bg-[#2D3339] rounded"></div>
             </div>
           }
         </div>
@@ -253,14 +253,14 @@ export interface DashboardGroup {
           <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] border-t-4 border-t-amber-500 shadow-sm flex flex-col justify-between hover:scale-[1.01] transition-transform">
             <div class="text-[11px] font-bold text-[#555E57] dark:text-[#B9AFC2]">إجمالي مبيعات اليوم</div>
             <div class="my-2 min-w-0">
-              <span class="text-xl lg:text-2xl font-black text-amber-700 dark:text-[#F2BE45] font-mono tracking-tight truncate block">
+              <span class="text-xl lg:text-2xl font-black text-amber-700 dark:text-[#E9FF78] font-mono tracking-tight truncate block">
                 {{ dashboardService.summary()?.totalSalesAmount || 0 | number:'1.2-2' }}
-                <span class="text-xs text-amber-800 dark:text-[#D99B32] font-bold mr-1">ج.م</span>
+                <span class="text-xs text-amber-800 dark:text-[#D99B32] font-bold mr-1">{{ '' | storeCurrency }}</span>
               </span>
             </div>
             <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
               <span>صافي اليوم</span>
-              <span class="text-amber-700 dark:text-[#F2BE45] font-semibold">بتوقيت القاهرة</span>
+              <span class="text-amber-700 dark:text-[#E9FF78] font-semibold">بتوقيت القاهرة</span>
             </div>
           </div>
 
@@ -270,7 +270,7 @@ export interface DashboardGroup {
             <div class="my-2 min-w-0">
               <span class="text-xl lg:text-2xl font-black text-emerald-700 dark:text-[#4ADE80] font-mono tracking-tight truncate block">
                 {{ dashboardService.summary()?.cashPaymentsTotal || 0 | number:'1.2-2' }}
-                <span class="text-xs text-emerald-700 dark:text-[#22C55E] font-bold mr-1">ج.م</span>
+                <span class="text-xs text-emerald-700 dark:text-[#22C55E] font-bold mr-1">{{ '' | storeCurrency }}</span>
               </span>
             </div>
             <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
@@ -285,7 +285,7 @@ export interface DashboardGroup {
             <div class="my-2 min-w-0">
               <span class="text-xl lg:text-2xl font-black text-blue-700 dark:text-[#60A5FA] font-mono tracking-tight truncate block">
                 {{ dashboardService.summary()?.electronicWalletPaymentsTotal || 0 | number:'1.2-2' }}
-                <span class="text-xs text-blue-700 dark:text-[#3B82F6] font-bold mr-1">ج.م</span>
+                <span class="text-xs text-blue-700 dark:text-[#3B82F6] font-bold mr-1">{{ '' | storeCurrency }}</span>
               </span>
             </div>
             <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
@@ -300,7 +300,7 @@ export interface DashboardGroup {
             <div class="my-2 min-w-0">
               <span class="text-xl lg:text-2xl font-black text-amber-800 dark:text-[#FCD34D] font-mono tracking-tight truncate block">
                 {{ dashboardService.summary()?.totalRemainingAmount || 0 | number:'1.2-2' }}
-                <span class="text-xs text-amber-700 dark:text-[#F59E0B] font-bold mr-1">ج.م</span>
+                <span class="text-xs text-amber-700 dark:text-[#F59E0B] font-bold mr-1">{{ '' | storeCurrency }}</span>
               </span>
             </div>
             <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
@@ -350,6 +350,46 @@ export interface DashboardGroup {
         </div>
       }
 
+      <!-- Role-Scoped Profit & Margin Executive Banner (DEC-07-03) -->
+      @if (dashboardService.summary()?.totalProfit != null) {
+        <div class="p-4 sm:p-5 rounded-2xl bg-[#F8FAF8] dark:bg-[#1C1F23] border border-emerald-500/30 dark:border-emerald-500/30 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400 flex-shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-400">مؤشرات الأرباح التشغيلية لليوم (صلاحية إدارية)</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800 text-[10px] font-mono font-bold text-emerald-800 dark:text-emerald-300">DEC-07-03</span>
+              </div>
+              <p class="text-[11px] text-[#555E57] dark:text-[#B9AFC2]">محسوبة استنادًا لتكلفة الشراء التاريخية المجمدة وقت البيع بعد خصم المرتجعات</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 sm:gap-6 bg-white dark:bg-[#25292E] p-3 rounded-xl border border-[#D0DCD2] dark:border-[#2D3339]">
+            <div class="text-right">
+              <span class="text-[11px] text-[#555E57] dark:text-[#B9AFC2] block">تكلفة البضاعة المباعة</span>
+              <span class="text-base sm:text-lg font-black font-mono text-[#111315] dark:text-[#F4EFF8]">
+                {{ dashboardService.summary()?.totalCost || 0 | number:'1.2-2' }} <span class="text-xs font-sans text-[#737C75]">{{ '' | storeCurrency }}</span>
+              </span>
+            </div>
+            <div class="h-8 w-px bg-[#D0DCD2] dark:bg-[#2D3339] hidden sm:block"></div>
+            <div class="text-right">
+              <span class="text-[11px] text-emerald-700 dark:text-emerald-400 block font-bold">صافي أرباح اليوم</span>
+              <span class="text-lg sm:text-xl font-black font-mono text-emerald-600 dark:text-[#4ADE80]">
+                {{ dashboardService.summary()?.totalProfit || 0 | number:'1.2-2' }} <span class="text-xs font-sans text-emerald-700">{{ '' | storeCurrency }}</span>
+              </span>
+            </div>
+            <div class="h-8 w-px bg-[#D0DCD2] dark:bg-[#2D3339] hidden sm:block"></div>
+            <div class="text-right">
+              <span class="text-[11px] text-emerald-700 dark:text-emerald-400 block font-bold">هامش الربح</span>
+              <span class="text-base sm:text-lg font-black font-mono text-emerald-600 dark:text-[#4ADE80]">
+                %{{ dashboardService.summary()?.profitMarginPercentage || 0 | number:'1.1-2' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      }
+
       <!-- Row 2: Today's Invoices Feed (Full-Width) — Sales section only -->
       @if (authService.hasSection('Sales')) {
       <div class="w-full space-y-4">
@@ -358,11 +398,11 @@ export interface DashboardGroup {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#D0DCD2] dark:border-[#2D3339]">
               <div class="flex items-center gap-2.5">
                 <h2 class="text-base font-bold text-[#111315] dark:text-[#F4EFF8]">فواتير اليوم المكتملة</h2>
-                <span class="px-2 py-0.5 rounded-full bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] text-xs font-mono font-bold text-amber-700 dark:text-[#F2BE45]">
+                <span class="px-2 py-0.5 rounded-full bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] text-xs font-mono font-bold text-amber-700 dark:text-[#E9FF78]">
                   {{ filteredTodayInvoices().length }}
                 </span>
                 @if (dashboardService.isRefreshing()) {
-                  <span class="text-[11px] text-amber-700 dark:text-[#F2BE45] animate-pulse flex items-center gap-1 mr-2">
+                  <span class="text-[11px] text-amber-700 dark:text-[#E9FF78] animate-pulse flex items-center gap-1 mr-2">
                     <span>تحديث حي...</span>
                   </span>
                 }
@@ -405,18 +445,18 @@ export interface DashboardGroup {
               </div>
             } @else {
               <!-- Desktop Table View with Controlled Horizontal Scroll -->
-              <div class="hidden md:block overflow-x-auto rounded-xl border border-[#D0DCD2] dark:border-[#2D3339] touch-scroll hide-scrollbar">
-                <table class="w-full text-xs text-right select-text min-w-[850px]">
+              <div class="hidden lg:block overflow-x-auto rounded-xl border border-[#D0DCD2] dark:border-[#2D3339] touch-scroll">
+                <table class="w-full text-xs text-right select-text">
                   <thead class="bg-[#F3F5F3] dark:bg-[#25292E] text-[#555E57] dark:text-[#D99B32] font-bold border-b border-[#D0DCD2] dark:border-[#2D3339]">
                     <tr>
-                      <th class="p-3 w-32 whitespace-nowrap">رقم الفاتورة</th>
-                      <th class="p-3 w-28 whitespace-nowrap">الوقت المحلي</th>
-                      <th class="p-3 min-w-[140px]">العميل</th>
-                      <th class="p-3 text-left w-28 whitespace-nowrap">الإجمالي</th>
-                      <th class="p-3 text-left w-28 whitespace-nowrap">المدفوع</th>
-                      <th class="p-3 text-left w-28 whitespace-nowrap">المتبقي</th>
-                      <th class="p-3 text-center w-32 whitespace-nowrap">حالة السداد</th>
-                      <th class="p-3 text-center w-28 whitespace-nowrap">إجراءات</th>
+                      <th class="px-2.5 py-3 whitespace-nowrap">رقم الفاتورة</th>
+                      <th class="px-2.5 py-3 whitespace-nowrap">الوقت المحلي</th>
+                      <th class="px-2.5 py-3">العميل</th>
+                      <th class="px-2.5 py-3 text-left whitespace-nowrap">الإجمالي</th>
+                      <th class="px-2.5 py-3 text-left whitespace-nowrap">المدفوع</th>
+                      <th class="px-2.5 py-3 text-left whitespace-nowrap">المتبقي</th>
+                      <th class="px-2.5 py-3 text-center whitespace-nowrap">حالة السداد</th>
+                      <th class="px-2.5 py-3 text-center whitespace-nowrap">إجراءات</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-[#D0DCD2] dark:divide-[#2D3339] text-[#111315] dark:text-[#E5DEEC]">
@@ -427,7 +467,7 @@ export interface DashboardGroup {
                           <div class="inline-flex items-center gap-1.5">
                             <a
                               [routerLink]="['/sales', inv.id]"
-                              class="hover:text-amber-700 dark:hover:text-[#F2BE45] underline transition-colors"
+                              class="hover:text-amber-700 dark:hover:text-[#E9FF78] underline transition-colors"
                               title="عرض تفاصيل الفاتورة"
                             >
                               {{ inv.invoiceNumber }}
@@ -447,18 +487,18 @@ export interface DashboardGroup {
                         </td>
 
                         <!-- Total Amount -->
-                        <td class="p-3 font-mono font-bold text-amber-700 dark:text-[#F2BE45] text-left whitespace-nowrap">
-                          {{ inv.totalAmount | number:'1.2-2' }} ج.م
+                        <td class="p-3 font-mono font-bold text-amber-700 dark:text-[#E9FF78] text-left whitespace-nowrap">
+                          {{ inv.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}
                         </td>
 
                         <!-- Paid Amount -->
                         <td class="p-3 font-mono text-emerald-700 dark:text-[#4ADE80] font-bold text-left whitespace-nowrap">
-                          {{ inv.paidAmount | number:'1.2-2' }} ج.م
+                          {{ inv.paidAmount | number:'1.2-2' }} {{ '' | storeCurrency }}
                         </td>
 
                         <!-- Remaining Amount -->
                         <td class="p-3 font-mono text-left whitespace-nowrap font-bold" [class.text-red-600]="inv.remainingAmount > 0" [class.text-[#555E57]]="inv.remainingAmount === 0" [class.dark:text-[#A69AA8]]="inv.remainingAmount === 0">
-                          {{ inv.remainingAmount | number:'1.2-2' }} ج.م
+                          {{ inv.remainingAmount | number:'1.2-2' }} {{ '' | storeCurrency }}
                         </td>
 
                         <!-- Payment Status Badge -->
@@ -485,7 +525,7 @@ export interface DashboardGroup {
                             <button
                               type="button"
                               (click)="navigateTo('/sales/' + inv.id)"
-                              class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#F2BE45] text-[#111315] dark:text-[#F4EFF8] text-xs transition-colors cursor-pointer"
+                              class="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#E9FF78] text-[#111315] dark:text-[#F4EFF8] text-xs transition-colors cursor-pointer"
                               title="عرض تفاصيل الفاتورة والمواد"
                             >
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
@@ -520,8 +560,8 @@ export interface DashboardGroup {
                 </table>
               </div>
 
-              <!-- Mobile Cards View (< 768px) -->
-              <div class="block md:hidden space-y-3">
+              <!-- Mobile & Tablet Cards View (< 1024px) -->
+              <div class="block lg:hidden space-y-3">
                 @for (inv of filteredTodayInvoices(); track inv.id) {
                   <div class="rounded-xl border border-[#D0DCD2] dark:border-[#2D3339] bg-white dark:bg-[#1C1F23] p-4 shadow-sm space-y-3 transition-colors">
                     <!-- Top Row: Invoice Number + Badge -->
@@ -529,7 +569,7 @@ export interface DashboardGroup {
                       <div class="inline-flex items-center gap-1.5 font-mono font-bold text-sm text-[#111315] dark:text-[#F4EFF8]">
                         <a
                           [routerLink]="['/sales', inv.id]"
-                          class="hover:text-amber-700 dark:hover:text-[#F2BE45] underline transition-colors"
+                          class="hover:text-amber-700 dark:hover:text-[#E9FF78] underline transition-colors"
                         >
                           {{ inv.invoiceNumber }}
                         </a>
@@ -568,7 +608,7 @@ export interface DashboardGroup {
                     <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#F8FAF8] dark:bg-[#25292E]/50 border border-[#D0DCD2] dark:border-[#2D3339] text-center text-xs">
                       <div>
                         <span class="text-[#555E57] dark:text-[#B9AFC2] block text-[10px] mb-0.5">الإجمالي</span>
-                        <span class="font-mono font-bold text-amber-700 dark:text-[#F2BE45]">{{ inv.totalAmount | number:'1.2-2' }}</span>
+                        <span class="font-mono font-bold text-amber-700 dark:text-[#E9FF78]">{{ inv.totalAmount | number:'1.2-2' }}</span>
                       </div>
                       <div>
                         <span class="text-[#555E57] dark:text-[#B9AFC2] block text-[10px] mb-0.5">المدفوع</span>
@@ -607,7 +647,7 @@ export interface DashboardGroup {
                         <button
                           type="button"
                           (click)="navigateTo('/sales/credit/' + inv.id + '/pay')"
-                          class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all flex items-center justify-center gap-1 shadow-sm cursor-pointer"
+                          class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#E9FF78] hover:bg-[#d8f060] text-[#111315] text-xs font-bold transition-all flex items-center justify-center gap-1 shadow-sm cursor-pointer"
                         >
                           <span>سداد</span>
                         </button>
@@ -686,7 +726,7 @@ export interface DashboardGroup {
                     <button
                       type="button"
                       (click)="navigateTo('/purchases/create')"
-                      class="p-1.5 rounded-lg bg-[#F3F5F3] dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] text-amber-700 dark:text-[#F2BE45] hover:bg-[#F2BE45] hover:text-[#100B18] text-xs transition-colors cursor-pointer"
+                      class="p-1.5 rounded-lg bg-[#F3F5F3] dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] text-amber-700 dark:text-[#E9FF78] hover:bg-[#E9FF78] hover:text-[#111315] text-xs transition-colors cursor-pointer"
                       title="توريد مشتريات للمنتج"
                     >
                       <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -730,20 +770,20 @@ export interface DashboardGroup {
           } @else {
             <div class="space-y-2 max-h-56 overflow-y-auto pr-1 touch-scroll hide-scrollbar">
               @for (draft of dashboardService.activeDrafts(); track draft.id) {
-                <div class="p-3 rounded-xl bg-[#F8FAF8] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 dark:hover:border-[#F2BE45]/60 transition-colors flex items-center justify-between gap-3">
+                <div class="p-3 rounded-xl bg-[#F8FAF8] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-[#E9FF78] dark:hover:border-[#E9FF78]/60 transition-colors flex items-center justify-between gap-3">
                   <div class="space-y-0.5 min-w-0 flex-1">
                     <div class="inline-flex items-center gap-1.5 text-xs font-bold text-[#111315] dark:text-[#F4EFF8] font-mono truncate">
                       <span>{{ draft.invoiceNumber }}</span>
                       <app-copy-invoice-button [invoiceNumber]="draft.invoiceNumber" />
                     </div>
                     <div class="text-[10px] text-[#555E57] dark:text-[#B9AFC2] truncate">
-                      {{ draft.totalItems }} أصناف • {{ draft.totalAmount | number:'1.2-2' }} ج.م
+                      {{ draft.totalItems }} أصناف • {{ draft.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}
                     </div>
                   </div>
                   <button
                     type="button"
                     (click)="onResumeDraft(draft.id)"
-                    class="px-3 py-1.5 rounded-lg bg-[#F2BE45] text-[#100B18] text-xs font-bold hover:bg-[#D99B32] transition-colors cursor-pointer flex-shrink-0 shadow-sm"
+                    class="px-3 py-1.5 rounded-lg bg-[#E9FF78] text-[#111315] text-xs font-bold hover:bg-[#d8f060] transition-colors cursor-pointer flex-shrink-0 shadow-sm"
                   >
                     استكمال
                   </button>
@@ -778,6 +818,7 @@ export interface DashboardGroup {
     <app-simple-receipt-modal
       [isOpen]="isReceiptModalOpen()"
       [receipt]="activeReceipt()"
+      [isCompletedSale]="true"
       (closed)="closeReceiptModal()"
     />
 

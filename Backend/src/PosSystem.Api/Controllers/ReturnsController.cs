@@ -39,6 +39,19 @@ public class ReturnsController : ApiControllerBase
     }
 
     /// <summary>
+    /// Process a direct Fashion Exchange (returning original variant and issuing replacement variant in one transaction).
+    /// </summary>
+    [HttpPost("exchange")]
+    [ProducesResponseType(typeof(ExchangeFashionItemResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ExchangeFashionItemResultDto>> ExchangeFashionItem([FromBody] ExchangeFashionItemCommand command)
+    {
+        var result = await Mediator.Send(command);
+        return Ok(result);
+    }
+
+    /// <summary>
     /// Retrieve paginated returns history with period and search filters in Cairo local time.
     /// </summary>
     [HttpGet]

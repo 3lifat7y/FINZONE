@@ -14,18 +14,21 @@ public class GetTodayInvoicesQueryHandler : IRequestHandler<GetTodayInvoicesQuer
 {
     private readonly IApplicationDbContext _context;
     private readonly ISalesVisibilityService _salesVisibilityService;
+    private readonly ITimeZoneService? _timeZoneService;
 
     public GetTodayInvoicesQueryHandler(
         IApplicationDbContext context,
-        ISalesVisibilityService salesVisibilityService)
+        ISalesVisibilityService salesVisibilityService,
+        ITimeZoneService? timeZoneService = null)
     {
         _context = context;
         _salesVisibilityService = salesVisibilityService;
+        _timeZoneService = timeZoneService;
     }
 
     public async Task<IReadOnlyList<SalesInvoiceSummaryDto>> Handle(GetTodayInvoicesQuery request, CancellationToken cancellationToken)
     {
-        var cairoZone = GetSimpleReceiptQueryHandler.GetCairoTimeZone();
+        var cairoZone = _timeZoneService?.GetCairoTimeZone() ?? GetSimpleReceiptQueryHandler.GetCairoTimeZone();
         var cairoNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, cairoZone);
         var cairoStartOfDay = cairoNow.Date;
         var cairoEndOfDay = cairoStartOfDay.AddDays(1);

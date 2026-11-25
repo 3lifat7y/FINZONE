@@ -1,6 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { SimpleSalesReceiptDto } from '../models/pos.models';
 import { DailySalesSummaryDto, TodaySalesInvoiceSummaryDto } from '../models/dashboard.models';
+import { TenantStateService } from './tenant-state.service';
 
 export interface BarcodeLabelPrintPayload {
   productName: string;
@@ -21,6 +22,11 @@ export interface BarcodeLabelPrintPayload {
   providedIn: 'root'
 })
 export class ThermalPrinterService {
+  private readonly tenantState = inject(TenantStateService, { optional: true });
+
+  private get currencyLabel(): string {
+    return this.tenantState?.currencyLabel() || 'ج.م';
+  }
   /**
    * Print 80mm Continuous Thermal Receipt (Decision 07)
    * Strictly renders the 9 approved items.
@@ -111,17 +117,17 @@ export class ThermalPrinterService {
           <!-- 4. Total Amount -->
           <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; margin-bottom: 2px;">
             <span>الإجمالي الكلي:</span>
-            <span>${receipt.totalAmount.toFixed(2)} ج.م</span>
+            <span>${receipt.totalAmount.toFixed(2)} ${this.currencyLabel}</span>
           </div>
           <!-- 5. Paid Amount -->
           <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 2px;">
             <span>المدفوع:</span>
-            <span>${receipt.paidAmount.toFixed(2)} ج.م</span>
+            <span>${receipt.paidAmount.toFixed(2)} ${this.currencyLabel}</span>
           </div>
           <!-- 6. Remaining Amount -->
           <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: bold;">
             <span>المتبقي الآجل:</span>
-            <span>${receipt.remainingAmount.toFixed(2)} ج.م</span>
+            <span>${receipt.remainingAmount.toFixed(2)} ${this.currencyLabel}</span>
           </div>
         </div>
 
@@ -151,7 +157,7 @@ export class ThermalPrinterService {
           </div>
           <div style="display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 7.5pt; font-weight: 700; color: #000000; line-height: 1;">
             <span>السعر:</span>
-            <span style="font-size: 8.5pt; font-weight: 900;">${label.sellingPrice.toFixed(2)} ج.م</span>
+            <span style="font-size: 8.5pt; font-weight: 900;">${label.sellingPrice.toFixed(2)} ${this.currencyLabel}</span>
           </div>
         </div>
       `;
@@ -167,7 +173,7 @@ export class ThermalPrinterService {
         </div>
         <div style="display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 5.2pt; font-weight: 700; color: #000000; line-height: 1;">
           <span>السعر:</span>
-          <span style="font-size: 6pt; font-weight: 900;">${label.sellingPrice.toFixed(2)} ج.م</span>
+          <span style="font-size: 6pt; font-weight: 900;">${label.sellingPrice.toFixed(2)} ${this.currencyLabel}</span>
         </div>
       </div>
     `;
@@ -208,7 +214,7 @@ export class ThermalPrinterService {
         <div style="border-bottom: 1px dashed black; padding-bottom: 4px; margin-bottom: 6px;">
           <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; margin-bottom: 2px;">
             <span>إجمالي المبيعات:</span>
-            <span>${(summary?.totalSalesAmount || 0).toFixed(2)} ج.م</span>
+            <span>${(summary?.totalSalesAmount || 0).toFixed(2)} ${this.currencyLabel}</span>
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 2px;">
             <span>عدد الفواتير المكتملة:</span>
@@ -216,19 +222,19 @@ export class ThermalPrinterService {
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 2px;">
             <span>السداد النقدي (كاش):</span>
-            <span>${(summary?.cashPaymentsTotal || 0).toFixed(2)} ج.م</span>
+            <span>${(summary?.cashPaymentsTotal || 0).toFixed(2)} ${this.currencyLabel}</span>
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 2px;">
             <span>السداد الإلكتروني:</span>
-            <span>${(summary?.electronicWalletPaymentsTotal || 0).toFixed(2)} ج.م</span>
+            <span>${(summary?.electronicWalletPaymentsTotal || 0).toFixed(2)} ${this.currencyLabel}</span>
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: bold; margin-bottom: 2px;">
             <span>إجمالي المحصل:</span>
-            <span>${(summary?.totalPaidAmount || 0).toFixed(2)} ج.م</span>
+            <span>${(summary?.totalPaidAmount || 0).toFixed(2)} ${this.currencyLabel}</span>
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: bold;">
             <span>المتبقي الآجل:</span>
-            <span>${(summary?.totalRemainingAmount || 0).toFixed(2)} ج.م</span>
+            <span>${(summary?.totalRemainingAmount || 0).toFixed(2)} ${this.currencyLabel}</span>
           </div>
         </div>
 

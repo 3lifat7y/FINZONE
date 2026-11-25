@@ -10,11 +10,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { SalesCreditService } from '../../core/services/sales-credit.service';
 import { ToastService } from '../../core/services/toast.service';
+import { TenantStateService } from '../../core/services/tenant-state.service';
 import { SalesInvoiceDetailsDto } from '../../core/models/sales.models';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Subsequent Payment Collection Screen
  * Collects subsequent payments against existing completed sales invoices (DEC-04 & DEC-08).
@@ -30,8 +32,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     FormsModule,
     RouterLink,
     SimpleReceiptModalComponent,
-    CopyInvoiceButtonComponent
-  ],
+    CopyInvoiceButtonComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-4 max-w-2xl mx-auto" dir="rtl">
       <!-- Loading State -->
@@ -116,14 +117,14 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <div class="p-3 rounded-lg bg-[#30213D]/50 border border-[#453157]">
               <span class="text-[#B9AFC2]">إجمالي الفاتورة:</span>
               <p class="text-sm font-black text-[#F4EFF8] font-mono mt-1">
-                {{ invoice()?.totalAmount | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
+                {{ invoice()?.totalAmount | number:'1.2-2' }} <span class="text-[10px]">{{ '' | storeCurrency }}</span>
               </p>
             </div>
 
             <div class="p-3 rounded-lg bg-[#30213D]/50 border border-[#453157]">
               <span class="text-[#B9AFC2]">المدفوع سابقاً:</span>
               <p class="text-sm font-black text-[#4ADE80] font-mono mt-1">
-                {{ invoice()?.paidAmount | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
+                {{ invoice()?.paidAmount | number:'1.2-2' }} <span class="text-[10px]">{{ '' | storeCurrency }}</span>
               </p>
             </div>
 
@@ -131,7 +132,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <div class="p-3 rounded-lg bg-[#78350F]/40 border border-[#F59E0B]/50">
               <span class="text-[#FCD34D] font-bold">المتبقي للتحصيل:</span>
               <p class="text-base font-black text-[#F2BE45] font-mono mt-1">
-                {{ invoice()?.remainingAmount | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
+                {{ invoice()?.remainingAmount | number:'1.2-2' }} <span class="text-[10px]">{{ '' | storeCurrency }}</span>
               </p>
             </div>
           </div>
@@ -177,14 +178,14 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-[#B9AFC2]">
                 <label for="paymentAmountInput" class="font-bold text-[#F4EFF8]">
-                  المبلغ المراد تحصيله الآن (ج.م):
+                  المبلغ المراد تحصيله الآن ({{ '' | storeCurrency }}):
                 </label>
                 <button
                   type="button"
                   (click)="setFullRemaining()"
                   class="px-2 py-0.5 rounded bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] border border-[#D99B32]/60 text-[11px] font-bold transition-colors cursor-pointer"
                 >
-                  سداد كامل المبلغ المتبقي ({{ invoice()?.remainingAmount | number:'1.2-2' }} ج.م)
+                  سداد كامل المبلغ المتبقي ({{ invoice()?.remainingAmount | number:'1.2-2' }} {{ '' | storeCurrency }})
                 </button>
               </div>
 
@@ -203,7 +204,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                   required
                 />
                 <span class="absolute right-3 text-xs text-[#D99B32] font-bold pointer-events-none">
-                  ج.م
+                  {{ '' | storeCurrency }}
                 </span>
               </div>
 
@@ -211,7 +212,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               @if (isOverpayment()) {
                 <p class="text-xs text-[#EF4444] font-semibold flex items-center gap-1.5 mt-1">
                   <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                  <span>المبلغ المراد تحصيله يتجاوز المبلغ المتبقي على الفاتورة ({{ invoice()?.remainingAmount | number:'1.2-2' }} ج.م)!</span>
+                  <span>المبلغ المراد تحصيله يتجاوز المبلغ المتبقي على الفاتورة ({{ invoice()?.remainingAmount | number:'1.2-2' }} {{ '' | storeCurrency }})!</span>
                 </p>
               }
             </div>
@@ -277,6 +278,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       <app-simple-receipt-modal
         [isOpen]="receiptModalOpen()"
         [receipt]="activeReceipt()"
+        [isCompletedSale]="true"
         (closed)="closeReceiptModal()"
       />
     </div>
@@ -287,6 +289,7 @@ export class OutstandingPaymentCollectionComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly creditService = inject(SalesCreditService);
   private readonly toastService = inject(ToastService);
+  private readonly tenantState = inject(TenantStateService, { optional: true });
 
   readonly invoice = signal<SalesInvoiceDetailsDto | null>(null);
   readonly isLoading = signal<boolean>(true);
@@ -374,8 +377,9 @@ export class OutstandingPaymentCollectionComponent implements OnInit {
 
     this.creditService.addPayment(inv.id, { amount, paymentMethod: method }).subscribe({
       next: (result) => {
+        const currency = this.tenantState?.currencyLabel() || 'ج.م';
         this.toastService.showSuccess(
-          `تم تسجيل الدفعة بنجاح (${amount.toFixed(2)} ج.م) - المتبقي الجديد: ${result.remainingAmount.toFixed(2)} ج.م`
+          `تم تسجيل الدفعة بنجاح (${amount.toFixed(2)} ${currency}) - المتبقي الجديد: ${result.remainingAmount.toFixed(2)} ${currency}`
         );
 
         // Update local invoice state

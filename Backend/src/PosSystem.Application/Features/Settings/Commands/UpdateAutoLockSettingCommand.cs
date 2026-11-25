@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
 using PosSystem.Application.Features.Settings.DTOs;
+using PosSystem.Domain.Entities;
 using PosSystem.Domain.Exceptions;
 
 namespace PosSystem.Application.Features.Settings.Commands;
@@ -35,10 +36,14 @@ public class UpdateAutoLockSettingCommandHandler : IRequestHandler<UpdateAutoLoc
 
         if (authSetting == null)
         {
-            throw new BusinessRuleValidationException("SYSTEM_AUTH_NOT_INITIALIZED", "System settings have not been initialized.");
+            authSetting = new SystemAuthSetting("UNSET", null, request.AutoLockTimeoutMinutes);
+            _context.SystemAuthSettings.Add(authSetting);
+        }
+        else
+        {
+            authSetting.SetAutoLockTimeoutMinutes(request.AutoLockTimeoutMinutes);
         }
 
-        authSetting.SetAutoLockTimeoutMinutes(request.AutoLockTimeoutMinutes);
         await _context.SaveChangesAsync(cancellationToken);
 
         return new AutoLockSettingDto(authSetting.AutoLockTimeoutMinutes);

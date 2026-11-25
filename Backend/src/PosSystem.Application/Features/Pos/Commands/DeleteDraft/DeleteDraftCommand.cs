@@ -34,6 +34,15 @@ public class DeleteDraftCommandHandler : IRequestHandler<DeleteDraftCommand>
             throw new BusinessRuleValidationException("ONLY_DRAFTS_CAN_BE_DELETED", "Completed sales invoices cannot be deleted.");
         }
 
+        // Release any RestaurantTable linked to this draft invoice
+        var linkedTables = await _context.RestaurantTables
+            .Where(t => t.ActiveDraftId == invoice.Id)
+            .ToListAsync(cancellationToken);
+        foreach (var table in linkedTables)
+        {
+            table.Release();
+        }
+
         _context.SalesInvoices.Remove(invoice);
         await _context.SaveChangesAsync(cancellationToken);
     }

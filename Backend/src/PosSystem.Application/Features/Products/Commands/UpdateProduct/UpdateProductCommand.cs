@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Application.Features.Products.Common;
 using PosSystem.Application.Features.Products.DTOs;
 using PosSystem.Domain.Entities;
 using PosSystem.Domain.Exceptions;
@@ -14,7 +15,10 @@ public record UpdateProductCommand(
     int? CategoryId,
     int? SupplierId,
     decimal DefaultPurchasePrice,
-    decimal SellingPrice) : IRequest<ProductDto>;
+    decimal SellingPrice,
+    string? AttributesJson = null,
+    string? ProductKind = null,
+    bool? AllowOpenPrice = null) : IRequest<ProductDto>;
 
 public class UpdateProductCommandValidator : AbstractValidator<UpdateProductCommand>
 {
@@ -39,6 +43,14 @@ public class UpdateProductCommandValidator : AbstractValidator<UpdateProductComm
 
         RuleFor(x => x.SellingPrice)
             .GreaterThanOrEqualTo(0).WithMessage("Selling price cannot be negative.");
+
+        RuleFor(x => x.AttributesJson)
+            .MaximumLength(2048).WithMessage("Attributes JSON cannot exceed 2048 characters.");
+
+        RuleFor(x => x.ProductKind)
+            .Must(ProductAttributesSchema.IsValidProductKind)
+            .When(x => !string.IsNullOrWhiteSpace(x.ProductKind))
+            .WithMessage("Product kind must be one of: StockItem, MenuDish, Service.");
     }
 }
 
@@ -92,12 +104,28 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
             throw new BusinessRuleValidationException("PRODUCT_NAME_ALREADY_EXISTS", $"Product '{trimmedName}' already exists.");
         }
 
+        var industryCode = await _context.TenantIndustryProfiles
+            .AsNoTracking()
+            .OrderByDescending(p => p.UpdatedAtUtc)
+            .Select(p => p.IndustryCode)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var normalizedAttributesJson = ProductAttributesSchema.ValidateAndNormalize(
+            request.AttributesJson,
+            industryCode,
+            request.ProductKind,
+            request.AllowOpenPrice);
+
+        var isService = ProductAttributesSchema.ExtractProductKind(normalizedAttributesJson) == ProductAttributesSchema.ProductKindService;
+
         product.UpdateDetails(
             trimmedName,
             request.CategoryId,
             request.SupplierId,
             request.DefaultPurchasePrice,
-            request.SellingPrice);
+            request.SellingPrice,
+            normalizedAttributesJson,
+            isService);
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -112,6 +140,11 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
             product.SellingPrice,
             product.Barcode?.BarcodeNumber,
             product.CreatedAtUtc,
-            product.LastModifiedAtUtc);
+            product.LastModifiedAtUtc,
+            product.Barcode?.BarcodeFormat,
+            product.Barcode?.Source,
+            product.AttributesJson,
+            ProductAttributesSchema.ExtractProductKind(product.AttributesJson),
+            ProductAttributesSchema.ExtractAllowOpenPrice(product.AttributesJson));
     }
 }

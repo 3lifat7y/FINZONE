@@ -3,6 +3,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CategoriesService } from '../../core/services/categories.service';
 import { ToastService } from '../../core/services/toast.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
 import { CategoryDto } from '../../core/models/category.models';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
@@ -38,11 +39,11 @@ import { CategoryCreateEditModalComponent } from './category-create-edit-modal.c
           <div class="flex items-center gap-2.5">
             
             <h1 class="text-lg md:text-xl font-bold text-[#F4EFF8] tracking-wide">
-              تصنيفات المنتجات والعطور
+              {{ industryContext?.categoriesTitle() || 'تصنيفات المنتجات والأصناف' }}
             </h1>
           </div>
           <p class="text-xs text-[#B9AFC2] mt-1">
-            إدارة التصنيفات لتنظيم دليل العطور والمخزون وحركات التوريد
+            إدارة التصنيفات لتنظيم {{ industryContext?.catalogTitle() || 'دليل المنتجات' }} والمخزون وحركات التوريد
           </p>
         </div>
 
@@ -263,6 +264,7 @@ import { CategoryCreateEditModalComponent } from './category-create-edit-modal.c
 })
 export class CategoriesListComponent implements OnInit {
   private readonly categoriesService = inject(CategoriesService);
+  readonly industryContext = inject(IndustryContextService, { optional: true });
   private readonly toast = inject(ToastService);
 
   readonly categories = this.categoriesService.categories;

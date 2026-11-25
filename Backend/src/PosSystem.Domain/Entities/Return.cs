@@ -60,9 +60,27 @@ public class Return : AuditableEntity<int>, IAggregateRoot, ITenantEntity
         TotalRefundAmount = 0m;
     }
 
-    public void AddItem(int salesInvoiceItemId, int productId, string productNameSnapshot, int quantityReturned, decimal unitRefundPrice)
+    public void AddItem(
+        int salesInvoiceItemId,
+        int productId,
+        string productNameSnapshot,
+        decimal quantityReturned,
+        decimal unitRefundPrice,
+        int? productVariantId = null,
+        string? serialNumber = null,
+        string? disposition = null,
+        bool restockToInventory = true)
     {
-        var item = new ReturnItem(salesInvoiceItemId, productId, productNameSnapshot, quantityReturned, unitRefundPrice);
+        var item = new ReturnItem(
+            salesInvoiceItemId,
+            productId,
+            productNameSnapshot,
+            quantityReturned,
+            unitRefundPrice,
+            productVariantId,
+            serialNumber,
+            disposition,
+            restockToInventory);
         Items.Add(item);
         RecalculateTotal();
     }

@@ -34,6 +34,7 @@ public class ReturnItemConfiguration : IEntityTypeConfiguration<ReturnItem>
             .IsRequired();
 
         builder.Property(i => i.QuantityReturned)
+            .HasPrecision(18, 3)
             .IsRequired();
 
         builder.Property(i => i.UnitRefundPrice)
@@ -43,6 +44,18 @@ public class ReturnItemConfiguration : IEntityTypeConfiguration<ReturnItem>
         builder.Property(i => i.LineTotalRefund)
             .HasPrecision(18, 4)
             .IsRequired();
+
+        builder.Property(i => i.ProductVariantId).IsRequired(false);
+        builder.Property(i => i.SerialNumber).HasMaxLength(120).IsRequired(false);
+        builder.Property(i => i.Disposition).HasMaxLength(30).IsRequired().HasDefaultValue("Restock");
+        builder.Property(i => i.RestockToInventory).IsRequired().HasDefaultValue(true);
+
+        builder.HasOne(i => i.ProductVariant)
+            .WithMany()
+            .HasForeignKey(i => new { i.TenantId, i.ProductVariantId })
+            .HasPrincipalKey(v => new { v.TenantId, v.Id })
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasQueryFilter(i => !i.Return!.IsDeleted);
 

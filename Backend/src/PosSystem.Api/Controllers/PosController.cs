@@ -4,10 +4,12 @@ using PosSystem.Application.Features.Pos.Commands.AddPaymentToInvoice;
 using PosSystem.Application.Features.Pos.Commands.CompleteSale;
 using PosSystem.Application.Features.Pos.Commands.DeleteDraft;
 using PosSystem.Application.Features.Pos.Commands.SaveSalesDraft;
+using PosSystem.Application.Features.Pos.Commands.UpdateStoreIndustryProfile;
 using PosSystem.Application.Features.Pos.DTOs;
 using PosSystem.Application.Features.Pos.Queries.GetActiveDrafts;
 using PosSystem.Application.Features.Pos.Queries.GetDailySummary;
 using PosSystem.Application.Features.Pos.Queries.GetDraftById;
+using PosSystem.Application.Features.Pos.Queries.GetPosCatalog;
 using PosSystem.Application.Features.Pos.Queries.GetSimpleReceipt;
 using PosSystem.Application.Features.Pos.Queries.GetStoreIndustryProfile;
 using PosSystem.Application.Features.Pos.Queries.GetTodayInvoices;
@@ -23,6 +25,18 @@ namespace PosSystem.Api.Controllers;
 public class PosController : ApiControllerBase
 {
     /// <summary>
+    /// Retrieve unified real-time POS catalog (categories, products with attributes & stock, active drafts)
+    /// for the current store's registered industry.
+    /// </summary>
+    [HttpGet("catalog")]
+    [ProducesResponseType(typeof(PosCatalogDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PosCatalogDto>> GetPosCatalog()
+    {
+        var result = await Mediator.Send(new GetPosCatalogQuery());
+        return Ok(result);
+    }
+
+    /// <summary>
     /// Retrieve the current store's industry profile, business activity, and enabled capabilities.
     /// </summary>
     [HttpGet("industry-profile")]
@@ -31,6 +45,25 @@ public class PosController : ApiControllerBase
     public async Task<ActionResult<StoreIndustryProfileDto>> GetStoreIndustryProfile()
     {
         var result = await Mediator.Send(new GetStoreIndustryProfileQuery());
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Update or configure the current store's industry profile, business activity, and capabilities.
+    /// </summary>
+    [HttpPut("industry-profile")]
+    [HttpPut("profile")]
+    [ProducesResponseType(typeof(StoreIndustryProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<StoreIndustryProfileDto>> UpdateStoreIndustryProfile([FromBody] UpdateStoreIndustryProfileRequest request)
+    {
+        var command = new UpdateStoreIndustryProfileCommand(
+            request.IndustryCode,
+            request.SubtypeCode,
+            request.Capabilities,
+            request.CustomConfigurationsJson
+        );
+        var result = await Mediator.Send(command);
         return Ok(result);
     }
     /// <summary>
@@ -42,7 +75,7 @@ public class PosController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SalesInvoiceDraftDto>> CreateDraft([FromBody] SaveSalesDraftRequest request)
     {
-        var command = new SaveSalesDraftCommand(null, request.CustomerId, request.Items);
+        var command = new SaveSalesDraftCommand(null, request.CustomerId, request.Items, request.OrderType, request.Notes, request.RestaurantTableId);
         var result = await Mediator.Send(command);
         return Ok(result);
     }
@@ -56,7 +89,7 @@ public class PosController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SalesInvoiceDraftDto>> UpdateDraft(int id, [FromBody] SaveSalesDraftRequest request)
     {
-        var command = new SaveSalesDraftCommand(id, request.CustomerId, request.Items);
+        var command = new SaveSalesDraftCommand(id, request.CustomerId, request.Items, request.OrderType, request.Notes, request.RestaurantTableId);
         var result = await Mediator.Send(command);
         return Ok(result);
     }
@@ -150,5 +183,5 @@ public class PosController : ApiControllerBase
     }
 }
 
-public record SaveSalesDraftRequest(int? CustomerId, List<DraftItemInput> Items);
+public record SaveSalesDraftRequest(int? CustomerId, List<DraftItemInput> Items, string? OrderType = null, string? Notes = null, int? RestaurantTableId = null);
 public record CompleteSaleRequest(List<PaymentInput>? Payments);

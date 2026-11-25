@@ -11,6 +11,7 @@ import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to
 import { PullToRefreshService } from '../../core/services/pull-to-refresh.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { AuthService } from '../../core/services/auth.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
 import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-modal.component';
 
 /**
@@ -136,11 +137,12 @@ import { TerminalLockModalComponent } from '../../features/pos/terminal-lock-mod
     </div>
   `
 })
-export class AppShellComponent implements AfterViewInit, OnDestroy {
+export class AppShellComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   readonly pwa = inject(PwaService);
   private readonly ptr = inject(PullToRefreshService);
   readonly authService = inject(AuthService);
+  private readonly industryContext = inject(IndustryContextService, { optional: true });
   private readonly ngZone = inject(NgZone);
 
   // Default to collapsed 64px on desktop as mandated by Global UI/UX Layout Standard
@@ -163,6 +165,10 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
           this.closeMobileMenu();
         }
       });
+  }
+
+  ngOnInit(): void {
+    this.industryContext?.ensureLoaded();
   }
 
   ngAfterViewInit(): void {

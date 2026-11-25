@@ -7,6 +7,7 @@ import { PurchaseInvoiceDto, PurchaseInvoiceSummaryDto } from '../../core/models
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Purchase Cancellation & Stock Reversal Modal Component
  * Strictly enforces Decisions 06 & 09: enables authenticated operators (Admin)
@@ -17,7 +18,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 @Component({
   selector: 'app-purchase-cancel-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ModalComponent, ButtonComponent],
+  imports: [CommonModule, ReactiveFormsModule, ModalComponent, ButtonComponent, StoreCurrencyPipe],
   template: `
     <app-modal
       [isOpen]="isOpen()"
@@ -39,7 +40,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
             </div>
             <div class="flex items-center justify-between">
               <span class="text-[#B9AFC2]">إجمالي قيمة الفاتورة:</span>
-              <span class="font-bold text-[#F4EFF8]">{{ invoice()?.totalAmount | number:'1.2-2' }} ج.م</span>
+              <span class="font-bold text-[#F4EFF8]">{{ invoice()?.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
             </div>
           </div>
         }
@@ -53,7 +54,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           <ul class="list-disc list-inside space-y-1 leading-relaxed text-[#FECACA]">
             <li>تتطلب هذه العملية جلسة نظام نشطة ومصادق عليها بصلاحية الإدارة (Admin).</li>
             <li>عند التأكيد، سيقوم النظام بعكس وخصم كميات البضاعة المستلمة من المخزون الفعلي ذرياً.</li>
-            <li>إذا تم بيع جزء من هذه العطور في نقطة البيع وكان الرصيد المتوفر حالياً أقل من الكمية المستلمة، <strong>سيرفض النظام الإلغاء فوراً لمنع المخزون السالب</strong>.</li>
+            <li>إذا تم بيع جزء من هذه الأصناف في نقطة البيع وكان الرصيد المتوفر حالياً أقل من الكمية المستلمة، <strong>سيرفض النظام الإلغاء فوراً لمنع المخزون السالب</strong>.</li>
           </ul>
         </div>
 

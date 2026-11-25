@@ -31,17 +31,20 @@ public class InventoryService : IInventoryService
         return tenantId;
     }
 
-    public async Task<int> InitializeOrIncrementStockAsync(int productId, int quantity, CancellationToken cancellationToken = default)
+    public Task<decimal> InitializeOrIncrementStockAsync(int productId, decimal quantity, CancellationToken cancellationToken = default)
+        => InitializeOrIncrementStockAsync(productId, quantity, productVariantId: null, cancellationToken);
+
+    public async Task<decimal> InitializeOrIncrementStockAsync(int productId, decimal quantity, int? productVariantId, CancellationToken cancellationToken = default)
     {
         var tenantId = ResolveTenantId();
         var now = DateTime.UtcNow;
         var inventoryItem = await _context.InventoryItems
-            .FirstOrDefaultAsync(i => i.ProductId == productId, cancellationToken);
+            .FirstOrDefaultAsync(i => i.ProductId == productId && i.ProductVariantId == productVariantId, cancellationToken);
 
         if (inventoryItem == null)
         {
             // Decision 11: First-receiving initialization
-            inventoryItem = new InventoryItem(productId, quantity, now)
+            inventoryItem = new InventoryItem(productId, quantity, now, productVariantId)
             {
                 TenantId = tenantId
             };
@@ -62,10 +65,10 @@ public class InventoryService : IInventoryService
 
         var tenantId = ResolveTenantId();
 
-        // 1. Duplicate line aggregation pipeline
+        // 1. Duplicate line aggregation pipeline (grouped by ProductId + ProductVariantId)
         var aggregated = items
-            .GroupBy(i => i.ProductId)
-            .Select(g => new StockDeductionItem(g.Key, g.Sum(x => x.Quantity)))
+            .GroupBy(i => new { i.ProductId, i.ProductVariantId })
+            .Select(g => new StockDeductionItem(g.Key.ProductId, g.Sum(x => x.Quantity), g.Key.ProductVariantId))
             .ToList();
 
         var now = DateTime.UtcNow;
@@ -78,10 +81,20 @@ public class InventoryService : IInventoryService
             {
                 foreach (var agg in aggregated)
                 {
-                    // Negative inventory support: Deduct full sold quantity with strict tenant predicate.
-                    var rowsAffected = await _context.Database.ExecuteSqlInterpolatedAsync(
-                        $"UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId} AND TenantId = {tenantId}",
-                        cancellationToken);
+                    int rowsAffected;
+                    if (agg.ProductVariantId.HasValue)
+                    {
+                        var variantId = agg.ProductVariantId.Value;
+                        rowsAffected = await _context.Database.ExecuteSqlInterpolatedAsync(
+                            $"UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId} AND ProductVariantId = {variantId} AND TenantId = {tenantId}",
+                            cancellationToken);
+                    }
+                    else
+                    {
+                        rowsAffected = await _context.Database.ExecuteSqlInterpolatedAsync(
+                            $"UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId} AND ProductVariantId IS NULL AND TenantId = {tenantId}",
+                            cancellationToken);
+                    }
 
                     if (rowsAffected == 0)
                     {
@@ -91,17 +104,34 @@ public class InventoryService : IInventoryService
                             throw new EntityNotFoundException(nameof(Product), agg.ProductId);
                         }
 
-                        // Concurrency-safe upsert for newly sold product that was not yet received via purchase
-                        await _context.Database.ExecuteSqlInterpolatedAsync(
-                            $@"IF EXISTS (SELECT 1 FROM InventoryItems WITH (UPDLOCK, HOLDLOCK) WHERE ProductId = {agg.ProductId} AND TenantId = {tenantId})
-                               BEGIN
-                                   UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId} AND TenantId = {tenantId};
-                               END
-                               ELSE
-                               BEGIN
-                                   INSERT INTO InventoryItems (TenantId, ProductId, AvailableQuantity, LastUpdatedUtc) VALUES ({tenantId}, {agg.ProductId}, {-agg.Quantity}, {now});
-                               END",
-                            cancellationToken);
+                        if (agg.ProductVariantId.HasValue)
+                        {
+                            var variantId = agg.ProductVariantId.Value;
+                            await _context.Database.ExecuteSqlInterpolatedAsync(
+                                $@"IF EXISTS (SELECT 1 FROM InventoryItems WITH (UPDLOCK, HOLDLOCK) WHERE ProductId = {agg.ProductId} AND ProductVariantId = {variantId} AND TenantId = {tenantId})
+                                   BEGIN
+                                       UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId} AND ProductVariantId = {variantId} AND TenantId = {tenantId};
+                                   END
+                                   ELSE
+                                   BEGIN
+                                       INSERT INTO InventoryItems (TenantId, ProductId, ProductVariantId, AvailableQuantity, LastUpdatedUtc) VALUES ({tenantId}, {agg.ProductId}, {variantId}, {-agg.Quantity}, {now});
+                                   END",
+                                cancellationToken);
+                        }
+                        else
+                        {
+                            // Concurrency-safe upsert for newly sold product that was not yet received via purchase
+                            await _context.Database.ExecuteSqlInterpolatedAsync(
+                                $@"IF EXISTS (SELECT 1 FROM InventoryItems WITH (UPDLOCK, HOLDLOCK) WHERE ProductId = {agg.ProductId} AND ProductVariantId IS NULL AND TenantId = {tenantId})
+                                   BEGIN
+                                       UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId} AND ProductVariantId IS NULL AND TenantId = {tenantId};
+                                   END
+                                   ELSE
+                                   BEGIN
+                                       INSERT INTO InventoryItems (TenantId, ProductId, AvailableQuantity, LastUpdatedUtc) VALUES ({tenantId}, {agg.ProductId}, {-agg.Quantity}, {now});
+                                   END",
+                                cancellationToken);
+                        }
                     }
                 }
 
@@ -133,7 +163,10 @@ public class InventoryService : IInventoryService
             {
                 foreach (var agg in aggregated)
                 {
-                    var inv = _context.InventoryItems.FirstOrDefault(i => i.ProductId == agg.ProductId && i.TenantId == tenantId);
+                    var inv = _context.InventoryItems.FirstOrDefault(i =>
+                        i.ProductId == agg.ProductId &&
+                        i.ProductVariantId == agg.ProductVariantId &&
+                        i.TenantId == tenantId);
                     if (inv == null)
                     {
                         var prod = _context.Products.Find(agg.ProductId);
@@ -142,7 +175,7 @@ public class InventoryService : IInventoryService
                             throw new EntityNotFoundException(nameof(Product), agg.ProductId);
                         }
 
-                        inv = new InventoryItem(agg.ProductId, -agg.Quantity, now)
+                        inv = new InventoryItem(agg.ProductId, -agg.Quantity, now, agg.ProductVariantId)
                         {
                             TenantId = tenantId
                         };
@@ -159,14 +192,14 @@ public class InventoryService : IInventoryService
         }
     }
 
-    public async Task ReverseStockOnCancellationAsync(int productId, int quantity, CancellationToken cancellationToken = default)
+    public async Task ReverseStockOnCancellationAsync(int productId, decimal quantity, CancellationToken cancellationToken = default)
     {
         var inventoryItem = await _context.InventoryItems
             .FirstOrDefaultAsync(i => i.ProductId == productId, cancellationToken);
 
         if (inventoryItem == null || inventoryItem.AvailableQuantity < quantity)
         {
-            var available = inventoryItem?.AvailableQuantity ?? 0;
+            var available = inventoryItem?.AvailableQuantity ?? 0m;
             throw new BusinessRuleValidationException(
                 "NEGATIVE_STOCK_PREVENTED",
                 $"Stock cannot be reversed: resulting inventory would be negative. Available: {available}, Required deduction: {quantity}.");
@@ -176,12 +209,12 @@ public class InventoryService : IInventoryService
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<int?> GetAvailableStockAsync(int productId, CancellationToken cancellationToken = default)
+    public async Task<decimal?> GetAvailableStockAsync(int productId, CancellationToken cancellationToken = default)
     {
         return await _context.InventoryItems
             .AsNoTracking()
             .Where(i => i.ProductId == productId)
-            .Select(i => (int?)i.AvailableQuantity)
+            .Select(i => (decimal?)i.AvailableQuantity)
             .FirstOrDefaultAsync(cancellationToken);
     }
 }

@@ -48,6 +48,8 @@ describe('SystemPinLoginComponent', () => {
     ]);
     (authServiceSpy as any).isAuthenticated = isAuthSignal;
     (authServiceSpy as any).isLocked = authLockedSignal;
+    (authServiceSpy as any).terminalStatus = signal(null);
+    (authServiceSpy as any).pinLength = signal(4);
 
     lockServiceSpy = jasmine.createSpyObj('LockService', ['lockReason', 'lockedAtCairo', 'unlockTerminal']);
     (lockServiceSpy as any).isLocked = lockServiceLockedSignal;

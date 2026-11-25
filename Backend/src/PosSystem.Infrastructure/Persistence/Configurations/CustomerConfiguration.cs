@@ -45,6 +45,11 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .IsRequired()
             .HasDefaultValue(0.0000m);
 
+        builder.Property(c => c.Allergies).HasMaxLength(500).IsRequired(false);
+        builder.Property(c => c.ChronicConditions).HasMaxLength(500).IsRequired(false);
+        builder.Property(c => c.InsuranceProvider).HasMaxLength(150).IsRequired(false);
+        builder.Property(c => c.DiscountRate).HasPrecision(5, 2).IsRequired(false);
+
         builder.Property(c => c.CreatedAtUtc)
             .IsRequired()
             .HasDefaultValueSql("GETUTCDATE()");

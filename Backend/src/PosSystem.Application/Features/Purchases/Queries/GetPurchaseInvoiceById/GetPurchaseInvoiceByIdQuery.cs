@@ -26,6 +26,8 @@ public class GetPurchaseInvoiceByIdQueryHandler : IRequestHandler<GetPurchaseInv
             .Include(p => p.Items)
                 .ThenInclude(i => i.Product)
                     .ThenInclude(pr => pr!.Barcode)
+            .Include(p => p.Items)
+                .ThenInclude(i => i.ProductVariant)
             .Include(p => p.CreatedByUser)
             .Include(p => p.ReceivedByUser)
             .Include(p => p.CancelledByUser)
@@ -79,14 +81,7 @@ public class GetPurchaseInvoiceByIdQueryHandler : IRequestHandler<GetPurchaseInv
             invoice.CancelledByUserId,
             invoice.CancellationReason,
             invoice.CreatedAtUtc,
-            invoice.Items.Select(i => new PurchaseInvoiceItemDto(
-                i.Id,
-                i.ProductId,
-                i.ProductNameSnapshot,
-                i.Quantity,
-                i.ActualPurchasePricePerUnit,
-                i.LineTotal,
-                i.Product?.Barcode?.BarcodeNumber)).ToList(),
+            invoice.Items.Select(i => PurchaseItemMapper.ToDto(i)).ToList(),
             invoice.CreatedByUserId,
             recordedByName,
             invoice.ReceivedByUserId,

@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal, computed, ViewChildren, ViewChild, QueryList, ElementRef, ChangeDetectorRef, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
-import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, of, from, map, switchMap, catchError } from 'rxjs';
 import { PurchasesService } from '../../core/services/purchases.service';
@@ -9,6 +9,8 @@ import { SuppliersService } from '../../core/services/suppliers.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
+import { IndustrySpecializationService, ProductVariantDto } from '../../core/services/industry-specialization.service';
 import { CanComponentDeactivate } from '../../core/guards/purchase-draft-deactivate.guard';
 import { LookupDto } from '../../core/models/lookup.model';
 import { ProductDto } from '../../core/models/product.models';
@@ -24,6 +26,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 import { ProductSearchComponent, ProductSelectEvent } from '../../shared/components/product-search/product-search.component';
 import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 export type PurchaseWorkflowState =
   | 'READY_FOR_BARCODE'
   | 'PRODUCT_ADDED'
@@ -38,6 +41,14 @@ interface LineItemView {
   quantity: number | null;
   actualPurchasePricePerUnit: number;
   lineTotal: number;
+  productVariantId?: number | null;
+  variantLabel?: string | null;
+  batchNumber?: string | null;
+  expiryDate?: string | null;
+  serialNumbersText?: string | null;
+  requiresExpiry?: boolean;
+  requiresSerial?: boolean;
+  availableVariants?: ProductVariantDto[];
 }
 
 /**
@@ -55,12 +66,12 @@ interface LineItemView {
     DecimalPipe,
     DatePipe,
     ReactiveFormsModule,
+    FormsModule,
     RouterLink,
     ButtonComponent,
     LoadingSpinnerComponent,
     ProductSearchComponent,
-    PurchaseDraftsDrawerComponent
-  ],
+    PurchaseDraftsDrawerComponent, StoreCurrencyPipe],
   template: `
     <div class="max-w-5xl mx-auto space-y-6 select-none" dir="rtl">
       <!-- Breadcrumb Header -->
@@ -190,7 +201,7 @@ interface LineItemView {
           <div>
             <span class="font-bold text-[#86EFAC]">تهيئة المخزون الفعلي بالاستلام (DEC-11):</span>
             <p class="text-[11px] text-[#DCFCE7] mt-0.5">
-              حفظ المسودة لا يغير المخزون؛ تأكيد الاستلام الفعلي ينشئ رصيد المخزون الأولي للعطور الجديدة.
+              حفظ المسودة لا يغير المخزون؛ تأكيد الاستلام الفعلي ينشئ رصيد المخزون الأولي للأصناف الجديدة.
             </p>
           </div>
         </div>
@@ -416,7 +427,7 @@ interface LineItemView {
           <!-- Fast Unified Barcode / Catalog Search Intake Input -->
           <div class="p-3.5 rounded-xl bg-[#30213D]/60 border border-[#453157]">
             <app-product-search
-              placeholder="امسح باركود العطر أو اكتب اسمه لإدراجه فورياً في فاتورة التوريد..."
+              placeholder="امسح باركود الصنف أو اكتب اسمه لإدراجه فورياً في فاتورة التوريد..."
               [priceType]="'purchase'"
               [autoClearOnSelect]="true"
               [refocusOnBarcodeScan]="false"
@@ -429,7 +440,7 @@ interface LineItemView {
           @if (lineItems().length === 0) {
             <div class="p-8 text-center border-2 border-dashed border-[#453157] rounded-xl text-xs text-[#B9AFC2]">
               <p class="text-base mb-1">لا توجد أصناف في الفاتورة بعد</p>
-              <p>امسح باركود أول عبوة عطر أو ابحث في الدليل لإدراج البنود وحساب التكلفة</p>
+              <p>امسح باركود أول صنف أو ابحث في الدليل لإدراج البنود وحساب التكلفة</p>
             </div>
           } @else {
             <!-- Desktop Table (md and above) -->
@@ -453,6 +464,58 @@ interface LineItemView {
                         <p class="font-bold text-[#F4EFF8]">{{ item.productName }}</p>
                         @if (item.barcodeNumber) {
                           <p class="text-[10px] font-mono text-[#F2BE45]">{{ item.barcodeNumber }}</p>
+                        }
+                        @if (industryContext.industryCode() === 'RETAIL_FASHION' && (item.availableVariants?.length || 0) > 0) {
+                          <div class="mt-1.5">
+                            <select
+                              [ngModel]="item.productVariantId"
+                              (ngModelChange)="onVariantSelected(idx, $event)"
+                              [ngModelOptions]="{ standalone: true }"
+                              class="rounded bg-[#30213D] border border-[#453157] text-[#E9FF78] px-2 py-1 text-[11px] font-semibold"
+                            >
+                              <option [ngValue]="null">اختر المقاس / اللون...</option>
+                              @for (v of item.availableVariants; track v.id) {
+                                <option [ngValue]="v.id">{{ v.size }} / {{ v.color }} ({{ v.variantSku }})</option>
+                              }
+                            </select>
+                          </div>
+                        }
+                        @if (industryContext.industryCode() === 'HEALTHCARE_PHARMACY' || industryContext.industryCode() === 'RETAIL_FOOD' || item.requiresExpiry) {
+                          <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <input
+                              type="text"
+                              [(ngModel)]="item.batchNumber"
+                              [ngModelOptions]="{ standalone: true }"
+                              (ngModelChange)="triggerAutoSave()"
+                              placeholder="رقم التشغيلة Batch"
+                              class="w-28 rounded bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-2 py-1 text-[11px] font-mono"
+                            />
+                            <input
+                              type="date"
+                              [(ngModel)]="item.expiryDate"
+                              [ngModelOptions]="{ standalone: true }"
+                              (ngModelChange)="triggerAutoSave()"
+                              title="تاريخ انتهاء الصلاحية"
+                              class="rounded bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-2 py-1 text-[11px] font-mono"
+                            />
+                          </div>
+                        }
+                        @if (item.requiresSerial || industryContext.industryCode() === 'ELECTRONICS') {
+                          <div class="mt-1.5">
+                            <textarea
+                              [(ngModel)]="item.serialNumbersText"
+                              [ngModelOptions]="{ standalone: true }"
+                              (ngModelChange)="triggerAutoSave()"
+                              rows="2"
+                              placeholder="أدخل السيريالات (كل سيريال في سطر أو مفصولة بفاصلة)..."
+                              class="w-full min-w-[200px] rounded bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-2 py-1 text-[10px] font-mono"
+                            ></textarea>
+                            @if (item.requiresSerial) {
+                              <span class="text-[10px] font-mono" [class.text-emerald-400]="countParsedSerials(item.serialNumbersText) === (item.quantity || 0)" [class.text-amber-400]="countParsedSerials(item.serialNumbersText) !== (item.quantity || 0)">
+                                ممسوح: {{ countParsedSerials(item.serialNumbersText) }} / {{ item.quantity || 0 }} سيريال
+                              </span>
+                            }
+                          </div>
                         }
                       </td>
                       <td class="px-3 py-2.5">
@@ -485,12 +548,12 @@ interface LineItemView {
                             class="w-28 rounded-md bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-2 pr-7 py-1 text-right font-bold focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
                           />
                           <span class="absolute right-2 text-[10px] text-[#D99B32] pointer-events-none font-semibold">
-                            ج.م
+                            {{ '' | storeCurrency }}
                           </span>
                         </div>
                       </td>
                       <td class="px-3 py-2.5 font-bold text-[#F2BE45] font-mono">
-                        {{ item.lineTotal | number:'1.2-2' }} ج.م
+                        {{ item.lineTotal | number:'1.2-2' }} {{ '' | storeCurrency }}
                       </td>
                       <td class="px-3 py-2.5 text-center">
                         <button
@@ -587,17 +650,43 @@ interface LineItemView {
                           class="w-full h-11 rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-2 pr-7 text-right text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
                         />
                         <span class="absolute right-2 text-xs text-[#D99B32] pointer-events-none font-semibold">
-                          ج.م
+                          {{ '' | storeCurrency }}
                         </span>
                       </div>
                     </div>
                   </div>
 
+                  @if (industryContext.industryCode() === 'HEALTHCARE_PHARMACY' || industryContext.industryCode() === 'RETAIL_FOOD' || item.requiresExpiry) {
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                      <div>
+                        <label class="block text-[11px] font-medium text-[#B9AFC2] mb-1">رقم التشغيلة</label>
+                        <input
+                          type="text"
+                          [(ngModel)]="item.batchNumber"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="triggerAutoSave()"
+                          placeholder="Batch"
+                          class="w-full h-10 rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-2.5 text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-medium text-[#B9AFC2] mb-1">تاريخ الصلاحية</label>
+                        <input
+                          type="date"
+                          [(ngModel)]="item.expiryDate"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="triggerAutoSave()"
+                          class="w-full h-10 rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-2 text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+                  }
+
                   <!-- Total Item Amount & Line Summary -->
                   <div class="flex items-center justify-between pt-2 border-t border-[#453157]/40 text-xs">
                     <span class="text-[#B9AFC2]">إجمالي البند:</span>
                     <span class="font-bold text-[#F2BE45] font-mono text-sm">
-                      {{ item.lineTotal | number:'1.2-2' }} ج.م
+                      {{ item.lineTotal | number:'1.2-2' }} {{ '' | storeCurrency }}
                     </span>
                   </div>
 
@@ -626,7 +715,7 @@ interface LineItemView {
             <div>
               <p class="text-xs text-[#B9AFC2]">إجمالي قيمة الفاتورة</p>
               <p class="text-xl md:text-2xl font-bold text-[#F2BE45] font-mono">
-                {{ calculatedTotalAmount() | number:'1.2-2' }} ج.م
+                {{ calculatedTotalAmount() | number:'1.2-2' }} {{ '' | storeCurrency }}
               </p>
             </div>
             <div class="border-r border-[#453157] pr-6">
@@ -699,6 +788,8 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
   private readonly productsService = inject(ProductsService);
   private readonly toastService = inject(ToastService);
   private readonly confirmationService = inject(ConfirmationService);
+  readonly industryContext = inject(IndustryContextService);
+  private readonly industrySpec = inject(IndustrySpecializationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -1219,6 +1310,16 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
         this.focusBarcodeInput();
       }
     } else {
+      let requiresExpiry = false;
+      let requiresSerial = false;
+      try {
+        const attrs = product.attributesJson ? JSON.parse(product.attributesJson) : {};
+        requiresExpiry = !!(attrs.requiresExpiry || attrs.hasExpiry || attrs.trackExpiry);
+        requiresSerial = !!attrs.requiresSerial;
+      } catch {
+        // Ignore malformed attributesJson
+      }
+
       // Prepend new line (newest product first) with empty quantity
       const newLine: LineItemView = {
         productId: product.id,
@@ -1226,9 +1327,29 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
         barcodeNumber: product.barcodeNumber || null,
         quantity: null,
         actualPurchasePricePerUnit: product.defaultPurchasePrice,
-        lineTotal: 0
+        lineTotal: 0,
+        productVariantId: null,
+        batchNumber: '',
+        expiryDate: '',
+        serialNumbersText: '',
+        requiresExpiry,
+        requiresSerial,
+        availableVariants: []
       };
       this.lineItems.update((items) => [newLine, ...items]);
+
+      if (this.industryContext.industryCode() === 'RETAIL_FASHION') {
+        this.industrySpec.getProductVariants(product.id).subscribe({
+          next: (variants) => {
+            if (variants && variants.length > 0) {
+              this.lineItems.update((items) =>
+                items.map((it) => (it.productId === product.id ? { ...it, availableVariants: variants } : it))
+              );
+            }
+          }
+        });
+      }
+
       this.toastService.showSuccess(`تمت إضافة "${product.name}" إلى الفاتورة`);
 
       this.workflowState.set('WAITING_FOR_QUANTITY');
@@ -1409,11 +1530,18 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
     this.conflictError.set(null);
 
     const formRaw = this.purchaseForm.getRawValue();
-    const itemsPayload: PurchaseItemInputDto[] = this.lineItems().map((it) => ({
-      productId: it.productId,
-      quantity: it.quantity!,
-      actualPurchasePricePerUnit: it.actualPurchasePricePerUnit
-    }));
+    const itemsPayload: PurchaseItemInputDto[] = this.lineItems().map((it) => {
+      const serials = this.parseSerials(it.serialNumbersText);
+      return {
+        productId: it.productId,
+        quantity: it.quantity!,
+        actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
+        productVariantId: it.productVariantId ?? null,
+        batchNumber: it.batchNumber?.trim() || null,
+        expiryDate: it.expiryDate?.trim() || null,
+        serialNumbers: serials.length > 0 ? serials : null
+      };
+    });
 
     if (this.isEditMode()) {
       const invoiceId = this.editingInvoiceId()!;
@@ -1503,6 +1631,34 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
         this.router.navigate(['/purchases', invoiceId]);
       }
     });
+  }
+
+  parseSerials(raw?: string | null): string[] {
+    if (!raw || !raw.trim()) return [];
+    return raw
+      .split(/[\r\n,]+/)
+      .map((s) => s.trim().toUpperCase())
+      .filter((s) => s.length > 0);
+  }
+
+  countParsedSerials(raw?: string | null): number {
+    return this.parseSerials(raw).length;
+  }
+
+  onVariantSelected(lineIndex: number, variantId: number | null): void {
+    this.lineItems.update((items) => {
+      const copy = [...items];
+      const target = copy[lineIndex];
+      if (!target) return items;
+      const found = target.availableVariants?.find((v) => v.id === variantId);
+      copy[lineIndex] = {
+        ...target,
+        productVariantId: variantId,
+        variantLabel: found ? `${found.size} / ${found.color} (${found.variantSku})` : null
+      };
+      return copy;
+    });
+    this.triggerAutoSave();
   }
 
   private handleSaveError(err: any): void {

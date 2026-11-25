@@ -10,8 +10,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomersService } from '../../core/services/customers.service';
 import { ToastService } from '../../core/services/toast.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
 import { CustomerDto } from '../../core/models/customer.models';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Customer Create & Edit Modal Component
  * Handles registering new clients and updating existing contact information.
@@ -21,7 +23,7 @@ import { CustomerDto } from '../../core/models/customer.models';
 @Component({
   selector: 'app-customer-create-edit-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, StoreCurrencyPipe],
   template: `
     @if (isOpen()) {
       <div
@@ -102,7 +104,7 @@ import { CustomerDto } from '../../core/models/customer.models';
             @if (!customer()) {
               <div class="space-y-1 pt-1">
                 <label for="cstInitialBalance" class="block font-medium text-[#B9AFC2]">
-                  الرصيد الافتتاحي المستقل (اختياري - ج.م)
+                  الرصيد الافتتاحي المستقل (اختياري - {{ '' | storeCurrency }})
                 </label>
                 <input
                   id="cstInitialBalance"
@@ -117,6 +119,62 @@ import { CustomerDto } from '../../core/models/customer.models';
                 <p class="text-[10px] text-[#D99B32]">
                   موجب: العميل مدين للمتجر | سالب: المتجر مدين للعميل (رصيد دائن).
                 </p>
+              </div>
+            }
+
+            <!-- Pharmacy Medical Profile Fields (Sub-Phase 4.4) -->
+            @if (industryContext.industryCode() === 'HEALTHCARE_PHARMACY') {
+              <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157] space-y-3">
+                <p class="text-[11px] font-bold text-[#F2BE45]">الملف الطبي والتأمين الصيدلي (اختياري)</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-[#B9AFC2] mb-1">الحساسية الدوائية</label>
+                    <input
+                      type="text"
+                      [ngModel]="allergies()"
+                      (ngModelChange)="allergies.set($event)"
+                      name="allergies"
+                      placeholder="مثال: البنسلين، السلفا..."
+                      class="w-full rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] px-2.5 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-[#B9AFC2] mb-1">الأمراض المزمنة</label>
+                    <input
+                      type="text"
+                      [ngModel]="chronicConditions()"
+                      (ngModelChange)="chronicConditions.set($event)"
+                      name="chronicConditions"
+                      placeholder="مثال: ضغط، سكري..."
+                      class="w-full rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] px-2.5 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-[#B9AFC2] mb-1">جهة التأمين الصحي</label>
+                    <input
+                      type="text"
+                      [ngModel]="insuranceProvider()"
+                      (ngModelChange)="insuranceProvider.set($event)"
+                      name="insuranceProvider"
+                      placeholder="مثال: نقابة، شركة تأمين..."
+                      class="w-full rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] px-2.5 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-[#B9AFC2] mb-1">نسبة خصم التعاقد (%)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      [ngModel]="discountRate()"
+                      (ngModelChange)="discountRate.set($event === '' || $event === null ? null : +$event)"
+                      name="discountRate"
+                      placeholder="0"
+                      class="w-full rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] px-2.5 py-2 text-xs font-mono"
+                    />
+                  </div>
+                </div>
               </div>
             }
 
@@ -149,6 +207,7 @@ import { CustomerDto } from '../../core/models/customer.models';
 export class CustomerCreateEditModalComponent {
   private readonly customersService = inject(CustomersService);
   private readonly toastService = inject(ToastService);
+  readonly industryContext = inject(IndustryContextService);
 
   readonly isOpen = input<boolean>(false);
   readonly customer = input<CustomerDto | null>(null);
@@ -159,6 +218,10 @@ export class CustomerCreateEditModalComponent {
   readonly name = signal<string>('');
   readonly phoneNumber = signal<string>('');
   readonly initialBalance = signal<number>(0);
+  readonly allergies = signal<string>('');
+  readonly chronicConditions = signal<string>('');
+  readonly insuranceProvider = signal<string>('');
+  readonly discountRate = signal<number | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly isSubmitting = this.customersService.isSubmitting;
 
@@ -169,10 +232,18 @@ export class CustomerCreateEditModalComponent {
         this.name.set(c.name);
         this.phoneNumber.set(c.phoneNumber);
         this.initialBalance.set(0);
+        this.allergies.set(c.allergies || '');
+        this.chronicConditions.set(c.chronicConditions || '');
+        this.insuranceProvider.set(c.insuranceProvider || '');
+        this.discountRate.set(c.discountRate ?? null);
       } else {
         this.name.set('');
         this.phoneNumber.set('');
         this.initialBalance.set(0);
+        this.allergies.set('');
+        this.chronicConditions.set('');
+        this.insuranceProvider.set('');
+        this.discountRate.set(null);
       }
       this.errorMessage.set(null);
     });
@@ -195,11 +266,19 @@ export class CustomerCreateEditModalComponent {
 
     this.errorMessage.set(null);
     const existing = this.customer();
+    const isPharmacy = this.industryContext.industryCode() === 'HEALTHCARE_PHARMACY';
+    const medicalPayload = isPharmacy ? {
+      allergies: this.allergies().trim() || null,
+      chronicConditions: this.chronicConditions().trim() || null,
+      insuranceProvider: this.insuranceProvider().trim() || null,
+      discountRate: this.discountRate()
+    } : {};
 
     if (existing) {
       this.customersService.updateCustomer(existing.id, {
         name: this.name().trim(),
-        phoneNumber: this.phoneNumber().trim()
+        phoneNumber: this.phoneNumber().trim(),
+        ...medicalPayload
       }).subscribe({
         next: (updated) => {
           this.toastService.showSuccess(`تم تحديث بيانات العميل "${updated.name}"`);
@@ -218,7 +297,8 @@ export class CustomerCreateEditModalComponent {
       this.customersService.createCustomer({
         name: this.name().trim(),
         phoneNumber: this.phoneNumber().trim(),
-        initialBalance: this.initialBalance() || 0
+        initialBalance: this.initialBalance() || 0,
+        ...medicalPayload
       }).subscribe({
         next: (created) => {
           this.toastService.showSuccess(`تم تسجيل العميل "${created.name}" بنجاح`);

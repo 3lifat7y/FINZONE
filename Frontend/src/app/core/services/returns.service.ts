@@ -8,7 +8,9 @@ import {
   SaleReturnResultDto,
   ReturnsListResponse,
   ReturnDetailsDto,
-  ReturnReceiptDto
+  ReturnReceiptDto,
+  ExchangeFashionItemRequest,
+  ExchangeFashionItemResultDto
 } from '../models/returns.models';
 
 /**
@@ -40,11 +42,13 @@ export class ReturnsService {
     const param = encodeURIComponent(invoiceIdOrNumber.toString().trim());
     return this.http.get<ReturnableInvoiceLookupDto>(`${this.endpoint}/lookup-invoice/${param}`).pipe(
       tap((invoice) => {
-        // Initialize UI returnQuantity and selected state
+        // Initialize UI returnQuantity, serial/disposition, and selected state
         const enhancedItems = (invoice.items || []).map((item) => ({
           ...item,
           returnQuantity: item.eligibleQuantity > 0 ? 1 : 0,
-          selected: false
+          selected: false,
+          inputSerialNumber: item.serialNumber || '',
+          disposition: item.isMenuDish ? ('Waste' as const) : ('Restock' as const)
         }));
         const enhancedInvoice: ReturnableInvoiceLookupDto = {
           ...invoice,
@@ -74,6 +78,23 @@ export class ReturnsService {
       }),
       catchError((err) => {
         const errorMsg = err?.error?.detail || err?.error?.message || 'فشلت عملية الإرجاع. يرجى التحقق من صحة البيانات.';
+        this.error.set(errorMsg);
+        return throwError(() => err);
+      }),
+      finalize(() => this.isLoading.set(false))
+    );
+  }
+
+  /**
+   * Direct Fashion Exchange (return original variant and issue replacement variant atomically)
+   */
+  exchangeFashionItem(request: ExchangeFashionItemRequest): Observable<ExchangeFashionItemResultDto> {
+    this.isLoading.set(true);
+    this.error.set(null);
+
+    return this.http.post<ExchangeFashionItemResultDto>(`${this.endpoint}/exchange`, request).pipe(
+      catchError((err) => {
+        const errorMsg = err?.error?.detail || err?.error?.message || 'تعذر تنفيذ عملية الاستبدال المباشر.';
         this.error.set(errorMsg);
         return throwError(() => err);
       }),

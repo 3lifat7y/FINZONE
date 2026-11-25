@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal, WritableSignal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -19,6 +20,7 @@ describe('DashboardOverviewComponent', () => {
   let toastServiceSpy: jasmine.SpyObj<ToastService>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
   let router: Router;
+  let summarySignal: WritableSignal<DailySalesSummaryDto | null>;
 
   const mockSummary: DailySalesSummaryDto = {
     dateLocal: '2026-11-06',
@@ -27,7 +29,10 @@ describe('DashboardOverviewComponent', () => {
     totalRemainingAmount: 1000.0,
     totalInvoicesCount: 42,
     cashPaymentsTotal: 18200.0,
-    electronicWalletPaymentsTotal: 5650.0
+    electronicWalletPaymentsTotal: 5650.0,
+    totalCost: 15000.0,
+    totalProfit: 9850.0,
+    profitMarginPercentage: 39.64
   };
 
   const mockInvoices: TodaySalesInvoiceSummaryDto[] = [
@@ -70,11 +75,13 @@ describe('DashboardOverviewComponent', () => {
   };
 
   beforeEach(async () => {
+    summarySignal = signal<DailySalesSummaryDto | null>(mockSummary);
+
     dashboardServiceSpy = jasmine.createSpyObj(
       'DashboardService',
       ['loadDashboardData', 'getDailySummary', 'getTodayInvoices'],
       {
-        summary: () => mockSummary,
+        summary: summarySignal,
         todayInvoices: () => mockInvoices,
         activeDrafts: () => [],
         activeDraftsCount: () => 2,
@@ -108,8 +115,9 @@ describe('DashboardOverviewComponent', () => {
 
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showWarning', 'showInfo']);
 
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['hasSection']);
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['hasSection', 'isAdmin']);
     authServiceSpy.hasSection.and.returnValue(true);
+    authServiceSpy.isAdmin.and.returnValue(true);
 
     await TestBed.configureTestingModule({
       imports: [DashboardOverviewComponent],
@@ -226,5 +234,24 @@ describe('DashboardOverviewComponent', () => {
     component.openDraftsDrawer();
 
     expect(component.isDraftsDrawerOpen()).toBeTrue();
+  });
+
+  it('should render role-scoped profit banner when totalProfit is present (DEC-07-03)', () => {
+    const banner = fixture.nativeElement.querySelector('.border-emerald-500\\/30');
+    expect(banner).toBeTruthy();
+    expect(banner.textContent).toContain('مؤشرات الأرباح التشغيلية لليوم');
+    expect(banner.textContent).toContain('9,850.00');
+  });
+
+  it('should hide role-scoped profit banner when totalProfit is null (Cashier role)', () => {
+    summarySignal.set({
+      ...mockSummary,
+      totalProfit: null,
+      totalCost: null,
+      profitMarginPercentage: null
+    });
+    fixture.detectChanges();
+    const banner = fixture.nativeElement.querySelector('.border-emerald-500\\/30');
+    expect(banner).toBeNull();
   });
 });

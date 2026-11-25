@@ -32,7 +32,7 @@ public class CreatePurchaseInvoiceCommandValidator : AbstractValidator<CreatePur
         RuleForEach(x => x.Items).ChildRules(item =>
         {
             item.RuleFor(i => i.ProductId).GreaterThan(0).WithMessage("Valid product ID is required.");
-            item.RuleFor(i => i.Quantity).GreaterThan(0).WithMessage("Quantity must be greater than zero.");
+            item.RuleFor(i => i.Quantity).GreaterThan(0m).WithMessage("Quantity must be greater than zero.");
             item.RuleFor(i => i.ActualPurchasePricePerUnit).GreaterThanOrEqualTo(0).WithMessage("Purchase price cannot be negative.");
         });
     }
@@ -84,6 +84,31 @@ public class CreatePurchaseInvoiceCommandHandler : IRequestHandler<CreatePurchas
             }
         }
 
+        var variantIds = request.Items
+            .Where(i => i.ProductVariantId.HasValue)
+            .Select(i => i.ProductVariantId!.Value)
+            .Distinct()
+            .ToList();
+
+        var variants = variantIds.Any()
+            ? await _context.ProductVariants
+                .Where(v => variantIds.Contains(v.Id))
+                .ToDictionaryAsync(v => v.Id, cancellationToken)
+            : new Dictionary<int, ProductVariant>();
+
+        foreach (var item in request.Items)
+        {
+            if (item.ProductVariantId.HasValue)
+            {
+                if (!variants.TryGetValue(item.ProductVariantId.Value, out var v) || v.ProductId != item.ProductId)
+                {
+                    throw new BusinessRuleValidationException(
+                        "INVALID_PRODUCT_VARIANT",
+                        $"المتغير المختار ({item.ProductVariantId}) غير مرتبط بالمنتج المطلوب.");
+                }
+            }
+        }
+
         var invoice = new PurchaseInvoice(trimmedInvoiceNumber, request.SupplierId, request.InvoiceDate);
 
         foreach (var item in request.Items)
@@ -93,7 +118,11 @@ public class CreatePurchaseInvoiceCommandHandler : IRequestHandler<CreatePurchas
                 item.ProductId,
                 product.Name,
                 item.Quantity,
-                item.ActualPurchasePricePerUnit);
+                item.ActualPurchasePricePerUnit,
+                item.ProductVariantId,
+                item.BatchNumber,
+                item.ExpiryDate,
+                PurchaseItemMapper.SerializeSerials(item.SerialNumbers));
         }
 
         _context.PurchaseInvoices.Add(invoice);
@@ -112,13 +141,8 @@ public class CreatePurchaseInvoiceCommandHandler : IRequestHandler<CreatePurchas
             invoice.CancelledByUserId,
             invoice.CancellationReason,
             invoice.CreatedAtUtc,
-            invoice.Items.Select(i => new PurchaseInvoiceItemDto(
-                i.Id,
-                i.ProductId,
-                i.ProductNameSnapshot,
-                i.Quantity,
-                i.ActualPurchasePricePerUnit,
-                i.LineTotal,
+            invoice.Items.Select(i => PurchaseItemMapper.ToDto(
+                i,
                 products.TryGetValue(i.ProductId, out var prod) ? prod.Barcode?.BarcodeNumber : null)).ToList());
     }
 }

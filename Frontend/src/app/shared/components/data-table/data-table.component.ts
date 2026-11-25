@@ -15,8 +15,8 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   template: `
     <div class="w-full overflow-hidden rounded-[24px] bg-[#FFFFFF] dark:bg-[#242A30] border border-[#E2E8E3] dark:border-[#2D3339] shadow-sm data-table-wrapper" dir="rtl">
-      <!-- Desktop & Tablet Table View -->
-      <div [ngClass]="hasMobileCards() ? 'hidden md:block' : ''" class="overflow-x-auto touch-scroll hide-scrollbar">
+      <!-- Desktop Table View -->
+      <div [ngClass]="hasMobileCards() ? 'hidden lg:block' : ''" class="overflow-x-auto touch-scroll">
         <table class="w-full text-right text-xs sm:text-sm min-w-[580px]">
           <thead class="bg-[#E9EFEB] dark:bg-[#1E242B] text-[#5A6860] dark:text-[#9BAAA0] text-xs font-bold uppercase tracking-wider border-b border-[#E2E8E3] dark:border-[#2D3339] data-table-head">
             <ng-content select="[table-header]"></ng-content>
@@ -27,9 +27,9 @@ import { CommonModule } from '@angular/common';
         </table>
       </div>
 
-      <!-- Mobile Card-Based Responsive View -->
+      <!-- Mobile & Tablet Card-Based Responsive View -->
       @if (hasMobileCards()) {
-        <div class="block md:hidden p-3.5 space-y-3 data-table-mobile-cards">
+        <div class="block lg:hidden p-3.5 space-y-3 data-table-mobile-cards">
           <ng-content select="[table-mobile-cards]"></ng-content>
         </div>
       }

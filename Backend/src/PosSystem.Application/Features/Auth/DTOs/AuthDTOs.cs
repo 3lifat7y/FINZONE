@@ -17,7 +17,9 @@ public record LoginResponseDto(
     Guid? MembershipId = null,
     byte? PinLength = null,
     bool NeedsPinReEnrollment = false,
-    bool IsLocked = false
+    bool IsLocked = false,
+    string Currency = "EGP",
+    string Timezone = "Africa/Cairo"
 );
 
 public record UserProfileDto(
@@ -46,7 +48,9 @@ public record SwitchStoreResponseDto(
     DateTime ExpiresAtUtc,
     Guid TargetTenantId,
     Guid OperationId,
-    Guid TargetSessionId
+    Guid TargetSessionId,
+    string Currency = "EGP",
+    string Timezone = "Africa/Cairo"
 );
 
 public record RecoverStoreSwitchResponseDto(
@@ -79,7 +83,9 @@ public record TerminalStatusDto(
     int? LockoutRemainingSeconds,
     bool RequiresPinEnrollment,
     byte? PinLength = null,
-    bool NeedsPinReEnrollment = false
+    bool NeedsPinReEnrollment = false,
+    string Currency = "EGP",
+    string Timezone = "Africa/Cairo"
 );
 
 public record EnrollPersonalPinResponseDto(

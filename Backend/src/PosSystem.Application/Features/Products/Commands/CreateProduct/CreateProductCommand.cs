@@ -3,6 +3,8 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Attributes;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Application.Features.Barcodes.Common;
+using PosSystem.Application.Features.Products.Common;
 using PosSystem.Application.Features.Products.DTOs;
 using PosSystem.Domain.Constants;
 using PosSystem.Domain.Entities;
@@ -17,7 +19,11 @@ public record CreateProductCommand(
     int? CategoryId,
     int? SupplierId,
     decimal DefaultPurchasePrice,
-    decimal SellingPrice) : IRequest<ProductDto>;
+    decimal SellingPrice,
+    string? AttributesJson = null,
+    string? ProductKind = null,
+    string? ExternalBarcode = null,
+    bool? AllowOpenPrice = null) : IRequest<ProductDto>;
 
 public class CreateProductCommandValidator : AbstractValidator<CreateProductCommand>
 {
@@ -39,16 +45,40 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
 
         RuleFor(x => x.SellingPrice)
             .GreaterThanOrEqualTo(0).WithMessage("Selling price cannot be negative.");
+
+        RuleFor(x => x.AttributesJson)
+            .MaximumLength(2048).WithMessage("Attributes JSON cannot exceed 2048 characters.");
+
+        RuleFor(x => x.ProductKind)
+            .Must(ProductAttributesSchema.IsValidProductKind)
+            .When(x => !string.IsNullOrWhiteSpace(x.ProductKind))
+            .WithMessage("Product kind must be one of: StockItem, MenuDish, Service.");
+
+        RuleFor(x => x.ExternalBarcode)
+            .Length(3, 50).When(x => !string.IsNullOrWhiteSpace(x.ExternalBarcode))
+            .WithMessage("طول الباركود يجب أن يكون بين 3 و 50 حرفاً/رقماً.")
+            .Matches(@"^[A-Za-z0-9\-._]+$").When(x => !string.IsNullOrWhiteSpace(x.ExternalBarcode))
+            .WithMessage("الباركود يحتوي على رموز غير مدعومة. يسمح فقط بالأرقام والحروف والرموز القياسية.");
     }
 }
 
 public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand, ProductDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly IBarcodeService? _barcodeService;
+    private readonly ICurrentUserService? _currentUserService;
+    private readonly ITenantContext? _tenantContext;
 
-    public CreateProductCommandHandler(IApplicationDbContext context)
+    public CreateProductCommandHandler(
+        IApplicationDbContext context,
+        IBarcodeService? barcodeService = null,
+        ICurrentUserService? currentUserService = null,
+        ITenantContext? tenantContext = null)
     {
         _context = context;
+        _barcodeService = barcodeService;
+        _currentUserService = currentUserService;
+        _tenantContext = tenantContext;
     }
 
     public async Task<ProductDto> Handle(CreateProductCommand request, CancellationToken cancellationToken)
@@ -83,17 +113,84 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
             throw new BusinessRuleValidationException("PRODUCT_NAME_ALREADY_EXISTS", $"Product '{trimmedName}' already exists.");
         }
 
-        // Isolated product creation: strictly commercial attributes & pricing.
-        // Invariant: Does NOT create inventory item, does NOT generate barcode.
+        var industryCode = await _context.TenantIndustryProfiles
+            .AsNoTracking()
+            .OrderByDescending(p => p.UpdatedAtUtc)
+            .Select(p => p.IndustryCode)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var normalizedAttributesJson = ProductAttributesSchema.ValidateAndNormalize(
+            request.AttributesJson,
+            industryCode,
+            request.ProductKind,
+            request.AllowOpenPrice);
+
+        var resolvedKind = ProductAttributesSchema.ExtractProductKind(normalizedAttributesJson);
+        var allowOpenPrice = ProductAttributesSchema.ExtractAllowOpenPrice(normalizedAttributesJson);
+        var isService = resolvedKind == ProductAttributesSchema.ProductKindService;
+        var hasExternalBarcode = !string.IsNullOrWhiteSpace(request.ExternalBarcode);
+
+        if (hasExternalBarcode && !ProductAttributesSchema.AllowsExternalBarcodeAtCreation(industryCode, resolvedKind))
+        {
+            throw new BusinessRuleValidationException(
+                "EXTERNAL_BARCODE_NOT_ALLOWED_FOR_NON_STOCK",
+                "لا يمكن ربط باركود تجاري لوجبة منيو أو خدمة غير مخزنية.");
+        }
+
         var product = new Product(
             trimmedName,
             request.CategoryId,
             request.SupplierId,
             request.DefaultPurchasePrice,
-            request.SellingPrice);
+            request.SellingPrice,
+            normalizedAttributesJson,
+            isService);
 
-        _context.Products.Add(product);
-        await _context.SaveChangesAsync(cancellationToken);
+        string? assignedBarcode = null;
+        string? assignedBarcodeFormat = null;
+        string? assignedBarcodeSource = null;
+
+        if (hasExternalBarcode)
+        {
+            if (_tenantContext == null || !_tenantContext.IsResolved || !_tenantContext.TenantId.HasValue || _barcodeService == null)
+            {
+                throw new InvalidOperationException("Cannot register external barcode: tenant or barcode service context is unavailable.");
+            }
+
+            await using var transaction = await _context.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                _context.Products.Add(product);
+                await _context.SaveChangesAsync(cancellationToken);
+
+                var barcodeDto = await ManualBarcodeRegistrar.RegisterOrReplaceAsync(
+                    _context,
+                    _barcodeService,
+                    _tenantContext.TenantId.Value,
+                    _currentUserService?.UserId ?? 1,
+                    product,
+                    request.ExternalBarcode!,
+                    replacementReason: null,
+                    cancellationToken);
+
+                await transaction.CommitAsync(cancellationToken);
+
+                assignedBarcode = barcodeDto.BarcodeNumber;
+                assignedBarcodeFormat = barcodeDto.BarcodeFormat;
+                assignedBarcodeSource = barcodeDto.BarcodeSource;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw;
+            }
+        }
+        else
+        {
+            // Isolated product creation (DEC-11 / DEC-03): no auto-inventory, no auto-barcode.
+            _context.Products.Add(product);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
 
         return new ProductDto(
             product.Id,
@@ -104,8 +201,13 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
             supplier?.Name,
             product.DefaultPurchasePrice,
             product.SellingPrice,
-            null,
+            assignedBarcode,
             product.CreatedAtUtc,
-            product.LastModifiedAtUtc);
+            product.LastModifiedAtUtc,
+            assignedBarcodeFormat,
+            assignedBarcodeSource,
+            product.AttributesJson,
+            resolvedKind,
+            allowOpenPrice);
     }
 }

@@ -2,9 +2,11 @@ import { Component, inject, input, output, ViewEncapsulation } from '@angular/co
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { SalesReportDto } from '../../core/models/sales.models';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { CairoDateService } from '../../core/services/cairo-date.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Printable Sales & Profit Financial Report Modal (A4 Multi-Page Layout)
  * Implements:
@@ -17,7 +19,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 @Component({
   selector: 'app-sales-report-print-modal',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, ModalComponent, ButtonComponent],
+  imports: [CommonModule, DecimalPipe, ModalComponent, ButtonComponent, StoreCurrencyPipe],
   encapsulation: ViewEncapsulation.None,
   template: `
     <app-modal
@@ -33,7 +35,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
             <svg class="w-5 h-5 text-[#17191C] dark:text-[#E9FF78] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
             <div>
               <span class="font-bold text-[#111315] dark:text-[#F3F5F3]">سجل المبيعات والتدقيق المالي</span>
-              <p class="text-[11px] text-[#5A6860] dark:text-[#AAB8AF]">تقرير شامل للأرباح والمتحصلات بتوقيت القاهرة (Africa/Cairo)</p>
+              <p class="text-[11px] text-[#5A6860] dark:text-[#AAB8AF]">تقرير شامل للأرباح والمتحصلات ({{ cairoDateService.getActiveTimeZoneLabel() }})</p>
             </div>
           </div>
 
@@ -97,7 +99,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
               <div class="p-2.5 rounded-lg bg-white border border-gray-200 shadow-sm">
                 <span class="text-gray-500 text-[11px] font-semibold block">إجمالي المبيعات (Net Sales)</span>
                 <p class="font-black font-mono text-gray-900 text-base mt-1">
-                  {{ report()?.totalSalesAmount || 0 | number:'1.2-2' }} <span class="text-xs font-bold text-gray-600">ج.م</span>
+                  {{ report()?.totalSalesAmount || 0 | number:'1.2-2' }} <span class="text-xs font-bold text-gray-600">{{ '' | storeCurrency }}</span>
                 </p>
                 <span class="text-[10px] text-gray-400 font-mono">{{ report()?.totalInvoicesCount }} فاتورة مكتملة</span>
               </div>
@@ -106,7 +108,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
               <div class="p-2.5 rounded-lg bg-white border border-green-200 shadow-sm">
                 <span class="text-green-700 text-[11px] font-semibold block">إجمالي المحصل (Collected)</span>
                 <p class="font-black font-mono text-green-700 text-base mt-1">
-                  {{ report()?.totalCollectedAmount || 0 | number:'1.2-2' }} <span class="text-xs font-bold text-green-800">ج.م</span>
+                  {{ report()?.totalCollectedAmount || 0 | number:'1.2-2' }} <span class="text-xs font-bold text-green-800">{{ '' | storeCurrency }}</span>
                 </p>
                 <span class="text-[10px] text-gray-400">سيولة المقبوضات الفعلية</span>
               </div>
@@ -115,7 +117,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
               <div class="p-2.5 rounded-lg bg-white border border-amber-200 shadow-sm">
                 <span class="text-amber-700 text-[11px] font-semibold block">المتبقي الآجل (Outstanding)</span>
                 <p class="font-black font-mono text-amber-700 text-base mt-1">
-                  {{ report()?.totalOutstandingAmount || 0 | number:'1.2-2' }} <span class="text-xs font-bold text-amber-800">ج.م</span>
+                  {{ report()?.totalOutstandingAmount || 0 | number:'1.2-2' }} <span class="text-xs font-bold text-amber-800">{{ '' | storeCurrency }}</span>
                 </p>
                 <span class="text-[10px] text-gray-400">ديون فواتير الفترة</span>
               </div>
@@ -124,7 +126,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
               <div class="p-2.5 rounded-lg bg-white border border-blue-200 shadow-sm">
                 <span class="text-blue-700 text-[11px] font-semibold block">إجمالي الأرباح (Gross Profit)</span>
                 <p class="font-black font-mono text-blue-700 text-base mt-1">
-                  {{ report()?.totalProfit || 0 | number:'1.2-2' }} <span class="text-xs font-bold text-blue-800">ج.م</span>
+                  {{ report()?.totalProfit || 0 | number:'1.2-2' }} <span class="text-xs font-bold text-blue-800">{{ '' | storeCurrency }}</span>
                 </p>
                 <span class="text-[10px] text-gray-400 font-mono">ربح التكلفة التاريخية</span>
               </div>
@@ -160,10 +162,10 @@ import { ButtonComponent } from '../../shared/components/button/button.component
                     <th class="p-2">تاريخ الفاتورة</th>
                     <th class="p-2">العميل</th>
                     <th class="p-2 text-center">الكمية</th>
-                    <th class="p-2 text-left">الإجمالي (ج.م)</th>
-                    <th class="p-2 text-left">المحصل (ج.م)</th>
-                    <th class="p-2 text-left">المتبقي (ج.م)</th>
-                    <th class="p-2 text-left">الربح (ج.م)</th>
+                    <th class="p-2 text-left">الإجمالي ({{ '' | storeCurrency }})</th>
+                    <th class="p-2 text-left">المحصل ({{ '' | storeCurrency }})</th>
+                    <th class="p-2 text-left">المتبقي ({{ '' | storeCurrency }})</th>
+                    <th class="p-2 text-left">الربح ({{ '' | storeCurrency }})</th>
                     <th class="p-2 text-center">حالة السداد</th>
                   </tr>
                 </thead>
@@ -174,7 +176,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
                       <td class="p-2 font-mono font-bold text-gray-900">{{ inv.invoiceNumber }}</td>
                       <td class="p-2 font-mono text-gray-600">{{ inv.invoiceDateTimeLocal }}</td>
                       <td class="p-2 font-medium">{{ inv.customerName || 'عميل نقدي عام' }}</td>
-                      <td class="p-2 text-center font-mono">{{ inv.netQuantitySold }} ق</td>
+                      <td class="p-2 text-center font-mono">{{ inv.netQuantitySold | number:'1.0-3' }}</td>
                       <td class="p-2 font-mono font-bold text-gray-900 text-left">{{ inv.invoiceTotal | number:'1.2-2' }}</td>
                       <td class="p-2 font-mono text-green-700 text-left">{{ inv.paidAmount | number:'1.2-2' }}</td>
                       <td class="p-2 font-mono text-left" [class.text-amber-700]="inv.remainingAmount > 0" [class.text-gray-400]="inv.remainingAmount === 0">
@@ -258,25 +260,25 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       <div class="print-summary-grid">
         <div class="print-summary-card">
           <div class="print-card-label">إجمالي المبيعات (Net Sales)</div>
-          <div class="print-card-value font-mono">{{ report()?.totalSalesAmount || 0 | number:'1.2-2' }} ج.م</div>
+          <div class="print-card-value font-mono">{{ report()?.totalSalesAmount || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</div>
           <div class="print-card-sub font-mono">{{ report()?.totalInvoicesCount }} فاتورة مكتملة ({{ report()?.totalUnitsSold }} قطعة)</div>
         </div>
 
         <div class="print-summary-card">
           <div class="print-card-label">إجمالي المحصل (Collected)</div>
-          <div class="print-card-value font-mono">{{ report()?.totalCollectedAmount || 0 | number:'1.2-2' }} ج.م</div>
+          <div class="print-card-value font-mono">{{ report()?.totalCollectedAmount || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</div>
           <div class="print-card-sub">المقبوضات النقدية والإلكترونية</div>
         </div>
 
         <div class="print-summary-card">
           <div class="print-card-label">المتبقي الآجل (Outstanding)</div>
-          <div class="print-card-value font-mono">{{ report()?.totalOutstandingAmount || 0 | number:'1.2-2' }} ج.م</div>
+          <div class="print-card-value font-mono">{{ report()?.totalOutstandingAmount || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</div>
           <div class="print-card-sub">ديون مستحقة على فواتير الفترة</div>
         </div>
 
         <div class="print-summary-card">
           <div class="print-card-label">إجمالي الأرباح (Gross Profit)</div>
-          <div class="print-card-value font-mono">{{ report()?.totalProfit || 0 | number:'1.2-2' }} ج.م</div>
+          <div class="print-card-value font-mono">{{ report()?.totalProfit || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</div>
           <div class="print-card-sub font-mono">ربح التكلفة التاريخية الفعلية</div>
         </div>
       </div>
@@ -296,10 +298,10 @@ import { ButtonComponent } from '../../shared/components/button/button.component
             <th class="th-date">تاريخ ووقت الفاتورة</th>
             <th class="th-cust">العميل</th>
             <th class="th-qty">الكمية</th>
-            <th class="th-amt">الإجمالي (ج.م)</th>
-            <th class="th-amt">المدفوع (ج.م)</th>
-            <th class="th-amt">المتبقي (ج.م)</th>
-            <th class="th-amt">الربح (ج.م)</th>
+            <th class="th-amt">الإجمالي ({{ '' | storeCurrency }})</th>
+            <th class="th-amt">المدفوع ({{ '' | storeCurrency }})</th>
+            <th class="th-amt">المتبقي ({{ '' | storeCurrency }})</th>
+            <th class="th-amt">الربح ({{ '' | storeCurrency }})</th>
             <th class="th-status">الحالة</th>
           </tr>
         </thead>
@@ -310,7 +312,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
               <td class="td-inv font-mono font-bold">{{ inv.invoiceNumber }}</td>
               <td class="td-date font-mono">{{ inv.invoiceDateTimeLocal }}</td>
               <td class="td-cust">{{ inv.customerName || 'عميل نقدي عام' }}</td>
-              <td class="td-qty font-mono">{{ inv.netQuantitySold }}</td>
+              <td class="td-qty font-mono">{{ inv.netQuantitySold | number:'1.0-3' }}</td>
               <td class="td-amt font-mono font-bold">{{ inv.invoiceTotal | number:'1.2-2' }}</td>
               <td class="td-amt font-mono">{{ inv.paidAmount | number:'1.2-2' }}</td>
               <td class="td-amt font-mono">{{ inv.remainingAmount | number:'1.2-2' }}</td>
@@ -586,6 +588,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 })
 export class SalesReportPrintModalComponent {
   private readonly printManager = inject(PrintManagerService);
+  protected readonly cairoDateService = inject(CairoDateService);
 
   readonly storeName = input<string>('MONO');
 

@@ -15,5 +15,7 @@ public record TenantProvisioningResultDto(
     string Role,
     IReadOnlyList<string> AssignedSections,
     Guid SessionId,
-    IReadOnlyList<UserStoreDto> AvailableStores
+    IReadOnlyList<UserStoreDto> AvailableStores,
+    string Currency = "EGP",
+    string Timezone = "Africa/Cairo"
 );

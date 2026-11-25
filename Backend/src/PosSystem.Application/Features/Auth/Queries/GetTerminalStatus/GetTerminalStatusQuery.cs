@@ -117,6 +117,20 @@ public class GetTerminalStatusQueryHandler : IRequestHandler<GetTerminalStatusQu
         var fullName = user?.FullName ?? user?.Username ?? "المشغل";
         var phone = user?.PhoneNumber ?? string.Empty;
 
+        var currency = await _context.TenantBrandings
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(b => b.TenantId == session.TenantId)
+            .Select(b => b.Currency)
+            .FirstOrDefaultAsync(cancellationToken) ?? "EGP";
+
+        var timezone = await _context.TenantSettings
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(s => s.TenantId == session.TenantId)
+            .Select(s => s.Timezone)
+            .FirstOrDefaultAsync(cancellationToken) ?? "Africa/Cairo";
+
         return new TerminalStatusDto(
             session.Id,
             session.TenantId,
@@ -132,7 +146,9 @@ public class GetTerminalStatusQueryHandler : IRequestHandler<GetTerminalStatusQu
             lockoutRemainingSeconds,
             requiresPinEnrollment,
             membership?.PinLength,
-            membership != null && !membership.PinLength.HasValue
+            membership != null && !membership.PinLength.HasValue,
+            currency,
+            timezone
         );
     }
 }

@@ -6,10 +6,11 @@ import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PwaService } from '../../core/services/pwa.service';
 import { AuthService } from '../../core/services/auth.service';
-import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
+import { IndustryContextService } from '../../core/services/industry-context.service';
 
 export interface NavItem {
   label: string;
+  dynamicLabel?: () => string;
   sublabel?: string;
   route: string;
   iconSvg: string;
@@ -18,6 +19,7 @@ export interface NavItem {
   badgeVariant?: 'warning' | 'danger' | 'info';
   section?: string;
   adminOnly?: boolean;
+  allowedIndustries?: string[];
 }
 
 export interface NavSection {
@@ -37,7 +39,7 @@ export interface NavSection {
   selector: 'app-sidebar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink, BrandLogoComponent],
+  imports: [CommonModule, RouterLink],
   template: `
     <aside
       [ngClass]="[
@@ -54,9 +56,17 @@ export interface NavSection {
         class="h-16 px-3 sm:px-4 border-b border-[#24272C] bg-[#000000] flex items-center justify-between flex-shrink-0 select-none transition-colors rounded-t-[24px]"
       >
         @if (isMobileDrawer() || !collapsed()) {
-          <!-- Expanded or Mobile Header: Official MONO Brand Logo (Always Fluorescent) -->
-          <div class="flex items-center gap-2.5 overflow-hidden">
-            <app-brand-logo size="lg" forceTheme="dark" />
+          <!-- Expanded or Mobile Header: Dynamic Registered Store Name -->
+          <div class="flex items-center gap-2 min-w-0 flex-1 pl-2 overflow-hidden">
+            <span class="w-2 h-2 rounded-full bg-[#E9FF78] flex-shrink-0 shadow-[0_0_8px_rgba(233,255,120,0.65)]" aria-hidden="true"></span>
+            <span
+              data-testid="sidebar-store-name"
+              [title]="sidebarStoreName()"
+              [ngClass]="sidebarStoreNameClass()"
+              class="font-black text-[#FFFFFF] tracking-tight truncate leading-snug"
+            >
+              {{ sidebarStoreName() }}
+            </span>
           </div>
 
           <!-- Collapse / Close Button (Top of Sidebar, 40px touch target) -->
@@ -117,9 +127,9 @@ export interface NavSection {
                 [class.active-nav-item]="isRouteActive(item.route)"
                 [attr.aria-current]="isRouteActive(item.route) ? 'page' : null"
                 (click)="onNavItemClick(item)"
-                [title]="item.label"
-                [attr.title]="item.label"
-                [attr.aria-label]="item.label"
+                [title]="getItemLabel(item)"
+                [attr.title]="getItemLabel(item)"
+                [attr.aria-label]="getItemLabel(item)"
                 [ngClass]="[
                   'group flex items-center rounded-xl font-medium text-[#8B9690] hover:bg-[#24272C] hover:text-[#FFFFFF] min-h-[44px] transition-colors',
                   !isMobileDrawer() && collapsed() ? 'justify-center p-2.5 text-xs' : 'gap-3 px-3 py-2.5 text-xs sm:text-sm'
@@ -133,7 +143,7 @@ export interface NavSection {
 
                 @if (isMobileDrawer() || !collapsed()) {
                   <div class="flex-1 flex items-center justify-between overflow-hidden">
-                    <span class="truncate font-semibold">{{ item.label }}</span>
+                    <span class="truncate font-semibold">{{ getItemLabel(item) }}</span>
                     @if (isRouteActive(item.route)) {
                       <span class="w-1.5 h-1.5 rounded-full bg-[#E9FF78] flex-shrink-0 mr-1.5"></span>
                     }
@@ -206,6 +216,33 @@ export class SidebarComponent {
   private readonly router = inject(Router);
   readonly pwa = inject(PwaService);
   readonly authService = inject(AuthService);
+  readonly industryContext = inject(IndustryContextService, { optional: true });
+
+  readonly sidebarStoreName = computed(() => {
+    const active =
+      typeof this.authService?.activeStore === 'function'
+        ? this.authService.activeStore()?.storeName?.trim()
+        : undefined;
+    if (active && active !== 'متجر تجريبي' && active !== 'demo-store') {
+      return active;
+    }
+    return 'نقطة البيع';
+  });
+
+  readonly sidebarStoreNameClass = computed(() => {
+    const len = this.sidebarStoreName().length;
+    if (len <= 14) {
+      return 'text-base sm:text-[17px]';
+    }
+    if (len <= 22) {
+      return 'text-sm sm:text-[15px]';
+    }
+    return 'text-xs sm:text-[13px]';
+  });
+
+  getItemLabel(item: NavItem): string {
+    return item.dynamicLabel ? item.dynamicLabel() : item.label;
+  }
 
   readonly collapsed = input<boolean>(false);
   readonly isMobileDrawer = input<boolean>(false);
@@ -284,9 +321,38 @@ export class SidebarComponent {
         },
         {
           label: 'المرتجعات',
+          dynamicLabel: () => this.industryContext?.returnsNavLabel() || 'المرتجعات',
           route: '/returns',
           section: 'Sales',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>'
+        },
+        {
+          label: 'الصالات والطاولات',
+          route: '/restaurant/tables',
+          section: 'Sales',
+          allowedIndustries: ['RESTAURANT_CAFE'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>'
+        },
+        {
+          label: 'شاشة المطبخ (KDS)',
+          route: '/restaurant/kds',
+          section: 'Sales',
+          allowedIndustries: ['RESTAURANT_CAFE'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+        },
+        {
+          label: 'العروض والباقات',
+          route: '/retail-food/promotions',
+          section: 'Sales',
+          allowedIndustries: ['RETAIL_FOOD', 'FOOD_GROCERY'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>'
+        },
+        {
+          label: 'الضمان والصيانة',
+          route: '/electronics/warranty',
+          section: 'Sales',
+          allowedIndustries: ['ELECTRONICS'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>'
         }
       ]
     },
@@ -295,12 +361,14 @@ export class SidebarComponent {
       items: [
         {
           label: 'دليل المنتجات',
+          dynamicLabel: () => this.industryContext?.catalogTitle() || 'دليل المنتجات',
           route: '/products',
           section: 'Products',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>'
         },
         {
           label: 'التصنيفات',
+          dynamicLabel: () => this.industryContext?.categoriesNavLabel() || 'التصنيفات',
           route: '/categories',
           section: 'Categories',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>'
@@ -310,6 +378,62 @@ export class SidebarComponent {
           route: '/inventory',
           section: 'Inventory',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2m0 10V7m6 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>'
+        },
+        {
+          label: 'مجموعات الإضافات',
+          route: '/restaurant/modifiers',
+          section: 'Products',
+          allowedIndustries: ['RESTAURANT_CAFE'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>'
+        },
+        {
+          label: 'تنبيهات الصلاحية',
+          route: '/retail-food/expiry-alerts',
+          section: 'Inventory',
+          allowedIndustries: ['RETAIL_FOOD', 'FOOD_GROCERY'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>'
+        },
+        {
+          label: 'أكواد الميزان (PLU)',
+          route: '/retail-food/scale-plu',
+          section: 'Products',
+          allowedIndustries: ['RETAIL_FOOD', 'FOOD_GROCERY'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>'
+        },
+        {
+          label: 'المقاسات والألوان',
+          route: '/fashion/attributes',
+          section: 'Products',
+          allowedIndustries: ['RETAIL_FASHION'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>'
+        },
+        {
+          label: 'التشغيلات والصلاحية',
+          route: '/pharmacy/batches',
+          section: 'Inventory',
+          allowedIndustries: ['HEALTHCARE_PHARMACY'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>'
+        },
+        {
+          label: 'دليل البدائل الدوائية',
+          route: '/pharmacy/substitutes',
+          section: 'Products',
+          allowedIndustries: ['HEALTHCARE_PHARMACY'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>'
+        },
+        {
+          label: 'سجل السيريال والـ IMEI',
+          route: '/electronics/serials',
+          section: 'Inventory',
+          allowedIndustries: ['ELECTRONICS'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>'
+        },
+        {
+          label: 'الخدمات السريعة',
+          route: '/general-retail/services',
+          section: 'Products',
+          allowedIndustries: ['GENERAL_RETAIL'],
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>'
         }
       ]
     },
@@ -366,6 +490,11 @@ export class SidebarComponent {
       .map(sec => ({
         ...sec,
         items: sec.items.filter(item => {
+          if (item.allowedIndustries && item.allowedIndustries.length > 0) {
+            if (!this.industryContext || !this.industryContext.supportsIndustry(...item.allowedIndustries)) {
+              return false;
+            }
+          }
           if (item.adminOnly) {
             return isAdmin;
           }

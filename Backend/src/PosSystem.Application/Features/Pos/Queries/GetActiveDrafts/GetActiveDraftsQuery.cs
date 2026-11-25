@@ -30,7 +30,8 @@ public class GetActiveDraftsQueryHandler : IRequestHandler<GetActiveDraftsQuery,
                 i.Customer != null ? i.Customer.Name : null,
                 i.TotalAmount,
                 i.Items.Count,
-                i.CreatedAtUtc))
+                i.CreatedAtUtc,
+                i.OrderType))
             .ToListAsync(cancellationToken);
     }
 }

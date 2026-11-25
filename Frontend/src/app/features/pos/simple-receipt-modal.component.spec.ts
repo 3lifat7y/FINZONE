@@ -105,4 +105,56 @@ describe('SimpleReceiptModalComponent (Native Thermal Receipt Printing)', () => 
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('العودة للفاتورة');
   });
+
+  describe('Phase 07.4: Industry Attributes and OrderType Formatting', () => {
+    it('should format order types properly', () => {
+      expect(component.formatOrderType('DineIn')).toBe('صالة');
+      expect(component.formatOrderType('Takeaway')).toBe('تيك أواي');
+      expect(component.formatOrderType('Delivery')).toBe('توصيل');
+      expect(component.formatOrderType(null)).toBe('');
+    });
+
+    it('should format attributes JSON properly into readable chips', () => {
+      const json = JSON.stringify({ Size: 'XL', Color: 'Blue' });
+      expect(component.formatAttributes(json)).toBe('Size: XL | Color: Blue');
+
+      const arrayJson = JSON.stringify(['Cold', 'No Sugar']);
+      expect(component.formatAttributes(arrayJson)).toBe('Cold, No Sugar');
+
+      expect(component.formatAttributes('Plain string')).toBe('Plain string');
+      expect(component.formatAttributes(null)).toBe('');
+    });
+
+    it('should render orderType, notes, and line item attributes in preview and thermal print', () => {
+      const restaurantReceipt: SimpleSalesReceiptDto = {
+        ...mockReceipt,
+        orderType: 'DineIn',
+        notes: 'طاولة رقم 4 - بدون ثوم',
+        items: [
+          { productName: 'برجر عائلي', quantity: 1, unitSellingPrice: 150, attributesJson: '{"الحجم":"كبير"}' }
+        ]
+      };
+
+      fixture.componentRef.setInput('receipt', restaurantReceipt);
+      fixture.detectChanges();
+
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('نوع الطلب:');
+      expect(text).toContain('صالة');
+      expect(text).toContain('طاولة رقم 4 - بدون ثوم');
+      expect(text).toContain('الحجم: كبير');
+      expect(text).not.toContain('MONO');
+    });
+
+    it('should filter internal metadata flags from receipt attributes display', () => {
+      const json = JSON.stringify({
+        productKind: 'MenuDish',
+        allowOpenPrice: true,
+        isService: false,
+        hasModifiers: true,
+        size: 'كبير'
+      });
+      expect(component.formatAttributes(json)).toBe('المقاس: كبير');
+    });
+  });
 });

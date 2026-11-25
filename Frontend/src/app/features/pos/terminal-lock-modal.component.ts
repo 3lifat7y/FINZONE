@@ -6,7 +6,9 @@ import {
   HostListener,
   OnInit,
   OnDestroy,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  ElementRef,
+  ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -98,18 +100,23 @@ import { SessionRestorationService } from '../../core/services/session-restorati
 
           @if (isPasswordUnlockActive()) {
             <!-- Password Unlock Input Mode -->
-            <div class="w-full space-y-3 mb-4" dir="rtl">
+            <form (submit)="$event.preventDefault(); submitUnlockWithPassword()" class="w-full space-y-3 mb-4" dir="rtl" autocomplete="on">
               <p class="text-xs text-[#5A6860] dark:text-[#8E9B93] mb-2 font-sans">
                 أدخل كلمة المرور الخاصة بحسابك لإلغاء القفل
               </p>
               <div class="relative flex items-center">
                 <input
+                  #passwordInput
+                  id="terminal-unlock-password"
+                  name="password"
                   type="password"
+                  autocomplete="current-password"
                   [value]="unlockPassword()"
                   (input)="onUnlockPasswordInput($event)"
+                  (change)="onUnlockPasswordInput($event)"
                   placeholder="كلمة المرور"
                   class="w-full px-4 py-2.5 bg-[#F3F5F3] dark:bg-[#121417] border border-[#D0DCD2] dark:border-[#2D3339] rounded-xl text-sm focus:outline-none focus:border-[#17191C] dark:focus:border-[#E9FF78]"
-                  (keydown.enter)="submitUnlockWithPassword()"
+                  (keydown.enter)="$event.preventDefault(); submitUnlockWithPassword()"
                 />
               </div>
 
@@ -120,9 +127,8 @@ import { SessionRestorationService } from '../../core/services/session-restorati
               }
 
               <button
-                type="button"
-                (click)="submitUnlockWithPassword()"
-                [disabled]="isSubmitting() || !unlockPassword()"
+                type="submit"
+                [disabled]="isSubmitting()"
                 class="w-full min-h-[44px] py-2 px-4 rounded-full font-bold text-xs sm:text-sm text-[#111315] bg-[#E9FF78] hover:bg-[#D7EE58] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 @if (isSubmitting()) {
@@ -135,12 +141,12 @@ import { SessionRestorationService } from '../../core/services/session-restorati
 
               <button
                 type="button"
-                (click)="isPasswordUnlockActive.set(false)"
-                class="w-full min-h-[44px] px-4 py-2 rounded-full text-xs font-bold border border-[#D1D9D3] dark:border-[#453157] text-[#5A6860] dark:text-[#B9AFC2] hover:bg-[#F3F5F3] dark:hover:bg-[#26292E] transition-all cursor-pointer"
+                (click)="switchUnlockMode(false)"
+                class="w-full min-h-[44px] px-4 py-2 rounded-full text-xs font-bold border border-[#D1D9D3] dark:border-[#2D3339] text-[#5A6860] dark:text-[#B9AFC2] hover:bg-[#F3F5F3] dark:hover:bg-[#26292E] transition-all cursor-pointer"
               >
                 العودة إلى إدخال رمز PIN
               </button>
-            </div>
+            </form>
           } @else {
             <!-- Masked PIN Indicator: Dynamic circular dots based on configuredPinLength -->
             <div class="flex items-center justify-center gap-3 mb-6" dir="ltr">
@@ -152,9 +158,9 @@ import { SessionRestorationService } from '../../core/services/session-restorati
                   [class.shadow-sm]="enteredPin().length > i"
                   [class.scale-110]="enteredPin().length > i"
                   [class.bg-[#E2E8E3]]="enteredPin().length <= i"
-                  [class.dark:bg-[#30213D]]="enteredPin().length <= i"
+                  [class.dark:bg-[#1C1F23]]="enteredPin().length <= i"
                   [class.border-[#D1D9D3]]="enteredPin().length <= i"
-                  [class.dark:border-[#453157]]="enteredPin().length <= i"
+                  [class.dark:border-[#2D3339]]="enteredPin().length <= i"
                 ></div>
               }
             </div>
@@ -253,11 +259,11 @@ import { SessionRestorationService } from '../../core/services/session-restorati
             <!-- Unlock with Password Option -->
             <button
               type="button"
-              (click)="isPasswordUnlockActive.set(true)"
+              (click)="switchUnlockMode(true)"
               class="w-full mb-2 min-h-[44px] px-4 py-2 rounded-full text-xs font-bold
                      bg-[#F3F5F3] dark:bg-[#26292E]
                      text-[#111315] dark:text-[#F3F5F3]
-                     border border-[#D1D9D3] dark:border-[#453157]
+                     border border-[#D1D9D3] dark:border-[#2D3339]
                      hover:bg-[#E9EFEB] dark:hover:bg-[#34383F]
                      transition-all cursor-pointer shadow-sm focus:outline-none"
             >
@@ -269,7 +275,7 @@ import { SessionRestorationService } from '../../core/services/session-restorati
               type="button"
               (click)="onFallbackToPassword()"
               class="w-full min-h-[44px] px-4 py-2 rounded-full text-xs font-bold
-                     border border-[#D1D9D3] dark:border-[#453157]
+                     border border-[#D1D9D3] dark:border-[#2D3339]
                      text-[#5A6860] dark:text-[#B9AFC2]
                      hover:text-[#111315] dark:hover:text-white
                      hover:bg-[#F3F5F3] dark:hover:bg-[#26292E]
@@ -340,6 +346,7 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
   }
 
   private autoSubmitTimer: any = null;
+  @ViewChild('passwordInput') private passwordInputRef?: ElementRef<HTMLInputElement>;
 
   ngOnDestroy(): void {
     if (this.timerInterval) {
@@ -353,7 +360,8 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (!this.isVisible() || this.isLockedOut() || this.isSubmitting()) {
+    // Do not intercept keyboard input while typing or autofilling password
+    if (!this.isVisible() || this.isLockedOut() || this.isSubmitting() || this.isPasswordUnlockActive()) {
       return;
     }
 
@@ -415,15 +423,32 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
     }
   }
 
+  switchUnlockMode(usePassword: boolean): void {
+    this.isPasswordUnlockActive.set(usePassword);
+    this.errorMessage.set(null);
+    if (!usePassword) {
+      this.unlockPassword.set('');
+    }
+  }
+
   onUnlockPasswordInput(event: Event): void {
     const val = (event.target as HTMLInputElement).value;
     this.unlockPassword.set(val);
+    if (this.errorMessage()) {
+      this.errorMessage.set(null);
+    }
   }
 
   submitUnlockWithPassword(): void {
-    const pwd = this.unlockPassword().trim();
-    if (!pwd || this.isSubmitting() || this.isLockedOut()) return;
+    const domVal = this.passwordInputRef?.nativeElement?.value ?? '';
+    const pwd = (domVal || this.unlockPassword()).trim();
+    if (!pwd) {
+      this.errorMessage.set('يرجى إدخال كلمة المرور أولاً.');
+      return;
+    }
+    if (this.isSubmitting() || this.isLockedOut()) return;
 
+    this.unlockPassword.set(pwd);
     this.isSubmitting.set(true);
     this.errorMessage.set(null);
 
@@ -432,10 +457,7 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
         this.isSubmitting.set(false);
         this.unlockPassword.set('');
         this.isPasswordUnlockActive.set(false);
-        this.failedAttempts.set(0);
-        this.lockService.unlockTerminal();
-        this.auth.setLocked(false);
-        this.toast.showSuccess('تم إلغاء قفل نقطة البيع بنجاح');
+        this.handleUnlockSuccess();
       },
       error: (err) => {
         this.isSubmitting.set(false);
@@ -480,23 +502,7 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
       next: () => {
         this.isSubmitting.set(false);
         this.enteredPin.set('');
-        this.failedAttempts.set(0);
-        this.lockService.unlockTerminal();
-        this.auth.setLocked(false);
-        this.toast.showSuccess('تم إلغاء قفل نقطة البيع بنجاح');
-
-        // Restore user to original destination or Dashboard/Home
-        const snapshot = this.restoration?.getSnapshot();
-        const defaultRoute = this.auth.hasSection('Dashboard')
-          ? '/dashboard'
-          : (this.auth.hasSection('Sales') ? '/pos' : '/products');
-        const candidateRoute = snapshot?.previousRoute;
-        let destination = defaultRoute;
-        if (candidateRoute && candidateRoute !== '/' && !candidateRoute.startsWith('/login')) {
-          destination = candidateRoute;
-        }
-        this.restoration?.clearSnapshot();
-        this.router.navigateByUrl(destination);
+        this.handleUnlockSuccess();
       },
       error: (err) => {
         this.isSubmitting.set(false);
@@ -515,6 +521,25 @@ export class TerminalLockModalComponent implements OnInit, OnDestroy {
         }
       }
     });
+  }
+
+  private handleUnlockSuccess(): void {
+    this.failedAttempts.set(0);
+    this.lockService.unlockTerminal();
+    this.auth.setLocked(false);
+    this.toast.showSuccess('تم إلغاء قفل نقطة البيع بنجاح');
+
+    const snapshot = this.restoration?.getSnapshot();
+    const defaultRoute = this.auth.hasSection('Dashboard')
+      ? '/dashboard'
+      : (this.auth.hasSection('Sales') ? '/pos' : '/products');
+    const candidateRoute = snapshot?.previousRoute;
+    let destination = defaultRoute;
+    if (candidateRoute && candidateRoute !== '/' && !candidateRoute.startsWith('/login')) {
+      destination = candidateRoute;
+    }
+    this.restoration?.clearSnapshot();
+    this.router.navigateByUrl(destination);
   }
 
   onFallbackToPassword(): void {

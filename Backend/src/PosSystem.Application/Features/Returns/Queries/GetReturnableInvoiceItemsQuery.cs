@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Application.Features.Products.Common;
 using PosSystem.Application.Features.Returns.DTOs;
 using PosSystem.Domain.Constants;
 using PosSystem.Domain.Entities;
@@ -33,6 +34,9 @@ public class GetReturnableInvoiceItemsQueryHandler : IRequestHandler<GetReturnab
             .AsNoTracking()
             .Include(i => i.Customer)
             .Include(i => i.Items)
+                .ThenInclude(it => it.Product)
+            .Include(i => i.Items)
+                .ThenInclude(it => it.ProductVariant)
             .Where(i => !i.IsDeleted);
 
         SalesInvoice? invoice;
@@ -69,8 +73,17 @@ public class GetReturnableInvoiceItemsQueryHandler : IRequestHandler<GetReturnab
 
         var returnableItems = invoice.Items.Select(item =>
         {
-            var alreadyReturned = previousReturnItems.TryGetValue(item.Id, out var returnedQty) ? returnedQty : 0;
-            var eligibleQty = Math.Max(0, item.QuantitySold - alreadyReturned);
+            var alreadyReturned = previousReturnItems.TryGetValue(item.Id, out var returnedQty) ? returnedQty : 0m;
+            var eligibleQty = Math.Max(0m, item.QuantitySold - alreadyReturned);
+            var prodAttrs = item.Product?.AttributesJson;
+            var (attrSerial, attrImei) = ProductAttributesSchema.ExtractSerialOrImei(item.AttributesJson);
+            var resolvedSerial = item.SerialNumber ?? attrSerial ?? attrImei;
+            var variantLabel = item.ProductVariant != null
+                ? $"{item.ProductVariant.Size} / {item.ProductVariant.Color} ({item.ProductVariant.VariantSku})"
+                : null;
+            var isMenuDish = ProductAttributesSchema.ExtractProductKind(prodAttrs ?? item.AttributesJson) == ProductAttributesSchema.ProductKindMenuDish;
+            var isColdChain = ProductAttributesSchema.IsColdChainOrInjection(prodAttrs);
+            var requiresSerial = ProductAttributesSchema.RequiresSerial(prodAttrs);
 
             return new ReturnableInvoiceItemDto(
                 item.Id,
@@ -80,8 +93,19 @@ public class GetReturnableInvoiceItemsQueryHandler : IRequestHandler<GetReturnab
                 alreadyReturned,
                 eligibleQty,
                 item.SellingPricePerUnit,
-                item.LineTotal);
+                item.LineTotal,
+                item.ProductVariantId,
+                variantLabel,
+                resolvedSerial,
+                item.BatchNumber,
+                isMenuDish,
+                isColdChain,
+                requiresSerial);
         }).ToList();
+
+        var referenceDate = invoice.CompletedAtUtc ?? invoice.InvoiceDate;
+        var daysSinceSale = Math.Max(0, (int)Math.Floor((DateTime.UtcNow - referenceDate).TotalDays));
+        const int returnWindowDays = 14;
 
         return new ReturnableInvoiceLookupDto(
             invoice.Id,
@@ -94,6 +118,9 @@ public class GetReturnableInvoiceItemsQueryHandler : IRequestHandler<GetReturnab
             invoice.RemainingAmount,
             invoice.Status,
             invoice.PaymentStatus,
-            returnableItems);
+            returnableItems,
+            daysSinceSale,
+            daysSinceSale > returnWindowDays,
+            returnWindowDays);
     }
 }

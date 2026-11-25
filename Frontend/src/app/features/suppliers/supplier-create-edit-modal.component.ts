@@ -20,7 +20,7 @@ import { InputComponent } from '../../shared/components/input/input.component';
   template: `
     <app-modal
       [isOpen]="isOpen()"
-      [title]="isEditMode() ? 'تعديل بيانات المورد' : 'إضافة مورد جديد للسلع والعطور'"
+      [title]="isEditMode() ? 'تعديل بيانات المورد' : 'إضافة مورد جديد'"
       size="md"
       [hasFooter]="true"
       (closed)="onCancel()"
@@ -29,7 +29,7 @@ import { InputComponent } from '../../shared/components/input/input.component';
         <!-- Supplier Name Input -->
         <app-input
           label="اسم المورد أو الشركة"
-          placeholder="مثال: شركة النبيل للعطور، مصنع لافندر الزيوت..."
+          placeholder="مثال: شركة التوريدات التجارية، مصنع النخبة..."
           [required]="true"
           formControlName="name"
           [hasError]="isFieldInvalid('name') || !!nameConflictError()"

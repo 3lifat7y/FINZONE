@@ -66,6 +66,29 @@ public class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, LoginResp
 
         var (token, expiresAtUtc) = _jwtTokenService.GenerateSystemToken(adminUser, activeMembership?.TenantId);
 
+        string activeCurrency = "EGP";
+        string activeTimezone = "Africa/Cairo";
+        if (activeMembership != null)
+        {
+            var brandingCurrency = await _context.TenantBrandings
+                .AsNoTracking()
+                .IgnoreQueryFilters()
+                .Where(b => b.TenantId == activeMembership.TenantId)
+                .Select(b => b.Currency)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(brandingCurrency))
+                activeCurrency = brandingCurrency;
+
+            var settingTimezone = await _context.TenantSettings
+                .AsNoTracking()
+                .IgnoreQueryFilters()
+                .Where(s => s.TenantId == activeMembership.TenantId)
+                .Select(s => s.Timezone)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(settingTimezone))
+                activeTimezone = settingTimezone;
+        }
+
         return new LoginResponseDto(
             token,
             adminUser?.Id ?? 1,
@@ -76,6 +99,8 @@ public class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, LoginResp
             expiresAtUtc,
             "System",
             TenantId: activeMembership?.TenantId,
-            MembershipId: activeMembership?.Id);
+            MembershipId: activeMembership?.Id,
+            Currency: activeCurrency,
+            Timezone: activeTimezone);
     }
 }

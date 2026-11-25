@@ -11,17 +11,19 @@ public class InventoryItem : BaseEntity<int>, IAggregateRoot, ITenantEntity
 {
     public Guid TenantId { get; set; }
     public int ProductId { get; private set; }
-    public int AvailableQuantity { get; private set; }
+    public int? ProductVariantId { get; private set; }
+    public decimal AvailableQuantity { get; private set; }
     public DateTime LastUpdatedUtc { get; private set; } = DateTime.UtcNow;
     public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
 
     // Navigation property
     public virtual Product? Product { get; private set; }
+    public virtual ProductVariant? ProductVariant { get; private set; }
 
     // EF Core parameterless constructor
     protected InventoryItem() { }
 
-    public InventoryItem(int productId, int initialQuantity, DateTime updatedUtc)
+    public InventoryItem(int productId, decimal initialQuantity, DateTime updatedUtc, int? productVariantId = null)
     {
         if (productId <= 0)
         {
@@ -29,13 +31,14 @@ public class InventoryItem : BaseEntity<int>, IAggregateRoot, ITenantEntity
         }
 
         ProductId = productId;
+        ProductVariantId = productVariantId;
         AvailableQuantity = initialQuantity;
         LastUpdatedUtc = updatedUtc;
     }
 
-    public void Increment(int quantity, DateTime updatedUtc)
+    public void Increment(decimal quantity, DateTime updatedUtc)
     {
-        if (quantity < 0)
+        if (quantity < 0m)
         {
             throw new BusinessRuleValidationException("INVALID_QUANTITY", "Increment quantity cannot be negative.");
         }
@@ -47,9 +50,9 @@ public class InventoryItem : BaseEntity<int>, IAggregateRoot, ITenantEntity
     /// <summary>
     /// Deducts stock for sales. Allows inventory to drop below zero (Negative Inventory Support).
     /// </summary>
-    public void DeductStockForSale(int quantity, DateTime updatedUtc)
+    public void DeductStockForSale(decimal quantity, DateTime updatedUtc)
     {
-        if (quantity < 0)
+        if (quantity < 0m)
         {
             throw new BusinessRuleValidationException("INVALID_QUANTITY", "Deduction quantity cannot be negative.");
         }
@@ -62,14 +65,14 @@ public class InventoryItem : BaseEntity<int>, IAggregateRoot, ITenantEntity
     /// Decrements stock for purchase invoice cancellations and reductions.
     /// Reversal is prohibited if it would cause inventory to become negative (Decision 06).
     /// </summary>
-    public void Decrement(int quantity, DateTime updatedUtc)
+    public void Decrement(decimal quantity, DateTime updatedUtc)
     {
-        if (quantity < 0)
+        if (quantity < 0m)
         {
             throw new BusinessRuleValidationException("INVALID_QUANTITY", "Decrement quantity cannot be negative.");
         }
 
-        if (AvailableQuantity - quantity < 0)
+        if (AvailableQuantity - quantity < 0m)
         {
             throw new BusinessRuleValidationException(
                 "NEGATIVE_STOCK_PREVENTED",

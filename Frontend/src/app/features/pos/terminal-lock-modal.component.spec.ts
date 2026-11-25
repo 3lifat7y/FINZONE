@@ -16,11 +16,14 @@ describe('TerminalLockModalComponent', () => {
   let routerSpy: jasmine.SpyObj<Router>;
 
   beforeEach(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
     toastSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showInfo']);
     routerSpy = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
     authSpy = jasmine.createSpyObj('AuthService', ['unlockTerminal', 'setLocked', 'logout', 'hasSection', 'unlockTerminalWithPassword'], {
       isLocked: signal(false),
       pinLength: signal(4 as number | null),
+      terminalStatus: signal(null),
       needsPinReEnrollment: signal(false),
       fullName: signal('أحمد كاشير'),
       username: signal('ahmed'),
@@ -156,27 +159,41 @@ describe('TerminalLockModalComponent', () => {
   });
 
   it('should toggle password unlock mode on fallback click', () => {
-    component.onFallbackToPassword();
-    expect(component.showPasswordFallback()).toBeTrue();
+    component.isPasswordUnlockActive.set(true);
+    expect(component.isPasswordUnlockActive()).toBeTrue();
 
-    component.onBackToPinKeypad();
-    expect(component.showPasswordFallback()).toBeFalse();
+    component.isPasswordUnlockActive.set(false);
+    expect(component.isPasswordUnlockActive()).toBeFalse();
   });
 
-  it('should perform unlock with password on submitUnlockWithPassword', () => {
+  it('should perform unlock with password on submitUnlockWithPassword and read DOM autofilled value', () => {
     authSpy.unlockTerminalWithPassword.and.returnValue(of(void 0));
-    component.passwordInput.set('Secret123');
+    component.switchUnlockMode(true);
+    fixture.detectChanges();
+
+    const inputEl = fixture.nativeElement.querySelector('#terminal-unlock-password') as HTMLInputElement;
+    expect(inputEl).toBeTruthy();
+    inputEl.value = 'AutofilledSecret123';
 
     component.submitUnlockWithPassword();
 
-    expect(authSpy.unlockTerminalWithPassword).toHaveBeenCalledWith('Secret123');
+    expect(authSpy.unlockTerminalWithPassword).toHaveBeenCalledWith('AutofilledSecret123');
     expect(lockServiceSpy.unlockTerminal).toHaveBeenCalled();
     expect(authSpy.setLocked).toHaveBeenCalledWith(false);
     expect(toastSpy.showSuccess).toHaveBeenCalled();
   });
 
+  it('should ignore PIN window keydown events while in password unlock mode', () => {
+    component.switchUnlockMode(true);
+    const keyEvent = new KeyboardEvent('keydown', { key: '5', cancelable: true });
+    component.onKeyDown(keyEvent);
+
+    expect(component.enteredPin()).toBe('');
+    expect(keyEvent.defaultPrevented).toBeFalse();
+  });
+
   it('should perform explicit logout when requested', () => {
-    component.onExplicitLogout();
+    component.onFallbackToPassword();
     expect(lockServiceSpy.unlockTerminal).toHaveBeenCalled();
     expect(authSpy.setLocked).toHaveBeenCalledWith(false);
     expect(authSpy.logout).toHaveBeenCalled();

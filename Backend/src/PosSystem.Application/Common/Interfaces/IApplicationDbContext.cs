@@ -52,6 +52,16 @@ public interface IApplicationDbContext
     DbSet<TenantBranding> TenantBrandings { get; }
     DbSet<TenantSetting> TenantSettings { get; }
 
+    // Phase 04 Industry Specialization Entities
+    DbSet<RestaurantTable> RestaurantTables { get; }
+    DbSet<KitchenOrderTicket> KitchenOrderTickets { get; }
+    DbSet<RestaurantModifierGroup> RestaurantModifierGroups { get; }
+    DbSet<RestaurantModifierOption> RestaurantModifierOptions { get; }
+    DbSet<InventoryBatch> InventoryBatches { get; }
+    DbSet<PromotionRule> PromotionRules { get; }
+    DbSet<ProductVariant> ProductVariants { get; }
+    DbSet<InventorySerialUnit> InventorySerialUnits { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 }

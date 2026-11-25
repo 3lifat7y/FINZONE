@@ -14,6 +14,10 @@ public class Customer : AuditableEntity<int>, IAggregateRoot, ITenantEntity
     public string Name { get; private set; } = string.Empty;
     public string PhoneNumber { get; private set; } = string.Empty;
     public decimal OutstandingBalance { get; private set; } = 0m;
+    public string? Allergies { get; private set; }
+    public string? ChronicConditions { get; private set; }
+    public string? InsuranceProvider { get; private set; }
+    public decimal? DiscountRate { get; private set; }
 
     // Navigation properties
     public virtual ICollection<CustomerBalanceAdjustment> BalanceAdjustments { get; private set; } = new List<CustomerBalanceAdjustment>();
@@ -22,17 +26,49 @@ public class Customer : AuditableEntity<int>, IAggregateRoot, ITenantEntity
     // EF Core parameterless constructor
     protected Customer() { }
 
-    public Customer(string name, string phoneNumber, decimal initialBalance = 0m)
+    public Customer(
+        string name,
+        string phoneNumber,
+        decimal initialBalance = 0m,
+        string? allergies = null,
+        string? chronicConditions = null,
+        string? insuranceProvider = null,
+        decimal? discountRate = null)
     {
         SetName(name);
         SetPhoneNumber(phoneNumber);
         OutstandingBalance = initialBalance;
+        UpdateMedicalProfile(allergies, chronicConditions, insuranceProvider, discountRate);
     }
 
-    public void UpdateDetails(string name, string phoneNumber)
+    public void UpdateDetails(
+        string name,
+        string phoneNumber,
+        string? allergies = null,
+        string? chronicConditions = null,
+        string? insuranceProvider = null,
+        decimal? discountRate = null)
     {
         SetName(name);
         SetPhoneNumber(phoneNumber);
+        UpdateMedicalProfile(allergies, chronicConditions, insuranceProvider, discountRate);
+    }
+
+    public void UpdateMedicalProfile(
+        string? allergies,
+        string? chronicConditions,
+        string? insuranceProvider,
+        decimal? discountRate)
+    {
+        if (discountRate.HasValue && (discountRate.Value < 0m || discountRate.Value > 100m))
+        {
+            throw new BusinessRuleValidationException("INVALID_DISCOUNT_RATE", "نسبة الخصم يجب أن تكون بين 0 و 100.");
+        }
+
+        Allergies = string.IsNullOrWhiteSpace(allergies) ? null : allergies.Trim();
+        ChronicConditions = string.IsNullOrWhiteSpace(chronicConditions) ? null : chronicConditions.Trim();
+        InsuranceProvider = string.IsNullOrWhiteSpace(insuranceProvider) ? null : insuranceProvider.Trim();
+        DiscountRate = discountRate;
     }
 
     public void AdjustBalance(decimal adjustmentAmount)

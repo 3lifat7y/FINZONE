@@ -34,7 +34,11 @@ public class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, IRead
                 c.PhoneNumber,
                 c.OutstandingBalance,
                 c.CreatedAtUtc,
-                c.LastModifiedAtUtc))
+                c.LastModifiedAtUtc,
+                c.Allergies,
+                c.ChronicConditions,
+                c.InsuranceProvider,
+                c.DiscountRate))
             .ToListAsync(cancellationToken);
     }
 }

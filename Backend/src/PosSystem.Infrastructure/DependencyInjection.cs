@@ -27,7 +27,7 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddDistributedMemoryCache();
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
-        services.AddSingleton<ITimeZoneService, TimeZoneService>();
+        services.AddScoped<ITimeZoneService, TimeZoneService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<ISqlMaintenanceCleanupService, SqlMaintenanceCleanupService>();
         services.AddHostedService<SecurityOutboxProcessor>();
         services.AddSingleton<IBarcodeService, BarcodeService>();
+        services.AddSingleton<IScaleBarcodeParser, ScaleBarcodeParser>();
         services.AddScoped<IBarcodeSequenceGenerator, BarcodeSequenceGenerator>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<ISalesInvoiceNumberGenerator, SalesInvoiceNumberGenerator>();

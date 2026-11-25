@@ -10,6 +10,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Active Purchase Drafts Drawer Component
  * Displays persistent open purchase invoices for FINZONE POS.
@@ -25,8 +26,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     DrawerComponent,
     LoadingSpinnerComponent,
     EmptyStateComponent,
-    CopyInvoiceButtonComponent
-  ],
+    CopyInvoiceButtonComponent, StoreCurrencyPipe],
   template: `
     <app-drawer
       [isOpen]="isOpen()"
@@ -102,7 +102,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                   <div>
                     <span class="text-[11px] text-[#B9AFC2] block">إجمالي المسودة:</span>
                     <span class="font-mono font-bold text-[#F2BE45] text-base">
-                      {{ draft.totalAmount | number:'1.2-2' }} ج.م
+                      {{ draft.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}
                     </span>
                   </div>
 

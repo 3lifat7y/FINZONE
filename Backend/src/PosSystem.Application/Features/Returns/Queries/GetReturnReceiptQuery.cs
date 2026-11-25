@@ -17,11 +17,16 @@ public class GetReturnReceiptQueryHandler : IRequestHandler<GetReturnReceiptQuer
 
     private readonly IApplicationDbContext _context;
     private readonly ITenantContext? _tenantContext;
+    private readonly ITimeZoneService? _timeZoneService;
 
-    public GetReturnReceiptQueryHandler(IApplicationDbContext context, ITenantContext? tenantContext = null)
+    public GetReturnReceiptQueryHandler(
+        IApplicationDbContext context,
+        ITenantContext? tenantContext = null,
+        ITimeZoneService? timeZoneService = null)
     {
         _context = context;
         _tenantContext = tenantContext;
+        _timeZoneService = timeZoneService;
     }
 
     public async Task<ReturnReceiptDto> Handle(GetReturnReceiptQuery request, CancellationToken cancellationToken)
@@ -53,7 +58,7 @@ public class GetReturnReceiptQueryHandler : IRequestHandler<GetReturnReceiptQuer
             }
         }
 
-        var cairoZone = GetSimpleReceiptQueryHandler.GetCairoTimeZone();
+        var cairoZone = _timeZoneService?.GetCairoTimeZone() ?? GetSimpleReceiptQueryHandler.GetCairoTimeZone();
         var cairoDateTime = TimeZoneInfo.ConvertTimeFromUtc(returnEntity.ReturnDateUtc, cairoZone);
         var dateTimeLocal = cairoDateTime.ToString("yyyy-MM-dd hh:mm tt", CultureInfo.InvariantCulture);
 

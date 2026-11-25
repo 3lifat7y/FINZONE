@@ -195,6 +195,95 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         </div>
 
         <!-- Inventory Invariants & Architectural Audit Panel -->
+        @if ((stock()?.batches?.length || 0) > 0 || (stock()?.serialUnits?.length || 0) > 0 || (stock()?.variantStocks?.length || 0) > 0) {
+          <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-5">
+            <h2 class="text-sm font-bold text-[#F2BE45] border-b border-[#453157] pb-2">
+              التفاصيل التخصصية للرصيد (التشغيلات / المقاسات / السيريالات)
+            </h2>
+
+            @if ((stock()?.variantStocks?.length || 0) > 0) {
+              <div class="space-y-2">
+                <h3 class="text-xs font-bold text-[#F4EFF8]">أرصدة المقاسات والألوان (Fashion Variants)</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                  @for (v of stock()?.variantStocks; track v.id) {
+                    <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157] flex items-center justify-between">
+                      <div>
+                        <p class="font-bold text-[#F4EFF8]">{{ v.variantSize }} / {{ v.variantColor }}</p>
+                        <p class="text-[10px] font-mono text-[#B9AFC2]">{{ v.variantSku }}</p>
+                      </div>
+                      <span class="font-mono font-bold text-[#E9FF78]">{{ v.availableQuantity }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            @if ((stock()?.batches?.length || 0) > 0) {
+              <div class="space-y-2">
+                <h3 class="text-xs font-bold text-[#F4EFF8]">التشغيلات النشطة مرتبة بالأقرب انتهاءً (FEFO)</h3>
+                <div class="overflow-x-auto rounded-xl border border-[#453157]">
+                  <table class="w-full text-xs text-right">
+                    <thead class="bg-[#30213D] text-[#D99B32]">
+                      <tr>
+                        <th class="p-2.5">رقم التشغيلة</th>
+                        <th class="p-2.5">تاريخ الصلاحية</th>
+                        <th class="p-2.5">المتبقي</th>
+                        <th class="p-2.5">الحالة</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#453157] text-[#E5DEEC]">
+                      @for (b of stock()?.batches; track b.id) {
+                        <tr>
+                          <td class="p-2.5 font-mono font-bold">{{ b.batchNumber }}</td>
+                          <td class="p-2.5 font-mono">{{ b.expiryDate ? b.expiryDate.substring(0, 10) : '—' }}</td>
+                          <td class="p-2.5 font-mono font-bold text-[#F2BE45]">{{ b.remainingQuantity }}</td>
+                          <td class="p-2.5">
+                            @if (b.isExpired) {
+                              <span class="px-2 py-0.5 rounded bg-[#7F1D1D] text-[#FCA5A5] font-bold">منتهي</span>
+                            } @else if ((b.daysUntilExpiry ?? 999) <= 90) {
+                              <span class="px-2 py-0.5 rounded bg-amber-900/60 text-amber-300 font-bold">متبقي {{ b.daysUntilExpiry }} يوم</span>
+                            } @else {
+                              <span class="px-2 py-0.5 rounded bg-[#14532D] text-[#86EFAC] font-bold">ساري</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+
+            @if ((stock()?.serialUnits?.length || 0) > 0) {
+              <div class="space-y-2">
+                <h3 class="text-xs font-bold text-[#F4EFF8]">الوحدات المسلسلة (Serial / IMEI)</h3>
+                <div class="overflow-x-auto rounded-xl border border-[#453157]">
+                  <table class="w-full text-xs text-right">
+                    <thead class="bg-[#30213D] text-[#D99B32]">
+                      <tr>
+                        <th class="p-2.5">السيريال</th>
+                        <th class="p-2.5">الحالة</th>
+                        <th class="p-2.5">العميل</th>
+                        <th class="p-2.5">انتهاء الضمان</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#453157] text-[#E5DEEC]">
+                      @for (s of stock()?.serialUnits; track s.id) {
+                        <tr>
+                          <td class="p-2.5 font-mono font-bold">{{ s.serialNumber }}</td>
+                          <td class="p-2.5">{{ s.status }}</td>
+                          <td class="p-2.5">{{ s.customerName || '—' }}</td>
+                          <td class="p-2.5 font-mono">{{ s.warrantyExpiryUtc ? s.warrantyExpiryUtc.substring(0, 10) : '—' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
         <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
           <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2 border-b border-[#453157] pb-3">
             <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
@@ -209,7 +298,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                 <span>نشأة المخزون الأولي (DEC-11)</span>
               </div>
               <p class="text-[#B9AFC2] leading-relaxed">
-                لا ينشأ رصيد المخزون عند إدراج العطر في الدليل، بل يُهيأ الرصيد الأولي حصراً عند تأكيد أول استلام لفاتورة مشتريات معتمدة.
+                لا ينشأ رصيد المخزون عند إدراج الصنف في الدليل، بل يُهيأ الرصيد الأولي حصراً عند تأكيد أول استلام لفاتورة مشتريات معتمدة.
               </p>
             </div>
 

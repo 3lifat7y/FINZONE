@@ -10,14 +10,13 @@ import {
 } from '../models/dashboard.models';
 import { SalesInvoiceDraftSummaryDto } from '../models/pos.models';
 import { PosService } from './pos.service';
-import { InventoryService } from './inventory.service';
 import { AuthService } from './auth.service';
 
 /**
  * Operational Dashboard Service
  * Provides daily sales summary bounded by Cairo local calendar day (DEC-12),
  * today's completed sales live feed, active cashier drafts (DEC-04),
- * and critical low stock alerts.
+ * and dedicated server-side low stock alerts (DEC-07-04).
  * Reference: Implementation-Plans/Frontend/07-DASHBOARD/DASHBOARD-MASTER-PLAN.md
  */
 @Injectable({
@@ -26,7 +25,6 @@ import { AuthService } from './auth.service';
 export class DashboardService {
   private readonly http = inject(HttpClient);
   private readonly posService = inject(PosService);
-  private readonly inventoryService = inject(InventoryService);
   private readonly authService = inject(AuthService);
 
   private readonly dashboardEndpoint = `${environment.apiBaseUrl}/dashboard`;
@@ -50,6 +48,13 @@ export class DashboardService {
   }
 
   /**
+   * Retrieve low-stock inventory items matching or below the specified threshold (DEC-07-04).
+   */
+  getLowStockAlerts(threshold: number = 5): Observable<LowStockAlertItemDto[]> {
+    return this.http.get<LowStockAlertItemDto[]>(`${this.dashboardEndpoint}/low-stock?threshold=${threshold}`);
+  }
+
+  /**
    * Retrieve completed sales invoices created today in Cairo local time.
    */
   getTodayInvoices(): Observable<TodaySalesInvoiceSummaryDto[]> {
@@ -61,7 +66,7 @@ export class DashboardService {
    * - Daily Cairo summary metrics (always loaded — Section.Dashboard)
    * - Today's completed sales feed (only if user has Section.Sales)
    * - Active open drafts (only if user has Section.Sales)
-   * - Physical inventory low-stock items (only if user has Section.Inventory)
+   * - Physical inventory low-stock items via dedicated indexed API (only if user has Section.Inventory, DEC-07-04)
    *
    * APIs for sections the user is not assigned to are skipped entirely,
    * preventing 403 responses and suppressing unnecessary authorization errors.
@@ -102,28 +107,16 @@ export class DashboardService {
             })
           )
         : of([] as SalesInvoiceDraftSummaryDto[]),
-      inventory: hasInventory
-        ? this.inventoryService.getInventory().pipe(
+      lowStock: hasInventory
+        ? this.getLowStockAlerts(5).pipe(
             catchError((err) => {
-              console.warn('Failed to load inventory for low stock check:', err);
-              return of([] as any[]);
+              console.warn('Failed to load low stock alerts:', err);
+              return of([] as LowStockAlertItemDto[]);
             })
           )
-        : of([] as any[])
+        : of([] as LowStockAlertItemDto[])
     }).pipe(
-      map(({ summary, todayInvoices, drafts, inventory }): DashboardData => {
-        const lowStock: LowStockAlertItemDto[] = inventory
-          .filter((item) => item.availableQuantity <= 5)
-          .sort((a, b) => a.availableQuantity - b.availableQuantity)
-          .map((item) => ({
-            productId: item.productId,
-            productName: item.productName,
-            availableQuantity: item.availableQuantity,
-            categoryName: item.categoryName,
-            supplierName: item.supplierName,
-            sellingPrice: item.sellingPrice
-          }));
-
+      map(({ summary, todayInvoices, drafts, lowStock }): DashboardData => {
         return {
           summary,
           todayInvoices,

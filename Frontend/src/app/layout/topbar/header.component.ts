@@ -52,8 +52,8 @@ import { StoreSwitcherComponent } from './store-switcher.component';
         }
       </div>
 
-      <!-- EXACT HORIZONTAL CENTER: Live Cairo Operational Date & Time (Anti-collision compact layout on 680px-880px) -->
-      <div class="hidden sm:flex absolute left-1/2 -translate-x-1/2 items-center gap-2 sm:gap-2.5 md:gap-3 px-3 sm:px-3.5 md:px-4 py-1.5 rounded-full bg-[#E9EFEB] dark:bg-[#24272C] border border-[#D0DCD2] dark:border-[#2D3339] shadow-xs text-xs z-10 pointer-events-none sm:pointer-events-auto">
+      <!-- EXACT HORIZONTAL CENTER: Live Cairo Operational Date & Time (Anti-collision: shown on >=900px where sidebar+header have full clearance) -->
+      <div class="hidden min-[900px]:flex min-[1180px]:absolute min-[1180px]:left-1/2 min-[1180px]:-translate-x-1/2 items-center gap-2 sm:gap-2.5 md:gap-3 px-3 sm:px-3.5 md:px-4 py-1.5 rounded-full bg-[#E9EFEB] dark:bg-[#24272C] border border-[#D0DCD2] dark:border-[#2D3339] shadow-xs text-xs z-10 pointer-events-none sm:pointer-events-auto">
         <!-- Cairo Date (Localized Arabic with English Digits — hidden on compact tablets under 880px to avoid collisions) -->
         <div class="hidden min-[880px]:flex items-center gap-1.5 text-[#5A6860] dark:text-[#9BAAA0]">
           <svg class="w-3.5 h-3.5 text-[#5A6860] dark:text-[#E9FF78] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

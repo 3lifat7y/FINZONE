@@ -67,10 +67,10 @@ public class TenantProvisioningServiceTests
     }
 
     [Fact]
-    public async Task ProvisionTenantAsync_ExistingPhone_Unauthenticated_ThrowsPhoneAlreadyRegisteredException()
+    public async Task ProvisionTenantAsync_ExistingPhone_Unauthenticated_WithWrongPassword_ThrowsInvalidExistingAccountPassword()
     {
         // Arrange
-        var (service, context, _, pinService, _, _, _, _, currentUserService) = CreateSubject();
+        var (service, context, _, pinService, passwordHasher, _, _, _, currentUserService) = CreateSubject();
         await using var _ = context;
 
         currentUserService.IsAuthenticated.Returns(false);
@@ -88,10 +88,12 @@ public class TenantProvisioningServiceTests
 
         pinService.NormalizeAndValidatePin(Arg.Any<string>(), Arg.Any<bool>()).Returns("4060");
         pinService.NormalizeAndValidatePin(Arg.Any<string>()).Returns("4060");
+        passwordHasher.VerifyPassword("hash", Arg.Any<string>()).Returns(false);
 
         var command = new RegisterTenantCommand
         {
             PhoneNumber = "01001112233",
+            Password = "WrongPassword",
             IndustryCode = "RETAIL_FOOD",
             BusinessSubtypeCode = "FOOD_SUPERMARKET",
             PlanCode = "Starter",
@@ -101,8 +103,53 @@ public class TenantProvisioningServiceTests
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<BusinessRuleValidationException>(() => service.ProvisionTenantAsync(command));
-        Assert.Equal("PHONE_ALREADY_REGISTERED", ex.ErrorCode);
-        Assert.Contains("رقم الهاتف مسجل بالفعل", ex.Message);
+        Assert.Equal("INVALID_EXISTING_ACCOUNT_PASSWORD", ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task ProvisionTenantAsync_ExistingPhone_SameIndustry_ThrowsDuplicateIndustryForPhone()
+    {
+        // Arrange
+        var (service, context, _, pinService, passwordHasher, _, _, _, currentUserService) = CreateSubject();
+        await using var _ = context;
+
+        currentUserService.IsAuthenticated.Returns(false);
+
+        var existingUser = new AppUser("user_01001112233", "01001112233", "مستخدم قديم", "correct_hash", "Admin");
+        context.AppUsers.Add(existingUser);
+        await context.SaveChangesAsync();
+
+        var existingTenantId = Guid.NewGuid();
+        context.Tenants.Add(new Tenant(existingTenantId, "المتجر الأول", "store-1"));
+        context.TenantMemberships.Add(new TenantMembership(existingTenantId, existingUser.Id, StoreRoles.TenantOwner, MembershipStatus.Active));
+        context.TenantIndustryProfiles.Add(new TenantIndustryProfile(existingTenantId, "RETAIL_FOOD", "FOOD_SUPERMARKET", "[]", "{}"));
+
+        var industry = new Industry("RETAIL_FOOD", "Food", "أغذية");
+        var subtype = new BusinessSubtype("FOOD_SUPERMARKET", "RETAIL_FOOD", "Supermarket", "سوبرماركت");
+        var plan = new SubscriptionPlan(Guid.NewGuid(), "Starter", "Starter", "Desc", 100, 1000, 500, 2);
+        context.Industries.Add(industry);
+        context.BusinessSubtypes.Add(subtype);
+        context.SubscriptionPlans.Add(plan);
+        await context.SaveChangesAsync();
+
+        pinService.NormalizeAndValidatePin(Arg.Any<string>(), Arg.Any<bool>()).Returns("4060");
+        pinService.NormalizeAndValidatePin(Arg.Any<string>()).Returns("4060");
+        passwordHasher.VerifyPassword("correct_hash", "CorrectPass@123").Returns(true);
+
+        var command = new RegisterTenantCommand
+        {
+            PhoneNumber = "01001112233",
+            Password = "CorrectPass@123",
+            IndustryCode = "RETAIL_FOOD",
+            BusinessSubtypeCode = "FOOD_SUPERMARKET",
+            PlanCode = "Starter",
+            PersonalPin = "4060",
+            ConfirmPersonalPin = "4060"
+        };
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<BusinessRuleValidationException>(() => service.ProvisionTenantAsync(command));
+        Assert.Equal("DUPLICATE_INDUSTRY_FOR_PHONE", ex.ErrorCode);
     }
 
     [Fact]

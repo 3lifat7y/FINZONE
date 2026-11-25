@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { SalesService } from '../../core/services/sales.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CairoDateService } from '../../core/services/cairo-date.service';
 import {
   HistoricalSalesInvoiceDto,
   SalesFilterParams,
@@ -24,12 +25,20 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
 import { SalesReportPrintModalComponent } from './sales-report-print-modal.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Helper to get current date in YYYY-MM-DD according to Africa/Cairo timezone
  */
-export function getCairoTodayIso(): string {
+export function getCairoTodayIso(timeZone?: string): string {
   try {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    let tz = timeZone;
+    if (!tz) {
+      const raw = sessionStorage.getItem('finzone_store_preferences') || localStorage.getItem('finzone_store_preferences');
+      if (raw) {
+        tz = JSON.parse(raw)?.timezone;
+      }
+    }
+    return new Date().toLocaleDateString('en-CA', { timeZone: tz || 'Africa/Cairo' });
   } catch {
     return new Date().toISOString().split('T')[0];
   }
@@ -51,8 +60,7 @@ export function getCairoTodayIso(): string {
     RouterLink,
     SimpleReceiptModalComponent,
     SalesReportPrintModalComponent,
-    CopyInvoiceButtonComponent
-  ],
+    CopyInvoiceButtonComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-4" dir="rtl">
       <!-- Screen Header -->
@@ -62,7 +70,7 @@ export function getCairoTodayIso(): string {
             <span>سجل المبيعات والتدقيق الزمني</span>
           </h1>
           <p class="text-xs text-[#5A6860] dark:text-[#AAB8AF] mt-1">
-            استعراض الفواتير المكتملة وتدقيق الإيرادات بتوقيت القاهرة (Africa/Cairo) - استبعاد تلقائي للمسودات (DEC-04)
+            استعراض الفواتير المكتملة وتدقيق الإيرادات ({{ cairoDateService.getActiveTimeZoneLabel() }}) - استبعاد تلقائي للمسودات (DEC-04)
           </p>
         </div>
 
@@ -280,7 +288,7 @@ export function getCairoTodayIso(): string {
             <span id="periodTotalSalesAmount" class="text-2xl sm:text-3xl font-black text-[#111315] dark:text-[#E9FF78] font-mono tracking-tight">
               {{ periodTotalAmount() | number:'1.2-2' }}
             </span>
-            <span class="text-xs sm:text-sm font-bold text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
+            <span class="text-xs sm:text-sm font-bold text-[#5A6860] dark:text-[#AAB8AF]">{{ '' | storeCurrency }}</span>
           </div>
           <p class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF]">صافي إيرادات الفواتير المكتملة</p>
         </div>
@@ -306,7 +314,7 @@ export function getCairoTodayIso(): string {
             >
               {{ (periodTotalProfit() > 0 ? '+' : '') + (periodTotalProfit() | number:'1.2-2') }}
             </span>
-            <span class="text-xs sm:text-sm font-bold" [ngClass]="periodTotalProfit() >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'">ج.م</span>
+            <span class="text-xs sm:text-sm font-bold" [ngClass]="periodTotalProfit() >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'">{{ '' | storeCurrency }}</span>
           </div>
           @if (invoicesWithMissingCostCount() > 0) {
             <p class="text-[10px] text-amber-700 dark:text-amber-400 truncate flex items-center gap-1" title="يوجد {{ invoicesWithMissingCostCount() }} فاتورة سابقة تفتقر لسجل التكلفة تم استبعادها منعاً للتقدير الجزافي">
@@ -337,7 +345,7 @@ export function getCairoTodayIso(): string {
             <span id="periodAverageInvoiceAmount" class="text-2xl sm:text-3xl font-black text-[#2563EB] dark:text-[#60A5FA] font-mono tracking-tight">
               {{ averageInvoiceAmount() | number:'1.2-2' }}
             </span>
-            <span class="text-xs sm:text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">ج.م</span>
+            <span class="text-xs sm:text-sm font-bold text-[#2563EB] dark:text-[#60A5FA]">{{ '' | storeCurrency }}</span>
           </div>
           <p class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF]">معدل القيمة الإجمالية لكل فاتورة</p>
         </div>
@@ -397,8 +405,8 @@ export function getCairoTodayIso(): string {
             }
           </div>
         } @else {
-          <!-- Desktop & Tablet Table View with Optimized Column Layout and Prominent Actions -->
-          <div class="hidden md:block overflow-x-auto touch-scroll">
+          <!-- Desktop Table View -->
+          <div class="hidden lg:block overflow-x-auto touch-scroll">
             <table class="w-full text-right text-xs border-collapse">
               <thead class="bg-[#E9EFEB] dark:bg-[#242A30] text-[#111315] dark:text-[#F3F5F3] font-bold border-b border-[#D0DCD2] dark:border-[#2D3339]">
                 <tr>
@@ -407,7 +415,7 @@ export function getCairoTodayIso(): string {
                   <th class="px-2 py-3 whitespace-nowrap">التاريخ والوقت</th>
                   <th class="px-2 py-3 whitespace-nowrap">سجلت بواسطة</th>
                   <th class="px-2 py-3 whitespace-nowrap">العميل</th>
-                  <th class="px-2 py-3 text-center whitespace-nowrap">الإجمالي (ج.م)</th>
+                  <th class="px-2 py-3 text-center whitespace-nowrap">الإجمالي ({{ '' | storeCurrency }})</th>
                   <th class="px-2 py-3 text-center whitespace-nowrap">حالة السداد</th>
                   <th class="px-2 py-3 text-center whitespace-nowrap">الإجراءات</th>
                 </tr>
@@ -489,8 +497,8 @@ export function getCairoTodayIso(): string {
             </table>
           </div>
 
-          <!-- Mobile Card-Based Responsive View (DEC-15) -->
-          <div class="block md:hidden p-3 space-y-3">
+          <!-- Mobile & Tablet Card-Based Responsive View (DEC-15) -->
+          <div class="block lg:hidden p-3 space-y-3">
             @for (inv of invoices(); track inv.id; let idx = $index) {
               <div class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm space-y-3 hover:border-[#17191C] dark:hover:border-[#E9FF78]/60 transition-colors">
                 <!-- Header: # + Invoice Number + Copy Button + Status Badge -->
@@ -540,19 +548,19 @@ export function getCairoTodayIso(): string {
                   <div class="p-1 rounded bg-white dark:bg-[#1C1F23]">
                     <span class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF] block">الإجمالي</span>
                     <span class="font-bold font-mono text-[#111315] dark:text-[#F3F5F3] text-sm mt-0.5 block">{{ inv.totalAmount | number:'1.2-2' }}</span>
-                    <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
+                    <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">{{ '' | storeCurrency }}</span>
                   </div>
                   <div class="p-1 rounded bg-white dark:bg-[#1C1F23]">
                     <span class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF] block">المدفوع</span>
                     <span class="font-bold font-mono text-emerald-700 dark:text-emerald-400 text-sm mt-0.5 block">{{ inv.paidAmount | number:'1.2-2' }}</span>
-                    <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
+                    <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">{{ '' | storeCurrency }}</span>
                   </div>
                   <div class="p-1 rounded bg-white dark:bg-[#1C1F23]">
                     <span class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF] block">المتبقي</span>
                     <span class="font-bold font-mono text-sm mt-0.5 block" [ngClass]="inv.remainingAmount > 0 ? 'text-amber-700 dark:text-amber-400 font-bold' : 'text-[#5A6860] dark:text-[#AAB8AF]'">
                       {{ inv.remainingAmount | number:'1.2-2' }}
                     </span>
-                    <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
+                    <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">{{ '' | storeCurrency }}</span>
                   </div>
                   <div class="p-1 rounded bg-white dark:bg-[#1C1F23]">
                     <span class="text-[10px] text-[#5A6860] dark:text-[#AAB8AF] block">ربح الفاتورة</span>
@@ -560,13 +568,13 @@ export function getCairoTodayIso(): string {
                       <span class="font-bold text-xs mt-1 block text-[#8B9690]">غير محدد</span>
                     } @else if (inv.profit > 0) {
                       <span class="font-bold font-mono text-emerald-700 dark:text-emerald-400 text-sm mt-0.5 block">+{{ inv.profit | number:'1.2-2' }}</span>
-                      <span class="text-[9px] text-emerald-700 dark:text-emerald-400">ج.م</span>
+                      <span class="text-[9px] text-emerald-700 dark:text-emerald-400">{{ '' | storeCurrency }}</span>
                     } @else if (inv.profit < 0) {
                       <span class="font-bold font-mono text-red-700 dark:text-red-400 text-sm mt-0.5 block">{{ inv.profit | number:'1.2-2' }}</span>
-                      <span class="text-[9px] text-red-700 dark:text-red-400">ج.م</span>
+                      <span class="text-[9px] text-red-700 dark:text-red-400">{{ '' | storeCurrency }}</span>
                     } @else {
                       <span class="font-bold font-mono text-[#5A6860] dark:text-[#AAB8AF] text-sm mt-0.5 block">0.00</span>
-                      <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">ج.م</span>
+                      <span class="text-[9px] text-[#5A6860] dark:text-[#AAB8AF]">{{ '' | storeCurrency }}</span>
                     }
                   </div>
                 </div>
@@ -661,6 +669,7 @@ export function getCairoTodayIso(): string {
 export class SalesHistoryListComponent implements OnInit, OnDestroy {
   private readonly salesService = inject(SalesService);
   private readonly toastService = inject(ToastService);
+  protected readonly cairoDateService = inject(CairoDateService);
 
   readonly invoices = this.salesService.invoices;
   readonly periodTotalAmount = this.salesService.periodTotalAmount;

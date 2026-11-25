@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -6,15 +6,22 @@ import { ProductsService } from '../../core/services/products.service';
 import { CategoriesService } from '../../core/services/categories.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ToastService } from '../../core/services/toast.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
+import { CreateProductRequest } from '../../core/models/product.models';
 import { InputComponent } from '../../shared/components/input/input.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { CategoryCreateEditModalComponent } from '../categories/category-create-edit-modal.component';
 import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-edit-modal.component';
+import {
+  IndustryAttributesChangeEvent,
+  IndustryProductAttributesFormComponent
+} from './industry-product-attributes-form.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Product Creation Component
- * Isolated product intake form strictly adhering to Decisions 03, 10, and 11.
- * Captures commercial attributes ONLY; strictly NO stock input and NO manual barcode input.
+ * Dynamic industry-aware product intake form supporting DEC-03 & DEC-11 exceptions
+ * (menu dishes / services exempt from prior receiving, and optional external barcode in pharmacy/grocery).
  * Reference: Implementation-Plans/Frontend/10-PRODUCTS/SCREENS/PRODUCT-CREATE-SCREEN.md
  */
 @Component({
@@ -27,8 +34,8 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
     InputComponent,
     ButtonComponent,
     CategoryCreateEditModalComponent,
-    SupplierCreateEditModalComponent
-  ],
+    SupplierCreateEditModalComponent,
+    IndustryProductAttributesFormComponent, StoreCurrencyPipe],
   template: `
     <div class="max-w-3xl mx-auto space-y-6 select-none" dir="rtl">
       <!-- Breadcrumb / Header -->
@@ -42,7 +49,7 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
             <span class="text-xs text-[#F2BE45] font-semibold">إضافة منتج جديد</span>
           </div>
           <h1 class="text-lg md:text-xl font-bold text-[#F4EFF8] tracking-wide mt-1">
-            إدراج عطر / منتج جديد في الدليل
+            إدراج {{ industryContext?.itemSingularLabel() || 'منتج / صنف' }} جديد في الدليل
           </h1>
         </div>
 
@@ -55,14 +62,23 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
         </app-button>
       </div>
 
-      <!-- Invariant Info Banner (DEC-11 & DEC-03) -->
+      <!-- Dynamic Industry Rules Info Banner (DEC-11 & DEC-03) -->
       <div class="p-4 rounded-xl bg-[#1E1B4B]/70 border border-[#4338CA] text-xs text-[#C7D2FE] flex items-start gap-3 shadow-md">
         <span class="text-lg text-[#F2BE45]">ℹ️</span>
         <div class="space-y-1">
-          <p class="font-bold text-[#F4EFF8]">قواعد نظام المخزون والباركود (DEC-11 & DEC-03):</p>
+          <p class="font-bold text-[#F4EFF8]">قواعد المخزون والباركود حسب النشاط ({{ industryContext?.industryNameAr() || 'المتجر' }}):</p>
           <ul class="list-disc list-inside space-y-0.5 text-[11px] text-[#A5B4FC]">
-            <li><strong>المخزون الأولي:</strong> لا يتم إدخال كمية المخزون هنا؛ المخزون الفعلي ينشأ تلقائياً عند أول استلام رسمي من فاتورة المشتريات والتوريد.</li>
-            <li><strong>الباركود:</strong> لا يُقبل الباركود اليدوي نهائياً؛ سيتم توليد باركود تسلسلي بنظام كود 128 (Code 128) فور حفظ المنتج.</li>
+            @if (isStockExemptKind()) {
+              <li><strong>البيع الفوري (استثناء DEC-11):</strong> هذا البند من نوع <strong>وجبة منيو / خدمة</strong>، وهو جاهز للبيع فوراً في شاشة الكاشير دون اشتراط فاتورة توريد مخزنية مسبقة.</li>
+              <li><strong>الباركود:</strong> لا يُشترط توليد باركود حراري لوجبات المنيو أو الخدمات الفورية.</li>
+            } @else {
+              <li><strong>المخزون الأولي (DEC-11):</strong> لا يتم إدخال كمية المخزون هنا؛ المخزون الفعلي ينشأ تلقائياً عند أول استلام رسمي من فاتورة المشتريات والتوريد.</li>
+              @if (supportsExternalBarcode()) {
+                <li><strong>الباركود (DEC-03 المحدّث):</strong> يمكنك إدخال الباركود الدولي المطبوع على العبوة مباشرة أدناه، أو تركه فارغاً لتوليد باركود كود 128 تسلسلي لاحقاً.</li>
+              } @else {
+                <li><strong>الباركود (DEC-03):</strong> سيتم توليد باركود تسلسلي بنظام كود 128 (Code 128) فور حفظ الصنف في الدليل.</li>
+              }
+            }
           </ul>
         </div>
       </div>
@@ -72,8 +88,8 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
           <!-- Product Name -->
           <app-input
-            label="اسم المنتج / العطر التجاري"
-            placeholder="مثال: عطر رويال عود 100مل، سيروم اللافندر الطبيعي..."
+            [label]="'اسم ' + (industryContext?.itemSingularLabel() || 'المنتج / الصنف') + ' التجاري'"
+            [placeholder]="industryContext?.itemExamplePlaceholder() || 'أدخل اسم الصنف أو المنتج التجاري...'"
             [required]="true"
             formControlName="name"
             [hasError]="isFieldInvalid('name') || !!nameConflictError()"
@@ -138,11 +154,11 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
             <!-- Default Purchase Price -->
             <div>
               <label class="block text-xs font-medium text-[#B9AFC2] mb-1.5">
-                سعر الشراء الافتراضي (للمدير فقط) <span class="text-[#EF4444]">*</span>
+                {{ isStockExemptKind() ? 'التكلفة التقديرية للوجبة/الخدمة' : 'سعر الشراء الافتراضي (للمدير فقط)' }}
               </label>
               <div class="relative flex items-center">
                 <span class="absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-[#D99B32] pointer-events-none">
-                  ج.م
+                  {{ '' | storeCurrency }}
                 </span>
                 <input
                   type="number"
@@ -155,23 +171,24 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
                 />
               </div>
               @if (isFieldInvalid('defaultPurchasePrice')) {
-                <p class="mt-1 text-xs text-[#EF4444]">يرجى إدخال سعر شراء افتراضي صحيح (>= 0).</p>
+                <p class="mt-1 text-xs text-[#EF4444]">يرجى إدخال سعر شراء/تكلفة صحيح (>= 0).</p>
               }
             </div>
 
             <!-- Selling Price -->
             <div>
               <label class="block text-xs font-medium text-[#B9AFC2] mb-1.5">
-                سعر البيع للجمهور (يظهر على الملصق) <span class="text-[#EF4444]">*</span>
+                {{ allowOpenPriceSelected() ? 'السعر الابتدائي (مفتوح عند البيع)' : 'سعر البيع للجمهور (EGP)' }}
+                <span class="text-[#EF4444]">*</span>
               </label>
               <div class="relative flex items-center">
                 <span class="absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-[#D99B32] pointer-events-none">
-                  ج.م
+                  {{ '' | storeCurrency }}
                 </span>
                 <input
                   type="number"
                   step="0.01"
-                  min="0.01"
+                  [min]="allowOpenPriceSelected() ? 0 : 0.01"
                   formControlName="sellingPrice"
                   placeholder="0.00"
                   class="w-full rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] pr-12 pl-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
@@ -179,10 +196,24 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
                 />
               </div>
               @if (isFieldInvalid('sellingPrice')) {
-                <p class="mt-1 text-xs text-[#EF4444]">سعر البيع يجب أن يكون أكبر من 0.00 ج.م.</p>
+                <p class="mt-1 text-xs text-[#EF4444]">
+                  @if (allowOpenPriceSelected()) {
+                    السعر لا يمكن أن يكون سالباً.
+                  } @else {
+                    سعر البيع يجب أن يكون أكبر من 0.00 {{ '' | storeCurrency }}.
+                  }
+                </p>
               }
             </div>
           </div>
+
+          <!-- Dynamic Industry-Specific Attributes Sub-Form -->
+          <app-industry-product-attributes-form
+            [mode]="'create'"
+            [industryCode]="industryContext?.industryCode() || ''"
+            [initialAttributesJson]="null"
+            (attributesChange)="onAttributesChange($event)"
+          />
 
           @if (generalError()) {
             <div class="p-3.5 rounded-lg bg-[#7F1D1D]/30 border border-[#EF4444] text-[#FCA5A5] text-xs">
@@ -211,7 +242,7 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
               [loading]="isSubmitting()"
               [disabled]="form.invalid || isSubmitting()"
             >
-              حفظ المنتج في الدليل
+              حفظ في {{ industryContext?.catalogTitle() || 'الدليل' }}
             </app-button>
           </div>
         </form>
@@ -240,6 +271,7 @@ export class ProductCreateComponent implements OnInit {
   private readonly categoriesService = inject(CategoriesService);
   private readonly suppliersService = inject(SuppliersService);
   private readonly toast = inject(ToastService);
+  readonly industryContext = inject(IndustryContextService, { optional: true });
 
   readonly categoriesLookup = this.categoriesService.lookupCategories;
   readonly suppliersLookup = this.suppliersService.lookupSuppliers;
@@ -259,9 +291,37 @@ export class ProductCreateComponent implements OnInit {
   readonly isQuickAddCategoryOpen = signal<boolean>(false);
   readonly isQuickAddSupplierOpen = signal<boolean>(false);
 
+  readonly attributesState = signal<IndustryAttributesChangeEvent | null>(null);
+
+  readonly isStockExemptKind = computed<boolean>(() => {
+    const kind = this.attributesState()?.productKind;
+    if (kind === 'MenuDish' || kind === 'Service') return true;
+    return !kind && this.industryContext?.industryCode() === 'RESTAURANT_CAFE';
+  });
+
+  readonly allowOpenPriceSelected = computed<boolean>(() => !!this.attributesState()?.allowOpenPrice);
+
+  readonly supportsExternalBarcode = computed<boolean>(() => {
+    const code = this.industryContext?.industryCode();
+    return code === 'HEALTHCARE_PHARMACY' || code === 'RETAIL_FOOD';
+  });
+
   ngOnInit(): void {
     this.categoriesService.getLookup().subscribe();
     this.suppliersService.getLookup().subscribe();
+  }
+
+  onAttributesChange(state: IndustryAttributesChangeEvent): void {
+    this.attributesState.set(state);
+    const sellingControl = this.form.get('sellingPrice');
+    if (sellingControl) {
+      sellingControl.setValidators(
+        state.allowOpenPrice
+          ? [Validators.required, Validators.min(0)]
+          : [Validators.required, Validators.min(0.01)]
+      );
+      sellingControl.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   isFieldInvalid(fieldName: string): boolean {
@@ -275,7 +335,7 @@ export class ProductCreateComponent implements OnInit {
     }
     const control = this.form.get('name');
     if (control?.hasError('required')) {
-      return 'اسم المنتج أو العطر مطلوب.';
+      return `اسم ${this.industryContext?.itemSingularLabel() || 'المنتج'} مطلوب.`;
     }
     if (control?.hasError('minlength')) {
       return 'يجب ألا يقل اسم المنتج عن حرفين.';
@@ -313,13 +373,21 @@ export class ProductCreateComponent implements OnInit {
     this.generalError.set(null);
 
     const val = this.form.value;
-    const request = {
+    const request: CreateProductRequest = {
       name: val.name.trim(),
       categoryId: val.categoryId != null && val.categoryId !== '' ? Number(val.categoryId) : null,
       supplierId: val.supplierId != null && val.supplierId !== '' ? Number(val.supplierId) : null,
-      defaultPurchasePrice: Number(val.defaultPurchasePrice),
+      defaultPurchasePrice: val.defaultPurchasePrice != null ? Number(val.defaultPurchasePrice) : 0,
       sellingPrice: Number(val.sellingPrice)
     };
+
+    const attrs = this.attributesState();
+    if (attrs && (attrs.attributesJson || attrs.externalBarcode || attrs.productKind !== 'StockItem' || attrs.allowOpenPrice)) {
+      if (attrs.attributesJson) request.attributesJson = attrs.attributesJson;
+      if (attrs.productKind !== 'StockItem') request.productKind = attrs.productKind;
+      if (attrs.allowOpenPrice) request.allowOpenPrice = true;
+      if (attrs.externalBarcode) request.externalBarcode = attrs.externalBarcode;
+    }
 
     this.productsService.createProduct(request).subscribe({
       next: (created) => {
@@ -330,7 +398,12 @@ export class ProductCreateComponent implements OnInit {
       error: (err) => {
         this.isSubmitting.set(false);
         if (err.status === 409) {
-          this.nameConflictError.set('يوجد منتج آخر مسجل بالفعل بنفس الاسم.');
+          const code = err.parsedError?.code || '';
+          if (String(code).includes('BARCODE')) {
+            this.generalError.set(err.parsedError?.detail || 'الباركود المدخل مسجل لمنتج آخر بالفعل.');
+          } else {
+            this.nameConflictError.set('يوجد منتج آخر مسجل بالفعل بنفس الاسم.');
+          }
         } else if (err.status === 400) {
           const detail = err.parsedError?.detail || 'يرجى مراجعة صحة أسعار وبيانات المنتج.';
           this.generalError.set(detail);

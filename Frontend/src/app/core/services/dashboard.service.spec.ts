@@ -3,19 +3,16 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { DashboardService } from './dashboard.service';
 import { PosService } from './pos.service';
-import { InventoryService } from './inventory.service';
 import { AuthService } from './auth.service';
 import { environment } from '../../../environments/environment';
-import { DailySalesSummaryDto, TodaySalesInvoiceSummaryDto } from '../models/dashboard.models';
+import { DailySalesSummaryDto, TodaySalesInvoiceSummaryDto, LowStockAlertItemDto } from '../models/dashboard.models';
 import { of, throwError } from 'rxjs';
 import { SalesInvoiceDraftSummaryDto } from '../models/pos.models';
-import { InventoryItemDto } from '../models/inventory.models';
 
 describe('DashboardService', () => {
   let service: DashboardService;
   let httpTestingController: HttpTestingController;
   let posServiceMock: jasmine.SpyObj<PosService>;
-  let inventoryServiceMock: jasmine.SpyObj<InventoryService>;
   let authServiceMock: jasmine.SpyObj<AuthService>;
 
   const mockSummary: DailySalesSummaryDto = {
@@ -25,7 +22,10 @@ describe('DashboardService', () => {
     totalRemainingAmount: 1000.0,
     totalInvoicesCount: 42,
     cashPaymentsTotal: 18200.0,
-    electronicWalletPaymentsTotal: 5650.0
+    electronicWalletPaymentsTotal: 5650.0,
+    totalCost: 15000.0,
+    totalProfit: 9850.0,
+    profitMarginPercentage: 39.64
   };
 
   const mockTodayInvoices: TodaySalesInvoiceSummaryDto[] = [
@@ -56,42 +56,22 @@ describe('DashboardService', () => {
     }
   ];
 
-  const mockInventory: InventoryItemDto[] = [
+  const mockLowStockItems: LowStockAlertItemDto[] = [
     {
-      id: 1,
       productId: 10,
       productName: 'عطر مسك فاخر',
-      barcodeNumber: '622000000001',
-      categoryId: 1,
+      availableQuantity: 3,
       categoryName: 'عطور شرقية',
-      supplierId: 1,
       supplierName: 'مورد العطور',
-      sellingPrice: 350,
-      availableQuantity: 3, // <= 5: low stock!
-      lastUpdatedUtc: '2026-11-06T08:00:00Z'
-    },
-    {
-      id: 2,
-      productId: 11,
-      productName: 'عود ملكي',
-      barcodeNumber: '622000000002',
-      categoryId: 1,
-      categoryName: 'عطور شرقية',
-      supplierId: 1,
-      supplierName: 'مورد العطور',
-      sellingPrice: 900,
-      availableQuantity: 20, // > 5: normal stock
-      lastUpdatedUtc: '2026-11-06T08:00:00Z'
+      sellingPrice: 350
     }
   ];
 
   beforeEach(() => {
     posServiceMock = jasmine.createSpyObj('PosService', ['getActiveDrafts']);
-    inventoryServiceMock = jasmine.createSpyObj('InventoryService', ['getInventory']);
     authServiceMock = jasmine.createSpyObj('AuthService', ['hasSection']);
 
     posServiceMock.getActiveDrafts.and.returnValue(of(mockDrafts));
-    inventoryServiceMock.getInventory.and.returnValue(of(mockInventory));
     authServiceMock.hasSection.and.returnValue(true);
 
     TestBed.configureTestingModule({
@@ -100,7 +80,6 @@ describe('DashboardService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: PosService, useValue: posServiceMock },
-        { provide: InventoryService, useValue: inventoryServiceMock },
         { provide: AuthService, useValue: authServiceMock }
       ]
     });
@@ -129,11 +108,24 @@ describe('DashboardService', () => {
     service.getDailySummary().subscribe((data) => {
       expect(data).toEqual(mockSummary);
       expect(data.totalSalesAmount).toBe(24850.0);
+      expect(data.totalProfit).toBe(9850.0);
     });
 
     const req = httpTestingController.expectOne(`${environment.apiBaseUrl}/dashboard/daily-summary`);
     expect(req.request.method).toBe('GET');
     req.flush(mockSummary);
+  });
+
+  it('should fetch low stock alerts via GET /api/v1/dashboard/low-stock?threshold=5', () => {
+    service.getLowStockAlerts(5).subscribe((data) => {
+      expect(data).toEqual(mockLowStockItems);
+      expect(data.length).toBe(1);
+      expect(data[0].availableQuantity).toBe(3);
+    });
+
+    const req = httpTestingController.expectOne(`${environment.apiBaseUrl}/dashboard/low-stock?threshold=5`);
+    expect(req.request.method).toBe('GET');
+    req.flush(mockLowStockItems);
   });
 
   it('should fetch today invoices via GET /api/v1/pos/invoices/today', () => {
@@ -147,7 +139,7 @@ describe('DashboardService', () => {
     req.flush(mockTodayInvoices);
   });
 
-  it('should load all dashboard data and filter low-stock items correctly', () => {
+  it('should load all dashboard data and populate low-stock items correctly', () => {
     let emittedData: any;
     service.loadDashboardData(false).subscribe((dashboardData) => {
       emittedData = dashboardData;
@@ -160,6 +152,10 @@ describe('DashboardService', () => {
     const invoicesReq = httpTestingController.expectOne(`${environment.apiBaseUrl}/pos/invoices/today`);
     expect(invoicesReq.request.method).toBe('GET');
     invoicesReq.flush(mockTodayInvoices);
+
+    const lowStockReq = httpTestingController.expectOne(`${environment.apiBaseUrl}/dashboard/low-stock?threshold=5`);
+    expect(lowStockReq.request.method).toBe('GET');
+    lowStockReq.flush(mockLowStockItems);
 
     expect(emittedData.summary).toEqual(mockSummary);
     expect(emittedData.todayInvoices.length).toBe(1);
@@ -188,6 +184,9 @@ describe('DashboardService', () => {
     const invoicesReq = httpTestingController.expectOne(`${environment.apiBaseUrl}/pos/invoices/today`);
     invoicesReq.flush(mockTodayInvoices);
 
+    const lowStockReq = httpTestingController.expectOne(`${environment.apiBaseUrl}/dashboard/low-stock?threshold=5`);
+    lowStockReq.flush(mockLowStockItems);
+
     expect(service.isRefreshing()).toBeFalse();
   });
 
@@ -202,6 +201,9 @@ describe('DashboardService', () => {
 
     const invoicesReq = httpTestingController.expectOne(`${environment.apiBaseUrl}/pos/invoices/today`);
     invoicesReq.flush(mockTodayInvoices);
+
+    const lowStockReq = httpTestingController.expectOne(`${environment.apiBaseUrl}/dashboard/low-stock?threshold=5`);
+    lowStockReq.flush(mockLowStockItems);
 
     const summaryReq = httpTestingController.expectOne(`${environment.apiBaseUrl}/dashboard/daily-summary`);
     summaryReq.error(new ProgressEvent('Network error'));

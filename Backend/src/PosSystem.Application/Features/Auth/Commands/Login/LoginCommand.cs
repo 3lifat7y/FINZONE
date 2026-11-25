@@ -162,6 +162,29 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
         var activeMembership = memberships.FirstOrDefault();
         bool requiresPinEnrollment = activeMembership != null && activeMembership.Status == MembershipStatus.PendingPinEnrollment;
 
+        string activeCurrency = "EGP";
+        string activeTimezone = "Africa/Cairo";
+        if (activeMembership != null)
+        {
+            var brandingCurrency = await _context.TenantBrandings
+                .AsNoTracking()
+                .IgnoreQueryFilters()
+                .Where(b => b.TenantId == activeMembership.TenantId)
+                .Select(b => b.Currency)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(brandingCurrency))
+                activeCurrency = brandingCurrency;
+
+            var settingTimezone = await _context.TenantSettings
+                .AsNoTracking()
+                .IgnoreQueryFilters()
+                .Where(s => s.TenantId == activeMembership.TenantId)
+                .Select(s => s.Timezone)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(settingTimezone))
+                activeTimezone = settingTimezone;
+        }
+
         // If the user has an active membership with completed PIN enrollment and refresh service is available:
         if (activeMembership != null && !requiresPinEnrollment && _refreshTokenService != null)
         {
@@ -195,7 +218,9 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
                 activeMembership.Id,
                 activeMembership.PinLength,
                 !activeMembership.PinLength.HasValue,
-                session.IsLocked);
+                session.IsLocked,
+                activeCurrency,
+                activeTimezone);
         }
 
         var (token, expiresAtUtc) = _jwtTokenService.GenerateToken(user, assignedSections, activeMembership?.TenantId);
@@ -217,6 +242,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponseDt
             activeMembership?.Id,
             activeMembership?.PinLength,
             activeMembership != null && !activeMembership.PinLength.HasValue,
-            false);
+            false,
+            activeCurrency,
+            activeTimezone);
     }
 }

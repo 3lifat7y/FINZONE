@@ -4,6 +4,7 @@ using PosSystem.Application.Features.Barcodes.Commands.GenerateProductBarcode;
 using PosSystem.Application.Features.Barcodes.Commands.RegisterManualProductBarcode;
 using PosSystem.Application.Features.Barcodes.DTOs;
 using PosSystem.Application.Features.Barcodes.Queries.GetProductBarcodeLabel;
+using PosSystem.Application.Features.Industry.PromotionsAndVariants;
 using PosSystem.Application.Features.Products.Commands.CreateProduct;
 using PosSystem.Application.Features.Products.Commands.DeleteProduct;
 using PosSystem.Application.Features.Products.Commands.UpdateProduct;
@@ -78,7 +79,10 @@ public class ProductsController : ApiControllerBase
             request.CategoryId,
             request.SupplierId,
             request.DefaultPurchasePrice,
-            request.SellingPrice);
+            request.SellingPrice,
+            request.AttributesJson,
+            request.ProductKind,
+            request.AllowOpenPrice);
 
         var result = await Mediator.Send(command);
         return Ok(result);
@@ -154,6 +158,30 @@ public class ProductsController : ApiControllerBase
         var result = await Mediator.Send(new GetProductBarcodeLabelQuery(id));
         return Ok(result);
     }
+
+    /// <summary>
+    /// Retrieve fashion size/color variants and per-variant stock for a parent product.
+    /// </summary>
+    [HttpGet("{id:int}/variants")]
+    [Authorize(Policy = "Query.Products")]
+    [ProducesResponseType(typeof(IReadOnlyList<ProductVariantDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ProductVariantDto>>> GetVariants(int id)
+    {
+        var result = await Mediator.Send(new GetProductVariantsQuery(id));
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Create or update fashion size/color variants for a parent product.
+    /// </summary>
+    [HttpPost("{id:int}/variants")]
+    [Authorize(Policy = "Section.Products")]
+    [ProducesResponseType(typeof(IReadOnlyList<ProductVariantDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ProductVariantDto>>> SaveVariants(int id, [FromBody] List<ProductVariantInput> variants)
+    {
+        var result = await Mediator.Send(new SaveProductVariantsCommand(id, variants));
+        return Ok(result);
+    }
 }
 
 public record UpdateProductRequest(
@@ -161,7 +189,10 @@ public record UpdateProductRequest(
     int? CategoryId,
     int? SupplierId,
     decimal DefaultPurchasePrice,
-    decimal SellingPrice);
+    decimal SellingPrice,
+    string? AttributesJson = null,
+    string? ProductKind = null,
+    bool? AllowOpenPrice = null);
 
 public record GenerateBarcodeRequest(
     bool ConfirmReplacement = false,

@@ -16,4 +16,7 @@ public record ProductDto(
     DateTime CreatedAtUtc,
     DateTime? LastModifiedAtUtc,
     string? BarcodeFormat = null,
-    string? BarcodeSource = null);
+    string? BarcodeSource = null,
+    string? AttributesJson = null,
+    string? ProductKind = null,
+    bool AllowOpenPrice = false);

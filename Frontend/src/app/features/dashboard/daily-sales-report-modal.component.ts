@@ -5,6 +5,7 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Standardized 80mm Daily Sales Report Component (Workflow A)
  * Prints the daily sales summary and completed invoice breakdown for the store admin
@@ -13,7 +14,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 @Component({
   selector: 'app-daily-sales-report-modal',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, ModalComponent, ButtonComponent],
+  imports: [CommonModule, DecimalPipe, ModalComponent, ButtonComponent, StoreCurrencyPipe],
   encapsulation: ViewEncapsulation.None,
   template: `
     <app-modal
@@ -58,7 +59,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           <div class="grid grid-cols-2 gap-2 text-xs bg-gray-50 p-2.5 rounded-lg border border-gray-200">
             <div>
               <span class="text-gray-500 text-[10px]">إجمالي المبيعات:</span>
-              <p class="font-bold font-mono text-gray-900 text-sm">{{ summary()?.totalSalesAmount || 0 | number:'1.2-2' }} ج.م</p>
+              <p class="font-bold font-mono text-gray-900 text-sm">{{ summary()?.totalSalesAmount || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</p>
             </div>
             <div>
               <span class="text-gray-500 text-[10px]">عدد الفواتير المكتملة:</span>
@@ -66,20 +67,20 @@ import { ButtonComponent } from '../../shared/components/button/button.component
             </div>
             <div>
               <span class="text-gray-500 text-[10px]">السداد النقدي (كاش):</span>
-              <p class="font-bold font-mono text-gray-800">{{ summary()?.cashPaymentsTotal || 0 | number:'1.2-2' }} ج.م</p>
+              <p class="font-bold font-mono text-gray-800">{{ summary()?.cashPaymentsTotal || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</p>
             </div>
             <div>
               <span class="text-gray-500 text-[10px]">السداد الإلكتروني:</span>
-              <p class="font-bold font-mono text-gray-800">{{ summary()?.electronicWalletPaymentsTotal || 0 | number:'1.2-2' }} ج.م</p>
+              <p class="font-bold font-mono text-gray-800">{{ summary()?.electronicWalletPaymentsTotal || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</p>
             </div>
             <div>
               <span class="text-gray-500 text-[10px]">إجمالي المحصل:</span>
-              <p class="font-bold font-mono text-green-700">{{ summary()?.totalPaidAmount || 0 | number:'1.2-2' }} ج.م</p>
+              <p class="font-bold font-mono text-green-700">{{ summary()?.totalPaidAmount || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</p>
             </div>
             <div>
               <span class="text-gray-500 text-[10px]">المتبقي الآجل:</span>
               <p class="font-bold font-mono" [class.text-red-600]="(summary()?.totalRemainingAmount || 0) > 0">
-                {{ summary()?.totalRemainingAmount || 0 | number:'1.2-2' }} ج.م
+                {{ summary()?.totalRemainingAmount || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}
               </p>
             </div>
           </div>
@@ -160,7 +161,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
         <div class="isolated-summary-box">
           <div class="summary-line highlight-line">
             <span>إجمالي المبيعات:</span>
-            <span class="font-mono font-black">{{ summary()?.totalSalesAmount || 0 | number:'1.2-2' }} ج.م</span>
+            <span class="font-mono font-black">{{ summary()?.totalSalesAmount || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
           </div>
           <div class="summary-line">
             <span>عدد الفواتير:</span>
@@ -168,19 +169,19 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           </div>
           <div class="summary-line">
             <span>سداد نقدي (كاش):</span>
-            <span class="font-mono">{{ summary()?.cashPaymentsTotal || 0 | number:'1.2-2' }} ج.م</span>
+            <span class="font-mono">{{ summary()?.cashPaymentsTotal || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
           </div>
           <div class="summary-line">
             <span>سداد إلكتروني (محفظة):</span>
-            <span class="font-mono">{{ summary()?.electronicWalletPaymentsTotal || 0 | number:'1.2-2' }} ج.م</span>
+            <span class="font-mono">{{ summary()?.electronicWalletPaymentsTotal || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
           </div>
           <div class="summary-line">
             <span>إجمالي المحصل:</span>
-            <span class="font-mono font-bold">{{ summary()?.totalPaidAmount || 0 | number:'1.2-2' }} ج.م</span>
+            <span class="font-mono font-bold">{{ summary()?.totalPaidAmount || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
           </div>
           <div class="summary-line">
             <span>المتبقي الآجل:</span>
-            <span class="font-mono font-bold">{{ summary()?.totalRemainingAmount || 0 | number:'1.2-2' }} ج.م</span>
+            <span class="font-mono font-bold">{{ summary()?.totalRemainingAmount || 0 | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 namespace PosSystem.Application.Common.Interfaces;
 
-public record StockDeductionItem(int ProductId, int Quantity);
+public record StockDeductionItem(int ProductId, decimal Quantity, int? ProductVariantId = null);
 
 /// <summary>
 /// Central inventory engine enforcing Decision 11 (first-receiving initialization)
@@ -8,8 +8,10 @@ public record StockDeductionItem(int ProductId, int Quantity);
 /// </summary>
 public interface IInventoryService
 {
-    Task<int> InitializeOrIncrementStockAsync(int productId, int quantity, CancellationToken cancellationToken = default);
+    Task<decimal> InitializeOrIncrementStockAsync(int productId, decimal quantity, CancellationToken cancellationToken = default);
+    Task<decimal> InitializeOrIncrementStockAsync(int productId, decimal quantity, int? productVariantId, CancellationToken cancellationToken = default)
+        => InitializeOrIncrementStockAsync(productId, quantity, cancellationToken);
     Task DeductStockAtomicAsync(IReadOnlyList<StockDeductionItem> items, CancellationToken cancellationToken = default);
-    Task ReverseStockOnCancellationAsync(int productId, int quantity, CancellationToken cancellationToken = default);
-    Task<int?> GetAvailableStockAsync(int productId, CancellationToken cancellationToken = default);
+    Task ReverseStockOnCancellationAsync(int productId, decimal quantity, CancellationToken cancellationToken = default);
+    Task<decimal?> GetAvailableStockAsync(int productId, CancellationToken cancellationToken = default);
 }

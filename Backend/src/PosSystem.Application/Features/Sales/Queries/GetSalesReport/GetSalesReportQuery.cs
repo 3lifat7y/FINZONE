@@ -112,8 +112,8 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
 
             foreach (var item in inv.Items)
             {
-                var returnedQty = returnsByItem.GetValueOrDefault(item.Id, 0);
-                var netQty = Math.Max(0, item.QuantitySold - returnedQty);
+                var returnedQty = returnsByItem.GetValueOrDefault(item.Id, 0m);
+                var netQty = Math.Max(0m, item.QuantitySold - returnedQty);
                 var lineTotal = netQty * item.SellingPricePerUnit;
                 var hasMissingCost = !item.UnitPurchaseCost.HasValue;
 
@@ -145,7 +145,7 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
             var totalQtyReturned = itemDtos.Sum(x => x.QuantityReturned);
             var netQtySold = itemDtos.Sum(x => x.NetQuantity);
             var refundAmount = refundsByInvoice.GetValueOrDefault(inv.Id, 0m);
-            var effectiveInvoiceTotal = Math.Max(0, inv.TotalAmount - refundAmount);
+            var effectiveInvoiceTotal = Math.Max(0m, inv.TotalAmount - refundAmount);
 
             decimal? invoiceProfit = null;
             if (!invoiceHasUndeterminedCost)

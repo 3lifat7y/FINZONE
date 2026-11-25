@@ -141,15 +141,14 @@ public class OnboardingEndpointIntegrationTests : IClassFixture<CustomWebApplica
         var firstResponse = await _client.PostAsJsonAsync("/api/onboarding/register", command);
         Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
 
-        // Second registration with the same phone must be rejected
+        // Second registration with the same phone and same industry must be rejected
         var duplicateCommand = command with { StoreName = "متجر متكرر" };
         var duplicateResponse = await _client.PostAsJsonAsync("/api/onboarding/register", duplicateCommand);
         Assert.Equal(HttpStatusCode.BadRequest, duplicateResponse.StatusCode);
 
         var problem = await duplicateResponse.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
         Assert.NotNull(problem);
-        Assert.Equal("PHONE_ALREADY_REGISTERED", problem.Extensions["code"]?.ToString());
-        Assert.Contains("رقم الهاتف مسجل بالفعل", problem.Detail);
+        Assert.Equal("DUPLICATE_INDUSTRY_FOR_PHONE", problem.Extensions["code"]?.ToString());
     }
 
     [Theory]

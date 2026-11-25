@@ -87,7 +87,14 @@ public class CustomersController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CustomerDto>> UpdateCustomer(int id, [FromBody] UpdateCustomerRequest request)
     {
-        var command = new UpdateCustomerCommand(id, request.Name, request.PhoneNumber);
+        var command = new UpdateCustomerCommand(
+            id,
+            request.Name,
+            request.PhoneNumber,
+            request.Allergies,
+            request.ChronicConditions,
+            request.InsuranceProvider,
+            request.DiscountRate);
         var result = await Mediator.Send(command);
         return Ok(result);
     }
@@ -119,5 +126,11 @@ public class CustomersController : ApiControllerBase
     }
 }
 
-public record UpdateCustomerRequest(string Name, string PhoneNumber);
+public record UpdateCustomerRequest(
+    string Name,
+    string PhoneNumber,
+    string? Allergies = null,
+    string? ChronicConditions = null,
+    string? InsuranceProvider = null,
+    decimal? DiscountRate = null);
 public record AdjustCustomerBalanceRequest(decimal AdjustmentAmount, string Reason);

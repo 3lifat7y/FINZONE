@@ -11,6 +11,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Active Sales Drafts Drawer Component
  * Displays persistent open cashier drafts for FINZONE POS.
@@ -28,8 +29,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     ButtonComponent,
     LoadingSpinnerComponent,
     EmptyStateComponent,
-    CopyInvoiceButtonComponent
-  ],
+    CopyInvoiceButtonComponent, StoreCurrencyPipe],
   template: `
     <app-drawer
       [isOpen]="isOpen()"
@@ -58,14 +58,19 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         } @else {
           <div class="space-y-3">
             @for (draft of drafts(); track draft.id) {
-              <div class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm hover:border-amber-400 dark:hover:border-[#F2BE45]/60 transition-all space-y-3">
+              <div class="p-4 rounded-xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm hover:border-[#E9FF78] dark:hover:border-[#E9FF78]/60 transition-all space-y-3">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-2">
                     <span class="text-xs px-2 py-0.5 rounded-md bg-amber-100 dark:bg-[#78350F] text-amber-900 dark:text-[#FCD34D] font-mono font-bold">
                       مسودة
                     </span>
+                    @if (draft.orderType) {
+                      <span class="text-[10px] px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 font-bold border border-blue-200 dark:border-blue-800">
+                        {{ draft.orderType === 'DineIn' ? 'صالة' : draft.orderType === 'Delivery' ? 'توصيل' : 'تيك أواي' }}
+                      </span>
+                    }
                     <div class="inline-flex items-center gap-1.5">
-                      <span class="font-mono font-bold text-amber-700 dark:text-[#F2BE45] text-sm">
+                      <span class="font-mono font-bold text-amber-700 dark:text-[#E9FF78] text-sm">
                         {{ draft.invoiceNumber }}
                       </span>
                       <app-copy-invoice-button [invoiceNumber]="draft.invoiceNumber" />
@@ -91,8 +96,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 <div class="flex items-center justify-between pt-1">
                   <div>
                     <span class="text-[11px] text-[#555E57] dark:text-[#B9AFC2]">إجمالي المسودة: </span>
-                    <span class="font-mono font-bold text-amber-700 dark:text-[#F2BE45] text-sm">
-                      {{ draft.totalAmount | number:'1.2-2' }} ج.م
+                    <span class="font-mono font-bold text-amber-700 dark:text-[#E9FF78] text-sm">
+                      {{ draft.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}
                     </span>
                   </div>
 
@@ -117,7 +122,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     <button
                       type="button"
                       (click)="onSelectDraft(draft.id)"
-                      class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-sm cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                      class="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#E9FF78] hover:bg-[#d8f060] text-[#111315] text-xs font-bold transition-colors shadow-sm cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <span>استئناف البيع</span>
                       <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -33,7 +33,11 @@ public class LookupCustomersQueryHandler : IRequestHandler<LookupCustomersQuery,
                 c.Id,
                 c.Name,
                 c.PhoneNumber,
-                c.OutstandingBalance))
+                c.OutstandingBalance,
+                c.Allergies,
+                c.ChronicConditions,
+                c.InsuranceProvider,
+                c.DiscountRate))
             .ToListAsync(cancellationToken);
     }
 }

@@ -59,7 +59,7 @@ describe('CameraBarcodeScannerModalComponent', () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('مسح باركود العطر بالكاميرا');
+    expect(element.textContent).toContain('مسح باركود الصنف بالكاميرا');
     expect(element.textContent).toContain('وجّه الكاميرا نحو باركود الصنف');
   });
 

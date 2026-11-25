@@ -35,6 +35,10 @@ public class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByIdQuery,
             customer.PhoneNumber,
             customer.OutstandingBalance,
             customer.CreatedAtUtc,
-            customer.LastModifiedAtUtc);
+            customer.LastModifiedAtUtc,
+            customer.Allergies,
+            customer.ChronicConditions,
+            customer.InsuranceProvider,
+            customer.DiscountRate);
     }
 }

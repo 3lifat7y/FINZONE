@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Application.Features.Products.Common;
 using PosSystem.Application.Features.Products.DTOs;
 using PosSystem.Domain.Entities;
 using PosSystem.Domain.Exceptions;
@@ -45,6 +46,9 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
             product.CreatedAtUtc,
             product.LastModifiedAtUtc,
             product.Barcode?.BarcodeFormat,
-            product.Barcode?.Source);
+            product.Barcode?.Source,
+            product.AttributesJson,
+            ProductAttributesSchema.ExtractProductKind(product.AttributesJson),
+            ProductAttributesSchema.ExtractAllowOpenPrice(product.AttributesJson));
     }
 }

@@ -10,9 +10,11 @@ import {
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomersService } from '../../core/services/customers.service';
+import { TenantStateService } from '../../core/services/tenant-state.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/customer.models';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Customer Balance Adjustment Modal Component
  * Strictly implements Decision 08: Independent manual balance adjustments.
@@ -22,7 +24,7 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
 @Component({
   selector: 'app-customer-balance-adjustment-modal',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, FormsModule],
+  imports: [CommonModule, DecimalPipe, FormsModule, StoreCurrencyPipe],
   template: `
     @if (isOpen() && customer()) {
       <div
@@ -67,13 +69,13 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
               <div class="p-2.5 rounded-lg bg-[#1C1426]">
                 <span class="text-[#B9AFC2]">الرصيد الحالي:</span>
                 <p class="text-sm font-bold font-mono text-[#F4EFF8] mt-0.5">
-                  {{ customer()?.outstandingBalance | number:'1.2-2' }} ج.م
+                  {{ customer()?.outstandingBalance | number:'1.2-2' }} {{ '' | storeCurrency }}
                 </p>
               </div>
               <div class="p-2.5 rounded-lg bg-[#1C1426] border border-[#F2BE45]/40">
                 <span class="text-[#D99B32] font-semibold">الرصيد المتوقع بعد التسوية:</span>
                 <p class="text-base font-black font-mono text-[#F2BE45] mt-0.5">
-                  {{ projectedBalance() | number:'1.2-2' }} ج.م
+                  {{ projectedBalance() | number:'1.2-2' }} {{ '' | storeCurrency }}
                 </p>
               </div>
             </div>
@@ -130,7 +132,7 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
             <!-- Amount Input -->
             <div class="space-y-1">
               <label for="adjAmountInput" class="block font-medium text-[#B9AFC2]">
-                مبلغ التسوية (ج.م) <span class="text-[#EF4444]">*</span>
+                مبلغ التسوية ({{ '' | storeCurrency }}) <span class="text-[#EF4444]">*</span>
               </label>
               <div class="relative flex items-center">
                 <input
@@ -146,7 +148,7 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
                   required
                 />
                 <span class="absolute right-3 text-xs text-[#D99B32] font-bold pointer-events-none">
-                  ج.م
+                  {{ '' | storeCurrency }}
                 </span>
               </div>
             </div>
@@ -202,6 +204,7 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
 export class CustomerBalanceAdjustmentModalComponent {
   private readonly customersService = inject(CustomersService);
   private readonly toastService = inject(ToastService);
+  private readonly tenantState = inject(TenantStateService, { optional: true });
 
   readonly isOpen = input<boolean>(false);
   readonly customer = input<CustomerDto | null>(null);
@@ -263,7 +266,7 @@ export class CustomerBalanceAdjustmentModalComponent {
     }).subscribe({
       next: (result) => {
         this.toastService.showSuccess(
-          `تمت تسوية رصيد "${c.name}" بنجاح - الرصيد الجديد: ${result.balanceAfter.toFixed(2)} ج.م`
+          `تمت تسوية رصيد "${c.name}" بنجاح - الرصيد الجديد: ${result.balanceAfter.toFixed(2)} ${this.tenantState?.currencyLabel() || 'ج.م'}`
         );
         this.adjusted.emit(result);
         this.close();

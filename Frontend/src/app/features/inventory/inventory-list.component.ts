@@ -6,6 +6,7 @@ import { InventoryService } from '../../core/services/inventory.service';
 import { CategoriesService } from '../../core/services/categories.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ToastService } from '../../core/services/toast.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
 import { InventoryItemDto } from '../../core/models/inventory.models';
 import { LookupDto } from '../../core/models/lookup.model';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
@@ -16,6 +17,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
 import { ProductDto } from '../../core/models/product.models';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
 /**
@@ -38,8 +40,7 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
     BadgeComponent,
     EmptyStateComponent,
     LoadingSpinnerComponent,
-    ProductSearchComponent
-  ],
+    ProductSearchComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
       <!-- Screen Header -->
@@ -90,8 +91,8 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
         <div>
           <span class="font-bold text-[#A5B4FC]">معيار الرقابة المخزنية المعتمد (DEC-11):</span>
           <p class="text-[11px] text-[#E0E7FF] mt-0.5">
-            يعرض هذا الجدول حصراً العطور والمنتجات التي تم تأكيد استلامها فعلياً عبر فواتير مشتريات معتمدة.
-            المنتجات المدرجة في الدليل التجاري دون أي توريد سابق لا تظهر في المخزن حتى تسجيل أول استلام.
+            يعرض هذا الجدول حصراً {{ industryContext?.itemPluralLabel() || 'المنتجات والأصناف' }} التي تم تأكيد استلامها فعلياً عبر فواتير مشتريات معتمدة.
+            الأصناف المدرجة في الدليل التجاري دون أي توريد سابق لا تظهر في المخزن حتى تسجيل أول استلام.
           </p>
         </div>
       </div>
@@ -181,7 +182,7 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
         <!-- Unified Barcode Scanner & Product Search Filter -->
         <div class="sm:col-span-6">
           <app-product-search
-            placeholder="امسح الباركود أو اكتب اسم العطر / المنتج لتصفية المخزون..."
+            [placeholder]="'امسح الباركود أو اكتب اسم ال' + (industryContext?.itemSingularLabel() || 'منتج') + ' لتصفية المخزون...'"
             [autoClearOnSelect]="false"
             [priceType]="'selling'"
             (productSelect)="onProductSelectedFilter($event)"
@@ -292,7 +293,7 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
         <app-data-table [hasMobileCards]="true">
           <tr table-header>
             <th class="px-4 py-3">الباركود</th>
-            <th class="px-4 py-3">اسم المنتج / العطر</th>
+            <th class="px-4 py-3">اسم {{ industryContext?.itemSingularLabel() || 'المنتج / الصنف' }}</th>
             <th class="px-4 py-3">التصنيف</th>
             <th class="px-4 py-3">المورد</th>
             <th class="px-4 py-3">سعر البيع</th>
@@ -316,7 +317,7 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
                   }
                 </td>
 
-                <!-- Product Name -->
+                <!-- Product Name + Industry Specialization Badges -->
                 <td class="px-4 py-3">
                   <a
                     [routerLink]="['/inventory', item.productId]"
@@ -324,6 +325,25 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
                   >
                     {{ item.productName }}
                   </a>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    @if (item.variantSize || item.variantColor) {
+                      <span class="px-2 py-0.5 rounded bg-[#30213D] border border-[#453157] text-[10px] text-[#E9FF78] font-bold">
+                        {{ item.variantSize }} / {{ item.variantColor }}
+                        @if (item.variantSku) { • {{ item.variantSku }} }
+                      </span>
+                    }
+                    @if (item.nearestExpiryDate) {
+                      <span class="px-2 py-0.5 rounded bg-amber-950/70 border border-amber-600/50 text-[10px] text-amber-300 font-mono">
+                        أقرب صلاحية: {{ item.nearestExpiryDate | date:'yyyy-MM-dd' }}
+                        @if ((item.activeBatchesCount || 0) > 1) { ({{ item.activeBatchesCount }} تشغيلات) }
+                      </span>
+                    }
+                    @if ((item.inStockSerialsCount || 0) > 0) {
+                      <span class="px-2 py-0.5 rounded bg-indigo-950/70 border border-indigo-500/50 text-[10px] text-indigo-300 font-mono">
+                        {{ item.inStockSerialsCount }} سيريال متاح
+                      </span>
+                    }
+                  </div>
                 </td>
 
                 <!-- Category -->
@@ -338,7 +358,7 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
                 <!-- Selling Price -->
                 <td class="px-4 py-3 text-xs font-bold text-[#F4EFF8] font-mono">
-                  {{ item.sellingPrice | number:'1.2-2' }} ج.م
+                  {{ item.sellingPrice | number:'1.2-2' }} {{ '' | storeCurrency }}
                 </td>
 
                 <!-- Available Quantity -->
@@ -449,7 +469,7 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
                 <div class="flex items-center justify-between text-xs px-1">
                   <div>
                     <span class="text-[#B9AFC2] text-[11px]">سعر البيع: </span>
-                    <span class="font-mono font-bold text-[#F2BE45]">{{ item.sellingPrice | number:'1.2-2' }} ج.م</span>
+                    <span class="font-mono font-bold text-[#F2BE45]">{{ item.sellingPrice | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
                   </div>
                   <div class="text-[#B9AFC2] text-[11px] font-mono">
                     {{ item.lastUpdatedUtc | date:'yyyy/MM/dd HH:mm' }}
@@ -487,6 +507,7 @@ export class InventoryListComponent implements OnInit {
   private readonly categoriesService = inject(CategoriesService);
   private readonly suppliersService = inject(SuppliersService);
   private readonly toastService = inject(ToastService);
+  readonly industryContext = inject(IndustryContextService, { optional: true });
 
   readonly inventory = this.inventoryService.inventory;
   readonly isLoading = this.inventoryService.isLoading;

@@ -4,11 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ReturnsService } from '../../core/services/returns.service';
 import { ToastService } from '../../core/services/toast.service';
+import { TenantStateService } from '../../core/services/tenant-state.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
+import { IndustrySpecializationService, ProductVariantDto } from '../../core/services/industry-specialization.service';
 import { ReturnableInvoiceItemDto, ProcessSaleReturnRequest, SaleReturnResultDto, ReturnReceiptDto } from '../../core/models/returns.models';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Returns Workflow & Refund Management Component
  * FINZONE POS System
@@ -19,7 +23,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 @Component({
   selector: 'app-returns-workflow',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, FormsModule, ProductSearchComponent, CopyInvoiceButtonComponent],
+  imports: [CommonModule, DecimalPipe, FormsModule, ProductSearchComponent, CopyInvoiceButtonComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
       <!-- Screen Header -->
@@ -94,18 +98,18 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </div>
             <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#22C55E]/30 space-y-1">
               <span class="text-[#B9AFC2]">إجمالي قيمة الإرجاع:</span>
-              <p class="font-mono font-bold text-[#F2BE45] text-sm">{{ result.totalRefundAmount | number:'1.2-2' }} ج.م</p>
+              <p class="font-mono font-bold text-[#F2BE45] text-sm">{{ result.totalRefundAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</p>
             </div>
             <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#22C55E]/30 space-y-1">
               <span class="text-[#B9AFC2]">المسترد نقداً / إلكترونياً:</span>
-              <p class="font-mono font-bold text-[#86EFAC] text-sm">{{ result.cashRefundAmount | number:'1.2-2' }} ج.م</p>
+              <p class="font-mono font-bold text-[#86EFAC] text-sm">{{ result.cashRefundAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</p>
             </div>
           </div>
 
           @if (result.balanceReductionAmount > 0) {
             <div class="p-3 rounded-xl bg-[#1E1B4B]/70 border border-[#F2BE45]/40 text-xs text-[#E0E7FF] flex items-center gap-2">
               <span>ℹ️</span>
-              <span>تم خصم <strong>{{ result.balanceReductionAmount | number:'1.2-2' }} ج.م</strong> من المبلغ المتبقي الآجل على الفاتورة الأصلية.</span>
+              <span>تم خصم <strong>{{ result.balanceReductionAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</strong> من المبلغ المتبقي الآجل على الفاتورة الأصلية.</span>
             </div>
           }
         </div>
@@ -160,15 +164,15 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </div>
             <div class="space-y-0.5">
               <span class="text-[#B9AFC2]">إجمالي الفاتورة:</span>
-              <strong class="text-[#F2BE45] font-mono mr-1.5">{{ inv.totalAmount | number:'1.2-2' }} ج.م</strong>
+              <strong class="text-[#F2BE45] font-mono mr-1.5">{{ inv.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</strong>
             </div>
             <div class="space-y-0.5">
               <span class="text-[#B9AFC2]">المسدد:</span>
-              <span class="font-mono text-[#86EFAC] mr-1.5">{{ inv.paidAmount | number:'1.2-2' }} ج.م</span>
+              <span class="font-mono text-[#86EFAC] mr-1.5">{{ inv.paidAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
             </div>
             <div class="space-y-0.5">
               <span class="text-[#B9AFC2]">المتبقي الآجل:</span>
-              <span class="font-mono text-[#F87171] mr-1.5">{{ inv.remainingAmount | number:'1.2-2' }} ج.م</span>
+              <span class="font-mono text-[#F87171] mr-1.5">{{ inv.remainingAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
             </div>
             <div class="space-y-0.5">
               <span class="text-[#B9AFC2]">حالة السداد:</span>
@@ -184,6 +188,12 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               </span>
             </div>
           </div>
+
+          @if (inv.isReturnWindowExpired && industryContext.industryCode() === 'RETAIL_FASHION') {
+            <div class="p-3 rounded-xl bg-amber-950/70 border border-amber-500/60 text-xs text-amber-200 flex items-center justify-between gap-2">
+              <span>⚠️ تنبيه سياسة الأزياء (14 يوماً): مضى على إصدار هذه الفاتورة {{ inv.daysSinceSale }} يوماً.</span>
+            </div>
+          }
         }
       </div>
 
@@ -204,7 +214,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <!-- Rapid Barcode / Product Search for Returns Identification -->
             <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157]">
               <app-product-search
-                placeholder="امسح باركود العطر أو اكتب اسمه لتحديد الصنف المرتجع فوراً..."
+                placeholder="امسح باركود الصنف أو اكتب اسمه لتحديد الصنف المرتجع فوراً..."
                 [autoClearOnSelect]="true"
                 (productSelect)="onReturnProductScanned($event)"
               />
@@ -238,9 +248,43 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         />
                       </td>
 
-                      <!-- Product Name -->
+                      <!-- Product Name + Industry Metadata -->
                       <td class="p-3 font-bold text-[#F4EFF8]">
-                        {{ item.productName }}
+                        <div>{{ item.productName }}</div>
+                        @if (item.variantLabel) {
+                          <span class="inline-block mt-1 px-2 py-0.5 rounded bg-[#30213D] border border-[#453157] text-[10px] text-[#E9FF78]">
+                            {{ item.variantLabel }}
+                          </span>
+                        }
+                        @if (item.isMenuDish) {
+                          <span class="inline-block mt-1 px-2 py-0.5 rounded bg-amber-950/70 border border-amber-600/50 text-[10px] text-amber-300">
+                            وجبة مطبخ — هالك (لا يُعاد للمخزون القابل للبيع)
+                          </span>
+                        }
+                        @if (item.isColdChain) {
+                          <span class="inline-block mt-1 px-2 py-0.5 rounded bg-red-950/70 border border-red-500/50 text-[10px] text-red-300">
+                            ❄️ سلسلة تبريد / حقن — يتطلب موافقة مدير
+                          </span>
+                        }
+                        @if (item.requiresSerial || item.serialNumber) {
+                          <div class="mt-2 flex flex-wrap items-center gap-2">
+                            <input
+                              type="text"
+                              [(ngModel)]="item.inputSerialNumber"
+                              [disabled]="!item.selected"
+                              placeholder="امسح السيريال للتحقق..."
+                              class="px-2 py-1 rounded bg-[#1C1426] border border-[#453157] text-[11px] font-mono text-[#F4EFF8] w-44"
+                            />
+                            <select
+                              [(ngModel)]="item.disposition"
+                              [disabled]="!item.selected"
+                              class="px-2 py-1 rounded bg-[#1C1426] border border-[#453157] text-[11px] text-[#E5DEEC]"
+                            >
+                              <option value="Restock">سليم — يعود للمخزن</option>
+                              <option value="Defective">معيب — للصيانة</option>
+                            </select>
+                          </div>
+                        }
                         @if (item.eligibleQuantity <= 0) {
                           <span class="mr-2 px-1.5 py-0.5 rounded bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-normal">
                             تم استرجاع كامل الكمية
@@ -290,12 +334,12 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
                       <!-- Unit Price -->
                       <td class="p-3 text-left font-mono">
-                        {{ item.sellingPricePerUnit | number:'1.2-2' }} ج.م
+                        {{ item.sellingPricePerUnit | number:'1.2-2' }} {{ '' | storeCurrency }}
                       </td>
 
                       <!-- Line Refund Total -->
                       <td class="p-3 text-left font-mono font-bold text-[#F2BE45]">
-                        {{ (item.selected ? (item.returnQuantity || 1) * item.sellingPricePerUnit : 0) | number:'1.2-2' }} ج.م
+                        {{ (item.selected ? (item.returnQuantity || 1) * item.sellingPricePerUnit : 0) | number:'1.2-2' }} {{ '' | storeCurrency }}
                       </td>
                     </tr>
                   }
@@ -377,13 +421,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] space-y-2">
                   <div class="flex items-center justify-between text-xs text-[#B9AFC2]">
                     <span>إجمالي قيمة الأصناف المرتجعة:</span>
-                    <strong class="font-mono text-[#F4EFF8] text-sm">{{ totalReturnValue() | number:'1.2-2' }} ج.م</strong>
+                    <strong class="font-mono text-[#F4EFF8] text-sm">{{ totalReturnValue() | number:'1.2-2' }} {{ '' | storeCurrency }}</strong>
                   </div>
 
                   @if (balanceReduction() > 0) {
                     <div class="flex items-center justify-between text-xs text-[#FCD34D] pt-1 border-t border-[#453157]">
                       <span>خصم من المتبقي الآجل على الفاتورة:</span>
-                      <strong class="font-mono text-sm">-{{ balanceReduction() | number:'1.2-2' }} ج.م</strong>
+                      <strong class="font-mono text-sm">-{{ balanceReduction() | number:'1.2-2' }} {{ '' | storeCurrency }}</strong>
                     </div>
                   }
 
@@ -391,7 +435,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     <span class="font-bold text-[#F4EFF8]">المبلغ المسترد فعلياً للعميل:</span>
                     <div>
                       <span class="text-2xl font-black text-[#F2BE45] font-mono">{{ cashRefundAmount() | number:'1.2-2' }}</span>
-                      <span class="text-xs text-[#D99B32] font-bold mr-1">ج.م</span>
+                      <span class="text-xs text-[#D99B32] font-bold mr-1">{{ '' | storeCurrency }}</span>
                     </div>
                   </div>
                 </div>
@@ -400,27 +444,79 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
             <!-- Submit Action -->
             <div class="pt-4 border-t border-[#453157] flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div class="text-[11px] text-[#B9AFC2]">
-                <span>الأصناف المحددة: <strong class="text-[#F2BE45]">{{ selectedCount() }}</strong> صنف</span>
-                <span class="mx-2">•</span>
-                <span>سيتم استعادة المخزون المتوفر فورياً فور التأكيد.</span>
+              <div class="text-[11px] text-[#B9AFC2] space-y-1">
+                <div>
+                  <span>الأصناف المحددة: <strong class="text-[#F2BE45]">{{ selectedCount() }}</strong> صنف</span>
+                  <span class="mx-2">•</span>
+                  <span>يُحدَّث المخزون آلياً حسب سياسة النشاط (إعادة للمخزون أو هالك/معيب).</span>
+                </div>
+                @if (hasColdChainSelected()) {
+                  <label class="inline-flex items-center gap-2 text-red-300 font-bold cursor-pointer">
+                    <input type="checkbox" [(ngModel)]="managerOverride" class="rounded bg-[#30213D] border-red-500 text-red-500" />
+                    <span>موافقة مدير الصيدلية الاستثنائية لإرجاع صنف سلسلة تبريد / حقن</span>
+                  </label>
+                }
               </div>
 
-              <button
-                type="button"
-                (click)="openConfirmationModal()"
-                [disabled]="selectedCount() === 0 || returnsService.isLoading()"
-                class="w-full sm:w-auto min-h-[40px] px-6 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-              >
-                @if (returnsService.isLoading()) {
-                  <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  <span>جاري تسجيل المرتجع...</span>
-                } @else {
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                  <span>تأكيد وتسجيل المرتجع</span>
+              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                @if (industryContext.industryCode() === 'RETAIL_FASHION' && selectedCount() === 1) {
+                  <button
+                    type="button"
+                    (click)="openExchangeModal()"
+                    class="w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer"
+                  >
+                    استبدال مقاس / موديل مباشر
+                  </button>
                 }
-              </button>
+                <button
+                  type="button"
+                  (click)="openConfirmationModal()"
+                  [disabled]="selectedCount() === 0 || returnsService.isLoading()"
+                  class="w-full sm:w-auto min-h-[40px] px-6 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                >
+                  @if (returnsService.isLoading()) {
+                    <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    <span>جاري تسجيل المرتجع...</span>
+                  } @else {
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    <span>تأكيد وتسجيل المرتجع</span>
+                  }
+                </button>
+              </div>
             </div>
+
+      @if (showExchangeModal) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
+          <div class="w-full max-w-md rounded-2xl bg-[#1C1426] border border-[#F2BE45] p-5 space-y-4 text-right">
+            <h3 class="text-base font-bold text-[#F4EFF8]">استبدال مباشر للأزياء (Exchange)</h3>
+            <p class="text-xs text-[#B9AFC2]">اختر الموديل والمقاس البديل لإتمام الاستبدال وحساب فرق السعر آلياً.</p>
+            <div>
+              <label class="block text-xs text-[#B9AFC2] mb-1">بحث عن الصنف البديل:</label>
+              <app-product-search
+                placeholder="اكتب اسم الموديل أو امسح الباركود..."
+                (productSelect)="onReplacementProductSelected($event)"
+              />
+            </div>
+            @if (replacementProductName) {
+              <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] space-y-2 text-xs">
+                <p class="font-bold text-[#E9FF78]">البديل المختار: {{ replacementProductName }}</p>
+                @if (replacementVariants.length > 0) {
+                  <label class="block text-[#B9AFC2]">المقاس / اللون البديل:</label>
+                  <select [(ngModel)]="replacementVariantId" class="w-full px-3 py-2 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8]">
+                    @for (v of replacementVariants; track v.id) {
+                      <option [ngValue]="v.id">{{ v.size }} / {{ v.color }} (متاح: {{ v.availableQuantity }})</option>
+                    }
+                  </select>
+                }
+              </div>
+            }
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" (click)="showExchangeModal = false" class="px-4 py-2 rounded-xl bg-[#30213D] text-xs font-bold text-[#F4EFF8]">إلغاء</button>
+              <button type="button" (click)="executeExchange()" [disabled]="!replacementProductId || returnsService.isLoading()" class="px-4 py-2 rounded-xl bg-[#16A34A] text-white text-xs font-bold disabled:opacity-40">تنفيذ الاستبدال</button>
+            </div>
+          </div>
+        </div>
+      }
           </div>
         }
       }
@@ -445,17 +541,17 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               </div>
               <div class="flex justify-between">
                 <span class="text-[#B9AFC2]">إجمالي قيمة الإرجاع:</span>
-                <span class="font-bold text-[#F2BE45]">{{ totalReturnValue() | number:'1.2-2' }} ج.م</span>
+                <span class="font-bold text-[#F2BE45]">{{ totalReturnValue() | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
               </div>
               @if (balanceReduction() > 0) {
                 <div class="flex justify-between text-[#FCD34D]">
                   <span>تخفيض من الآجل:</span>
-                  <span class="font-bold">-{{ balanceReduction() | number:'1.2-2' }} ج.م</span>
+                  <span class="font-bold">-{{ balanceReduction() | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
                 </div>
               }
               <div class="flex justify-between font-bold text-[#86EFAC] pt-1 border-t border-[#453157]">
                 <span>المبلغ المسترد للعميل:</span>
-                <span>{{ cashRefundAmount() | number:'1.2-2' }} ج.م ({{ refundMethod === 'Cash' ? 'نقداً' : 'محفظة إلكترونية' }})</span>
+                <span>{{ cashRefundAmount() | number:'1.2-2' }} {{ '' | storeCurrency }} ({{ refundMethod === 'Cash' ? 'نقداً' : 'محفظة إلكترونية' }})</span>
               </div>
             </div>
 
@@ -534,7 +630,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     <p class="font-bold text-gray-900">{{ item.productName }}</p>
                     <p class="text-[10px] text-gray-500">{{ item.quantityReturned }} × {{ item.unitRefundPrice | number:'1.2-2' }}</p>
                   </div>
-                  <span class="font-bold text-gray-900">{{ item.lineTotalRefund | number:'1.2-2' }} ج.م</span>
+                  <span class="font-bold text-gray-900">{{ item.lineTotalRefund | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
                 </div>
               }
             </div>
@@ -543,12 +639,12 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <div class="space-y-1 text-xs">
               <div class="flex justify-between font-black text-sm text-gray-900">
                 <span>إجمالي المسترد:</span>
-                <span>{{ receipt.totalRefundAmount | number:'1.2-2' }} ج.م</span>
+                <span>{{ receipt.totalRefundAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
               </div>
               @if (receipt.remainingInvoiceBalance > 0) {
                 <div class="flex justify-between text-[11px] text-gray-600">
                   <span>المتبقي على الفاتورة:</span>
-                  <span>{{ receipt.remainingInvoiceBalance | number:'1.2-2' }} ج.م</span>
+                  <span>{{ receipt.remainingInvoiceBalance | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
                 </div>
               }
             </div>
@@ -645,12 +741,12 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           <div class="isolated-totals-block">
             <div class="total-line grand-total">
               <span>إجمالي المسترد:</span>
-              <span class="font-mono font-black">{{ receipt.totalRefundAmount | number:'1.2-2' }} ج.م</span>
+              <span class="font-mono font-black">{{ receipt.totalRefundAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
             </div>
             @if (receipt.remainingInvoiceBalance > 0) {
               <div class="total-line remaining-total">
                 <span>المتبقي على الفاتورة:</span>
-                <span class="font-mono">{{ receipt.remainingInvoiceBalance | number:'1.2-2' }} ج.م</span>
+                <span class="font-mono">{{ receipt.remainingInvoiceBalance | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
               </div>
             }
           </div>
@@ -845,16 +941,30 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 })
 export class ReturnsWorkflowComponent {
   readonly returnsService = inject(ReturnsService);
+  readonly industryContext = inject(IndustryContextService);
+  private readonly industrySpec = inject(IndustrySpecializationService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly printManager = inject(PrintManagerService);
+  private readonly tenantState = inject(TenantStateService, { optional: true });
 
   searchInvoiceQuery: string = '';
   refundMethod: 'Cash' | 'ElectronicWallet' = 'Cash';
   presetReason: string = 'منتج معيب أو به تلف مصنعي';
   returnReason: string = '';
+  managerOverride: boolean = false;
   showConfirmModal: boolean = false;
   showReceiptModal: boolean = false;
+  showExchangeModal: boolean = false;
+  replacementProductId: number | null = null;
+  replacementProductName: string = '';
+  replacementVariantId: number | null = null;
+  replacementVariants: ProductVariantDto[] = [];
+
+  readonly hasColdChainSelected = computed<boolean>(() => {
+    const inv = this.returnsService.selectedInvoice();
+    return !!inv?.items?.some((i) => i.selected && i.isColdChain);
+  });
 
   readonly selectedCount = computed<number>(() => {
     const inv = this.returnsService.selectedInvoice();
@@ -962,6 +1072,65 @@ export class ReturnsWorkflowComponent {
     this.showConfirmModal = true;
   }
 
+  openExchangeModal(): void {
+    this.replacementProductId = null;
+    this.replacementProductName = '';
+    this.replacementVariantId = null;
+    this.replacementVariants = [];
+    this.showExchangeModal = true;
+  }
+
+  onReplacementProductSelected(evt: any): void {
+    const product = evt?.product || evt;
+    if (!product?.id) return;
+    this.replacementProductId = product.id;
+    this.replacementProductName = product.name;
+    this.replacementVariantId = null;
+    this.replacementVariants = [];
+    this.industrySpec.getProductVariants(product.id).subscribe({
+      next: (variants) => {
+        this.replacementVariants = variants || [];
+        if (this.replacementVariants.length > 0) {
+          this.replacementVariantId = this.replacementVariants[0].id;
+        }
+      }
+    });
+  }
+
+  executeExchange(): void {
+    const inv = this.returnsService.selectedInvoice();
+    if (!inv || !this.replacementProductId) return;
+    const selectedItem = inv.items.find((i) => i.selected && (i.returnQuantity || 0) > 0);
+    if (!selectedItem) return;
+
+    this.returnsService.exchangeFashionItem({
+      originalSalesInvoiceId: inv.salesInvoiceId,
+      originalSalesInvoiceItemId: selectedItem.salesInvoiceItemId,
+      quantity: selectedItem.returnQuantity || 1,
+      replacementProductId: this.replacementProductId,
+      replacementVariantId: this.replacementVariantId,
+      settlementPaymentMethod: this.refundMethod,
+      reason: this.returnReason.trim() || 'استبدال مباشر',
+      allowExpiredWindowOverride: !!inv.isReturnWindowExpired
+    }).subscribe({
+      next: (res) => {
+        this.showExchangeModal = false;
+        const currency = this.tenantState?.currencyLabel() || 'ج.م';
+        const diffMsg =
+          res.settlementDirection === 'CustomerPays'
+            ? `فرق السعر على العميل: ${res.netDifferenceAmount} ${currency}`
+            : res.settlementDirection === 'StoreRefunds'
+              ? `مسترد للعميل: ${res.netDifferenceAmount} ${currency}`
+              : 'متساوي السعر';
+        this.toast.showSuccess(`تم الاستبدال المباشر (${res.exchangeInvoiceNumber}) • ${diffMsg}`);
+        this.lookupInvoice();
+      },
+      error: (err) => {
+        this.toast.showError(err?.error?.detail || 'فشلت عملية الاستبدال المباشر.');
+      }
+    });
+  }
+
   executeReturn(): void {
     const inv = this.returnsService.selectedInvoice();
     if (!inv) return;
@@ -970,7 +1139,10 @@ export class ReturnsWorkflowComponent {
       .filter((i) => i.selected && (i.returnQuantity || 0) > 0)
       .map((i) => ({
         salesInvoiceItemId: i.salesInvoiceItemId,
-        quantityReturned: i.returnQuantity || 1
+        quantityReturned: i.returnQuantity || 1,
+        productVariantId: i.productVariantId ?? null,
+        serialNumber: i.inputSerialNumber?.trim() || null,
+        disposition: i.disposition || (i.isMenuDish ? 'Waste' : 'Restock')
       }));
 
     if (selectedItems.length === 0) {
@@ -984,13 +1156,17 @@ export class ReturnsWorkflowComponent {
       salesInvoiceId: inv.salesInvoiceId,
       refundPaymentMethod: this.refundMethod,
       reason: finalReason,
-      items: selectedItems
+      items: selectedItems,
+      managerOverride: this.managerOverride
     };
 
     this.returnsService.processReturn(request).subscribe({
       next: (result) => {
         this.showConfirmModal = false;
         this.toast.showSuccess(`تم تسجيل المرتجع رقم ${result.returnNumber} بنجاح.`);
+
+        // Refresh original invoice eligibility counts immediately
+        this.returnsService.lookupOriginalInvoice(inv.invoiceNumber).subscribe();
 
         // Automatically load thermal receipt
         this.returnsService.getReceipt(result.returnId).subscribe({

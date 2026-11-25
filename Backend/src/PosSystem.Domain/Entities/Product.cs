@@ -15,12 +15,16 @@ public class Product : AuditableEntity<int>, IAggregateRoot, ITenantEntity
     public int? SupplierId { get; private set; }
     public decimal DefaultPurchasePrice { get; private set; }
     public decimal SellingPrice { get; private set; }
+    public string? AttributesJson { get; private set; }
+    public bool IsService { get; private set; } = false;
 
     // Navigation properties
     public virtual Category? Category { get; private set; }
     public virtual Supplier? Supplier { get; private set; }
     public virtual Barcode? Barcode { get; private set; }
-    public virtual InventoryItem? InventoryItem { get; private set; }
+    public virtual ICollection<InventoryItem> InventoryItems { get; private set; } = new List<InventoryItem>();
+    public virtual ICollection<ProductVariant> Variants { get; private set; } = new List<ProductVariant>();
+    public virtual ICollection<InventoryBatch> InventoryBatches { get; private set; } = new List<InventoryBatch>();
     public virtual ICollection<BarcodeReservation> BarcodeReservations { get; private set; } = new List<BarcodeReservation>();
     public virtual ICollection<BarcodeHistory> BarcodeHistories { get; private set; } = new List<BarcodeHistory>();
     public virtual ICollection<SalesInvoiceItem> SalesInvoiceItems { get; private set; } = new List<SalesInvoiceItem>();
@@ -33,11 +37,15 @@ public class Product : AuditableEntity<int>, IAggregateRoot, ITenantEntity
         int? categoryId,
         int? supplierId,
         decimal defaultPurchasePrice,
-        decimal sellingPrice)
+        decimal sellingPrice,
+        string? attributesJson = null,
+        bool isService = false)
     {
         SetName(name);
         SetCategoryAndSupplier(categoryId, supplierId);
         SetPricing(defaultPurchasePrice, sellingPrice);
+        SetAttributesJson(attributesJson);
+        IsService = isService;
     }
 
     public void UpdateDetails(
@@ -45,11 +53,33 @@ public class Product : AuditableEntity<int>, IAggregateRoot, ITenantEntity
         int? categoryId,
         int? supplierId,
         decimal defaultPurchasePrice,
-        decimal sellingPrice)
+        decimal sellingPrice,
+        string? attributesJson = null,
+        bool? isService = null)
     {
         SetName(name);
         SetCategoryAndSupplier(categoryId, supplierId);
         SetPricing(defaultPurchasePrice, sellingPrice);
+        SetAttributesJson(attributesJson);
+        if (isService.HasValue)
+        {
+            IsService = isService.Value;
+        }
+    }
+
+    public void SetIsService(bool isService)
+    {
+        IsService = isService;
+    }
+
+    public void SetAttributesJson(string? attributesJson)
+    {
+        if (attributesJson != null && attributesJson.Length > 2048)
+        {
+            throw new BusinessRuleValidationException("ATTRIBUTES_JSON_TOO_LONG", "Attributes JSON cannot exceed 2048 characters.");
+        }
+
+        AttributesJson = string.IsNullOrWhiteSpace(attributesJson) ? null : attributesJson.Trim();
     }
 
     private void SetName(string name)

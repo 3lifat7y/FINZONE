@@ -7,6 +7,7 @@ import { ProductsService } from '../../core/services/products.service';
 import { CategoriesService } from '../../core/services/categories.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ToastService } from '../../core/services/toast.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
 import { ProductDto } from '../../core/models/product.models';
 
 describe('ProductCreateComponent', () => {
@@ -189,5 +190,52 @@ describe('ProductCreateComponent', () => {
     component.onSubmit();
 
     expect(component.nameConflictError()).toContain('يوجد منتج آخر مسجل بالفعل بنفس الاسم');
+  });
+
+  it('should include industry attributesJson, productKind, allowOpenPrice, and externalBarcode when active', () => {
+    productsServiceSpy.createProduct.and.returnValue(of({
+      id: 205,
+      name: 'تغليف هدايا',
+      categoryId: null,
+      categoryName: null,
+      supplierId: null,
+      supplierName: null,
+      defaultPurchasePrice: 0,
+      sellingPrice: 0,
+      barcodeNumber: null,
+      createdAtUtc: '2026-11-24T12:00:00Z',
+      lastModifiedAtUtc: null,
+      productKind: 'Service',
+      allowOpenPrice: true
+    }));
+
+    component.onAttributesChange({
+      attributesJson: '{"productKind":"Service","isService":true,"allowOpenPrice":true}',
+      productKind: 'Service',
+      allowOpenPrice: true,
+      externalBarcode: null
+    });
+
+    component.form.setValue({
+      name: 'تغليف هدايا',
+      categoryId: null,
+      supplierId: null,
+      defaultPurchasePrice: 0,
+      sellingPrice: 0
+    });
+
+    expect(component.form.valid).toBeTrue();
+    component.onSubmit();
+
+    expect(productsServiceSpy.createProduct).toHaveBeenCalledWith({
+      name: 'تغليف هدايا',
+      categoryId: null,
+      supplierId: null,
+      defaultPurchasePrice: 0,
+      sellingPrice: 0,
+      attributesJson: '{"productKind":"Service","isService":true,"allowOpenPrice":true}',
+      productKind: 'Service',
+      allowOpenPrice: true
+    });
   });
 });

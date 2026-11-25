@@ -5,10 +5,12 @@ import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
 import { BarcodeLabelDto, formatBarcodeImageSrc } from '../../core/models/product.models';
+import { extractFashionTagInfo } from '../../core/models/product-attributes.models';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Barcode Thermal Label Print Modal Component
  * Previews and prints adhesive thermal barcode labels formatted for MZ-Z5808 thermal printers (38x25mm).
@@ -24,7 +26,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
   selector: 'app-barcode-label-print-modal',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
-  imports: [CommonModule, DecimalPipe, FormsModule, ModalComponent, ButtonComponent, LoadingSpinnerComponent],
+  imports: [CommonModule, DecimalPipe, FormsModule, ModalComponent, ButtonComponent, LoadingSpinnerComponent, StoreCurrencyPipe],
   template: `
     <app-modal
       [isOpen]="isOpen()"
@@ -77,7 +79,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                   <div class="mt-0.5 w-full flex items-center justify-center gap-1 font-bold text-[9px] text-black leading-none">
                     <span>السعر:</span>
                     <span class="text-[10px] font-extrabold">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                    <span>ج.م</span>
+                    <span>{{ '' | storeCurrency }}</span>
                   </div>
                 </div>
 
@@ -106,7 +108,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                   <div class="mt-0.5 w-full flex items-center justify-center gap-1 font-bold text-[9px] text-black leading-none">
                     <span>السعر:</span>
                     <span class="text-[10px] font-extrabold">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                    <span>ج.م</span>
+                    <span>{{ '' | storeCurrency }}</span>
                   </div>
                 </div>
               </div>
@@ -130,14 +132,20 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
                 <!-- 2. Sequential Barcode Number -->
                 <div class="text-xs font-mono font-bold tracking-wider text-black leading-none mt-1">
-                  {{ labelData()?.barcodeNumber }}
+                  {{ garmentVariantSku() || labelData()?.barcodeNumber }}
                 </div>
+
+                @if (garmentVariantLabel()) {
+                  <div class="text-[10px] font-bold text-black leading-none mt-1">
+                    {{ garmentVariantLabel() }}
+                  </div>
+                }
 
                 <!-- 3. Selling Price strictly per DEC-01 -->
                 <div class="mt-1 w-full flex items-center justify-center gap-1 font-bold text-xs text-black leading-none">
                   <span>السعر:</span>
                   <span class="text-sm font-extrabold">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                  <span>ج.م</span>
+                  <span>{{ '' | storeCurrency }}</span>
                 </div>
               </div>
             } @else {
@@ -160,14 +168,20 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
                 <!-- 2. Sequential Barcode Number -->
                 <div class="text-xs font-mono font-bold tracking-wider text-black mt-1">
-                  {{ labelData()?.barcodeNumber }}
+                  {{ garmentVariantSku() || labelData()?.barcodeNumber }}
                 </div>
+
+                @if (garmentVariantLabel()) {
+                  <div class="text-[10px] font-bold text-black mt-1">
+                    {{ garmentVariantLabel() }}
+                  </div>
+                }
 
                 <!-- 3. Selling Price strictly per DEC-01 -->
                 <div class="mt-1.5 w-full flex items-center justify-center gap-1 font-bold text-xs text-black">
                   <span>السعر:</span>
                   <span class="text-sm font-extrabold">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                  <span>ج.م</span>
+                  <span>{{ '' | storeCurrency }}</span>
                 </div>
               </div>
             }
@@ -177,6 +191,53 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
               ℹ️ <strong>تصميم مخصص لأعلى دقة قراءة ضوئية:</strong> باركود عريض وكبير لأقصى سرعة مسح، مع رقم الباركود وسعر البيع فقط دون نصوص إضافية.
             </div>
           </div>
+
+          <!-- Fashion Garment Variant Tag Selector (Phase 2.3) -->
+          @if (hasFashionAttributes()) {
+            <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157] space-y-2.5 text-xs" data-testid="fashion-tag-selector">
+              <div class="flex items-center justify-between">
+                <label class="flex items-center gap-2 font-bold text-[#F2BE45] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    [ngModel]="includeGarmentTag()"
+                    (ngModelChange)="includeGarmentTag.set(!!$event)"
+                    class="accent-[#F2BE45]"
+                  />
+                  <span>👔 طباعة تيكيت ملابس (المقاس واللون والـ SKU الفرعي)</span>
+                </label>
+              </div>
+              @if (includeGarmentTag()) {
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-[#B9AFC2] mb-1">المقاس (Size):</label>
+                    <select
+                      [ngModel]="selectedTagSize()"
+                      (ngModelChange)="selectedTagSize.set($event)"
+                      class="w-full rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="">-- الكل --</option>
+                      @for (sz of fashionInfo().sizes; track sz) {
+                        <option [value]="sz">{{ sz }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-[#B9AFC2] mb-1">اللون (Color):</label>
+                    <select
+                      [ngModel]="selectedTagColor()"
+                      (ngModelChange)="selectedTagColor.set($event)"
+                      class="w-full rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="">-- الكل --</option>
+                      @for (col of fashionInfo().colors; track col.name) {
+                        <option [value]="col.name">{{ col.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+              }
+            </div>
+          }
 
           <!-- Print Configuration -->
           <div class="space-y-4">
@@ -304,7 +365,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                 <div class="label-print-price-row">
                   <span>السعر:</span>
                   <span class="label-print-price-val">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                  <span>ج.م</span>
+                  <span>{{ '' | storeCurrency }}</span>
                 </div>
               </div>
 
@@ -333,7 +394,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                 <div class="label-print-price-row">
                   <span>السعر:</span>
                   <span class="label-print-price-val">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                  <span>ج.م</span>
+                  <span>{{ '' | storeCurrency }}</span>
                 </div>
               </div>
             </div>
@@ -353,14 +414,20 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
               <!-- 2. Sequential Barcode Number -->
               <div class="label-print-barcode-num">
-                {{ labelData()?.barcodeNumber }}
+                {{ garmentVariantSku() || labelData()?.barcodeNumber }}
               </div>
+
+              @if (garmentVariantLabel()) {
+                <div style="font-size: 6.5pt; font-weight: 700; color: #000000; margin-top: 0.4mm; line-height: 1;">
+                  {{ garmentVariantLabel() }}
+                </div>
+              }
 
               <!-- 3. Selling Price strictly per Decision 01 -->
               <div class="label-print-price-row">
                 <span>السعر:</span>
                 <span class="label-print-price-val">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                <span>ج.م</span>
+                <span>{{ '' | storeCurrency }}</span>
               </div>
             </div>
           } @else {
@@ -379,14 +446,20 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
               <!-- 2. Sequential Barcode Number -->
               <div class="label-print-barcode-num">
-                {{ labelData()?.barcodeNumber }}
+                {{ garmentVariantSku() || labelData()?.barcodeNumber }}
               </div>
+
+              @if (garmentVariantLabel()) {
+                <div style="font-size: 7pt; font-weight: 700; color: #000000; margin-top: 0.5mm; line-height: 1;">
+                  {{ garmentVariantLabel() }}
+                </div>
+              }
 
               <!-- 3. Selling Price strictly per Decision 01 -->
               <div class="label-print-price-row">
                 <span>السعر:</span>
                 <span class="label-print-price-val">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                <span>ج.م</span>
+                <span>{{ '' | storeCurrency }}</span>
               </div>
             </div>
           }
@@ -709,6 +782,35 @@ export class BarcodeLabelPrintModalComponent {
   readonly isPrinting = signal<boolean>(false);
   selectedRollSize: string = '38x25-double';
 
+  readonly includeGarmentTag = signal<boolean>(false);
+  readonly selectedTagSize = signal<string>('');
+  readonly selectedTagColor = signal<string>('');
+
+  readonly fashionInfo = computed(() => extractFashionTagInfo(this.labelData()?.attributesJson));
+  readonly hasFashionAttributes = computed<boolean>(() => {
+    const info = this.fashionInfo();
+    return info.sizes.length > 0 || info.colors.length > 0 || info.variants.length > 0;
+  });
+
+  readonly garmentVariantSku = computed<string | null>(() => {
+    if (!this.includeGarmentTag()) return null;
+    const info = this.fashionInfo();
+    const sz = this.selectedTagSize();
+    const col = this.selectedTagColor();
+    const match = info.variants.find(
+      (v) => (!sz || v.size === sz) && (!col || v.color === col)
+    );
+    return match?.sku || null;
+  });
+
+  readonly garmentVariantLabel = computed<string | null>(() => {
+    if (!this.includeGarmentTag()) return null;
+    const parts: string[] = [];
+    if (this.selectedTagSize()) parts.push(`المقاس: ${this.selectedTagSize()}`);
+    if (this.selectedTagColor()) parts.push(`اللون: ${this.selectedTagColor()}`);
+    return parts.length > 0 ? parts.join(' | ') : null;
+  });
+
   constructor() {
     effect(() => {
       const open = this.isOpen();
@@ -720,6 +822,9 @@ export class BarcodeLabelPrintModalComponent {
         this.labelData.set(null);
         this.error.set(null);
         this.copies.set(10);
+        this.includeGarmentTag.set(false);
+        this.selectedTagSize.set('');
+        this.selectedTagColor.set('');
       }
     });
   }
@@ -752,6 +857,15 @@ export class BarcodeLabelPrintModalComponent {
     this.productsService.getBarcodeLabel(id).subscribe({
       next: (data) => {
         this.labelData.set(data);
+        const fashion = extractFashionTagInfo(data?.attributesJson);
+        if (fashion.sizes.length > 0 || fashion.colors.length > 0 || fashion.variants.length > 0) {
+          this.includeGarmentTag.set(true);
+          this.selectedTagSize.set(fashion.sizes[0] || '');
+          this.selectedTagColor.set(fashion.colors[0]?.name || '');
+          if (this.selectedRollSize === '38x25-double') {
+            this.selectedRollSize = '38x25-single';
+          }
+        }
         this.isLoading.set(false);
       },
       error: (err) => {

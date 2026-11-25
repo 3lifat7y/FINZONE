@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CategoriesService } from '../../core/services/categories.service';
 import { ToastService } from '../../core/services/toast.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
 import { CategoryDto } from '../../core/models/category.models';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
@@ -29,7 +30,7 @@ import { InputComponent } from '../../shared/components/input/input.component';
         <!-- Category Name Input -->
         <app-input
           label="اسم التصنيف"
-          placeholder="مثال: عطور شرقية رجالية، معطرات جو..."
+          [placeholder]="industryContext?.categoryExamplePlaceholder() || 'مثال: التصنيف الرئيسي للمنتجات...'"
           [required]="true"
           formControlName="name"
           [hasError]="isFieldInvalid('name') || !!nameConflictError()"
@@ -90,6 +91,7 @@ export class CategoryCreateEditModalComponent {
   private readonly fb = inject(FormBuilder);
   private readonly categoriesService = inject(CategoriesService);
   private readonly toast = inject(ToastService);
+  readonly industryContext = inject(IndustryContextService, { optional: true });
 
   readonly isOpen = input<boolean>(false);
   readonly categoryToEdit = input<CategoryDto | null>(null);

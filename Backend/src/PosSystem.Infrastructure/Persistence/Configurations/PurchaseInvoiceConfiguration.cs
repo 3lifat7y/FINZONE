@@ -23,10 +23,10 @@ public class PurchaseInvoiceConfiguration : IEntityTypeConfiguration<PurchaseInv
             .HasMaxLength(100)
             .IsRequired();
 
-        // Global uniqueness across entire system (Decision 05)
-        builder.HasIndex(p => p.InvoiceNumber)
+        // Per-tenant uniqueness for purchase invoice numbers
+        builder.HasIndex(p => new { p.TenantId, p.InvoiceNumber })
             .IsUnique()
-            .HasDatabaseName("UX_PurchaseInvoices_InvoiceNumber");
+            .HasDatabaseName("IX_PurchaseInvoices_TenantId_InvoiceNumber");
 
         builder.Property(p => p.SupplierId)
             .IsRequired();

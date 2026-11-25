@@ -2,7 +2,14 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, tap, catchError, throwError, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { InventoryItemDto, InventoryFilterParams, ProductStockDto } from '../models/inventory.models';
+import {
+  InventoryItemDto,
+  InventoryFilterParams,
+  ProductStockDto,
+  InventoryBatchDto,
+  InventorySerialUnitDto,
+  WarrantyLookupResultDto
+} from '../models/inventory.models';
 
 /**
  * Physical Inventory Monitoring Service
@@ -60,5 +67,34 @@ export class InventoryService {
    */
   getStockByProductId(productId: number): Observable<ProductStockDto> {
     return this.http.get<ProductStockDto>(`${this.endpoint}/by-product/${productId}`);
+  }
+
+  /**
+   * Retrieve expiring and expired inventory batches ordered FEFO (Supermarket / Pharmacy).
+   */
+  getBatches(withinDays: number = 90, includeExpired: boolean = true): Observable<InventoryBatchDto[]> {
+    const params = new HttpParams()
+      .set('withinDays', withinDays.toString())
+      .set('includeExpired', includeExpired.toString());
+    return this.http.get<InventoryBatchDto[]>(`${this.endpoint}/batches`, { params });
+  }
+
+  /**
+   * Retrieve serialized units with optional search and status filter (Electronics).
+   */
+  getSerialUnits(search?: string, status?: string): Observable<InventorySerialUnitDto[]> {
+    let params = new HttpParams();
+    if (search?.trim()) params = params.set('search', search.trim());
+    if (status?.trim()) params = params.set('status', status.trim());
+    return this.http.get<InventorySerialUnitDto[]>(`${this.endpoint}/serials`, { params });
+  }
+
+  /**
+   * Lookup warranty coverage and invoice/customer info by Serial Number or IMEI.
+   */
+  lookupWarranty(serialOrImei: string): Observable<WarrantyLookupResultDto> {
+    return this.http.get<WarrantyLookupResultDto>(
+      `${this.endpoint}/warranty/${encodeURIComponent(serialOrImei.trim())}`
+    );
   }
 }

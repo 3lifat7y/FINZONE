@@ -15,6 +15,7 @@ import { CustomerDto } from '../../core/models/customer.models';
 import { CustomerCreateEditModalComponent } from './customer-create-edit-modal.component';
 import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adjustment-modal.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Customers Registry & Accounts Screen
  * Displays client list, independent balances, quick search by name/phone,
@@ -30,8 +31,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
     FormsModule,
     RouterLink,
     CustomerCreateEditModalComponent,
-    CustomerBalanceAdjustmentModalComponent
-  ],
+    CustomerBalanceAdjustmentModalComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-4" dir="rtl">
       <!-- Screen Header -->
@@ -70,7 +70,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
           <div>
             <span class="text-[#FCD34D] font-medium">إجمالي ديون العملاء (مدين للمتجر):</span>
             <p class="text-xl font-black text-[#FCD34D] font-mono mt-1">
-              {{ totalDebitBalance() | number:'1.2-2' }} <span class="text-xs">ج.م</span>
+              {{ totalDebitBalance() | number:'1.2-2' }} <span class="text-xs">{{ '' | storeCurrency }}</span>
             </p>
           </div>
           
@@ -80,7 +80,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
           <div>
             <span class="text-[#4ADE80] font-medium">أرصدة العملاء الدائنة (دائن للمتجر):</span>
             <p class="text-xl font-black text-[#4ADE80] font-mono mt-1">
-              {{ totalCreditBalance() | number:'1.2-2' }} <span class="text-xs">ج.م</span>
+              {{ totalCreditBalance() | number:'1.2-2' }} <span class="text-xs">{{ '' | storeCurrency }}</span>
             </p>
           </div>
           
@@ -177,16 +177,16 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                     <td class="px-4 py-3.5 text-center font-mono font-bold">
                       @if (c.outstandingBalance > 0) {
                         <span class="text-[#FCD34D] text-sm">
-                          +{{ c.outstandingBalance | number:'1.2-2' }} ج.م
+                          +{{ c.outstandingBalance | number:'1.2-2' }} {{ '' | storeCurrency }}
                           <span class="text-[10px] text-[#B9AFC2] font-normal">(مدين)</span>
                         </span>
                       } @else if (c.outstandingBalance < 0) {
                         <span class="text-[#4ADE80] text-sm">
-                          {{ c.outstandingBalance | number:'1.2-2' }} ج.م
+                          {{ c.outstandingBalance | number:'1.2-2' }} {{ '' | storeCurrency }}
                           <span class="text-[10px] text-[#B9AFC2] font-normal">(دائن)</span>
                         </span>
                       } @else {
-                        <span class="text-[#B9AFC2]">0.00 ج.م</span>
+                        <span class="text-[#B9AFC2]">0.00 {{ '' | storeCurrency }}</span>
                       }
                     </td>
                     <!-- Action Buttons -->
@@ -267,16 +267,16 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                   <div class="font-mono font-bold text-sm">
                     @if (c.outstandingBalance > 0) {
                       <span class="text-[#FCD34D]">
-                        +{{ c.outstandingBalance | number:'1.2-2' }} ج.م
+                        +{{ c.outstandingBalance | number:'1.2-2' }} {{ '' | storeCurrency }}
                         <span class="text-[10px] text-[#B9AFC2] font-normal block text-left">(مدين للمتجر)</span>
                       </span>
                     } @else if (c.outstandingBalance < 0) {
                       <span class="text-[#4ADE80]">
-                        {{ c.outstandingBalance | number:'1.2-2' }} ج.م
+                        {{ c.outstandingBalance | number:'1.2-2' }} {{ '' | storeCurrency }}
                         <span class="text-[10px] text-[#B9AFC2] font-normal block text-left">(دائن للعميل)</span>
                       </span>
                     } @else {
-                      <span class="text-[#B9AFC2]">0.00 ج.م</span>
+                      <span class="text-[#B9AFC2]">0.00 {{ '' | storeCurrency }}</span>
                     }
                   </div>
                 </div>

@@ -16,6 +16,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component';
 import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Purchases List Component
  * Management of supplier purchase invoices and goods intake ledger.
@@ -37,8 +38,7 @@ import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.componen
     EmptyStateComponent,
     LoadingSpinnerComponent,
     PurchaseCancelModalComponent,
-    PurchaseDraftsDrawerComponent
-  ],
+    PurchaseDraftsDrawerComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
       <!-- Screen Header -->
@@ -231,7 +231,7 @@ import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.componen
 
                 <!-- Total Amount -->
                 <td class="px-4 py-3 text-xs font-bold text-[#F4EFF8]">
-                  {{ invoice.totalAmount | number:'1.2-2' }} ج.م
+                  {{ invoice.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}
                 </td>
 
                 <!-- Total Items Count -->
@@ -417,7 +417,7 @@ import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.componen
                   </div>
                   <div class="text-left">
                     <span class="text-[#B9AFC2] block text-[10px] mb-0.5">إجمالي الفاتورة</span>
-                    <span class="font-mono font-black text-sm text-[#F2BE45]">{{ invoice.totalAmount | number:'1.2-2' }} ج.م</span>
+                    <span class="font-mono font-black text-sm text-[#F2BE45]">{{ invoice.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
                   </div>
                 </div>
 

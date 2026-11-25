@@ -12,6 +12,10 @@ export interface CustomerDto {
   outstandingBalance: number;
   createdAtUtc: string;
   lastModifiedAtUtc?: string | null;
+  allergies?: string | null;
+  chronicConditions?: string | null;
+  insuranceProvider?: string | null;
+  discountRate?: number | null;
 }
 
 export interface CustomerLookupDto {
@@ -19,6 +23,10 @@ export interface CustomerLookupDto {
   name: string;
   phoneNumber: string;
   outstandingBalance: number;
+  allergies?: string | null;
+  chronicConditions?: string | null;
+  insuranceProvider?: string | null;
+  discountRate?: number | null;
 }
 
 export interface CustomerBalanceAdjustmentDto {
@@ -36,11 +44,19 @@ export interface CreateCustomerRequest {
   name: string;
   phoneNumber: string;
   initialBalance?: number;
+  allergies?: string | null;
+  chronicConditions?: string | null;
+  insuranceProvider?: string | null;
+  discountRate?: number | null;
 }
 
 export interface UpdateCustomerRequest {
   name: string;
   phoneNumber: string;
+  allergies?: string | null;
+  chronicConditions?: string | null;
+  insuranceProvider?: string | null;
+  discountRate?: number | null;
 }
 
 export interface AdjustCustomerBalanceRequest {

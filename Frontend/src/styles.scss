@@ -65,10 +65,11 @@ table, th, td {
 }
 
 /* Instantaneous Theme Switching & High-Performance Interactive Properties */
-/* Completely eliminated all transitions, animations, and GPU blur filters for immediate responsiveness */
-*,
-*::before,
-*::after {
+/* Scoped transition freeze applied only during active theme toggling or when explicitly requested */
+.disable-transitions,
+.disable-transitions *,
+.disable-transitions *::before,
+.disable-transitions *::after {
   transition-property: none !important;
   transition-duration: 0s !important;
 }
@@ -316,6 +317,7 @@ body.light {
 
   /* Primary Base Surfaces (Cards, Containers, Cart Panels) */
   .bg-\[\#1C1426\],
+  .bg-\[\#1C1426\]\/90,
   .bg-\[\#1C1426\]\/95,
   .bg-\[\#251B33\],
   .bg-\[\#150F1D\],
@@ -678,6 +680,7 @@ body.dark {
 
   /* Primary Base Surfaces (Cards, Containers, Cart Panels) */
   .bg-\[\#1C1426\],
+  .bg-\[\#1C1426\]\/90,
   .bg-\[\#1C1426\]\/95,
   .bg-\[\#251B33\],
   .bg-\[\#150F1D\],
@@ -1089,6 +1092,7 @@ body.dark {
 
   /* Default: HIDE all isolated print containers so none ever bleed into unselected print jobs */
   #thermal-receipt-isolated-container,
+  #kot-ticket-isolated-container,
   #daily-report-isolated-container,
   #sales-history-report-isolated-container,
   #returns-receipt-isolated-container,
@@ -1109,6 +1113,7 @@ body.dark {
     .screen-only,
     .receipt-screen-preview,
     #printable-thermal-receipt,
+    #printable-kot-ticket,
     #daily-report-screen-preview,
     .report-screen-preview {
       display: none !important;
@@ -1129,10 +1134,27 @@ body.dark {
 
   /* Mutual document & modal suppression during specialized print jobs */
   body.printing-thermal-receipt {
+    #kot-ticket-isolated-container,
     #sales-history-report-isolated-container,
     #daily-report-isolated-container,
     #returns-receipt-isolated-container,
     #barcode-isolated-print-container,
+    app-kitchen-order-ticket-modal,
+    app-sales-report-print-modal,
+    app-daily-sales-report-modal,
+    app-barcode-label-print-modal,
+    app-returns-workflow {
+      display: none !important;
+    }
+  }
+
+  body.printing-kot-ticket {
+    #thermal-receipt-isolated-container,
+    #sales-history-report-isolated-container,
+    #daily-report-isolated-container,
+    #returns-receipt-isolated-container,
+    #barcode-isolated-print-container,
+    app-simple-receipt-modal,
     app-sales-report-print-modal,
     app-daily-sales-report-modal,
     app-barcode-label-print-modal,
@@ -1210,7 +1232,8 @@ body.dark {
     padding: 0 !important;
   }
 
-  body.printing-thermal-receipt #thermal-receipt-isolated-container {
+  body.printing-thermal-receipt #thermal-receipt-isolated-container,
+  body.printing-kot-ticket #kot-ticket-isolated-container {
     display: block !important;
     position: static !important;
     width: 76mm !important;
@@ -1230,6 +1253,13 @@ body.dark {
     page-break-inside: avoid !important;
     page-break-after: avoid !important;
     break-after: avoid !important;
+  }
+
+  body.printing-kot-ticket {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
   }
 
   /* 3. 80mm Daily Sales Report Print Isolation (Workflow A) */

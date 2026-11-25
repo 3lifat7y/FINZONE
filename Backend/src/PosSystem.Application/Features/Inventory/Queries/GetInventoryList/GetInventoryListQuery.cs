@@ -27,7 +27,7 @@ public class GetInventoryListQueryHandler : IRequestHandler<GetInventoryListQuer
         // Direct projection via .Select() avoids redundant eager loading joins.
         var query = _context.InventoryItems
             .AsNoTracking()
-            .Where(i => i.Product != null && !i.Product.IsDeleted)
+            .Where(i => i.Product != null && !i.Product.IsDeleted && !i.Product.IsService)
             .AsQueryable();
 
         if (request.CategoryId.HasValue)
@@ -52,20 +52,80 @@ public class GetInventoryListQueryHandler : IRequestHandler<GetInventoryListQuer
             query = query.Where(i => i.Product!.Barcode != null && i.Product.Barcode.BarcodeNumber == barcode);
         }
 
-        return await query
+        var rows = await query
             .OrderBy(i => i.Product!.Name)
-            .Select(i => new InventoryItemDto(
+            .Select(i => new
+            {
                 i.Id,
                 i.ProductId,
-                i.Product!.Name,
-                i.Product.Barcode != null ? i.Product.Barcode.BarcodeNumber : null,
+                ProductName = i.Product!.Name,
+                BarcodeNumber = i.Product.Barcode != null ? i.Product.Barcode.BarcodeNumber : null,
                 i.Product.CategoryId,
-                i.Product.Category != null ? i.Product.Category.Name : null,
+                CategoryName = i.Product.Category != null ? i.Product.Category.Name : null,
                 i.Product.SupplierId,
-                i.Product.Supplier != null ? i.Product.Supplier.Name : null,
-                i.Product.SellingPrice,
+                SupplierName = i.Product.Supplier != null ? i.Product.Supplier.Name : null,
+                SellingPrice = i.ProductVariant != null && i.ProductVariant.PriceOverride.HasValue
+                    ? i.ProductVariant.PriceOverride.Value
+                    : i.Product.SellingPrice,
                 i.AvailableQuantity,
-                i.LastUpdatedUtc))
+                i.LastUpdatedUtc,
+                i.ProductVariantId,
+                VariantSku = i.ProductVariant != null ? i.ProductVariant.VariantSku : null,
+                VariantSize = i.ProductVariant != null ? i.ProductVariant.Size : null,
+                VariantColor = i.ProductVariant != null ? i.ProductVariant.Color : null,
+                VariantColorHex = i.ProductVariant != null ? i.ProductVariant.ColorHex : null,
+                i.Product.IsService
+            })
             .ToListAsync(cancellationToken);
+
+        var productIds = rows.Select(r => r.ProductId).Distinct().ToList();
+        var batchStats = productIds.Any()
+            ? (await _context.InventoryBatches
+                .AsNoTracking()
+                .Where(b => productIds.Contains(b.ProductId) && b.RemainingQuantity > 0)
+                .ToListAsync(cancellationToken))
+                .GroupBy(b => b.ProductId)
+                .ToDictionary(g => g.Key, g => new BatchStatInfo(
+                    g.Count(),
+                    g.Where(b => b.ExpiryDate.HasValue).Select(b => b.ExpiryDate).DefaultIfEmpty(null).Min()))
+            : new Dictionary<int, BatchStatInfo>();
+
+        var serialCounts = productIds.Any()
+            ? await _context.InventorySerialUnits
+                .AsNoTracking()
+                .Where(s => productIds.Contains(s.ProductId) && s.Status == PosSystem.Domain.Constants.SerialUnitStatus.InStock)
+                .GroupBy(s => s.ProductId)
+                .Select(g => new { ProductId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.ProductId, x => x.Count, cancellationToken)
+            : new Dictionary<int, int>();
+
+        return rows.Select(r =>
+        {
+            batchStats.TryGetValue(r.ProductId, out var bStat);
+            serialCounts.TryGetValue(r.ProductId, out var sCount);
+            return new InventoryItemDto(
+                r.Id,
+                r.ProductId,
+                r.ProductName,
+                r.BarcodeNumber,
+                r.CategoryId,
+                r.CategoryName,
+                r.SupplierId,
+                r.SupplierName,
+                r.SellingPrice,
+                r.AvailableQuantity,
+                r.LastUpdatedUtc,
+                r.ProductVariantId,
+                r.VariantSku,
+                r.VariantSize,
+                r.VariantColor,
+                r.VariantColorHex,
+                bStat?.NearestExpiry,
+                bStat?.Count ?? 0,
+                sCount,
+                r.IsService);
+        }).ToList();
     }
+
+    private sealed record BatchStatInfo(int Count, DateTime? NearestExpiry);
 }

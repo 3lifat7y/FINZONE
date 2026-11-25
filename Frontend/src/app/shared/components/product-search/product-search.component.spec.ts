@@ -286,4 +286,45 @@ describe('ProductSearchComponent', () => {
       expect(component.unknownBarcodeError()).toBe('999000111222');
     }));
   });
+
+  describe('Phase 3.6: *Qty Multiplier Engine', () => {
+    it('should store pendingMultiplier when *10 + Enter is submitted and apply to next product scan', fakeAsync(() => {
+      let emittedQty: { product: ProductDto; quantity: number } | null = null;
+      component.productSelectWithQty.subscribe((ev) => {
+        emittedQty = { product: ev.product, quantity: ev.quantity };
+      });
+      mockProductsService.lookupBarcode.and.returnValue(of(sampleBarcodeLookup));
+
+      component.searchQuery.set('*10');
+      component.handleEnterSubmit();
+      fixture.detectChanges();
+
+      expect(component.pendingMultiplier()).toBe(10);
+      expect(fixture.nativeElement.querySelector('[data-testid="qty-multiplier-badge"]')?.textContent).toContain('×10');
+
+      component.searchQuery.set('100000000001');
+      component.handleEnterSubmit();
+      tick();
+
+      expect(emittedQty).toBeTruthy();
+      expect(emittedQty!.quantity).toBe(10);
+      expect(component.pendingMultiplier()).toBe(1);
+    }));
+
+    it('should parse inline *Qty syntax (*5 100000000001) and reset multiplier immediately', fakeAsync(() => {
+      let emittedQty = 0;
+      component.productSelectWithQty.subscribe((ev) => {
+        emittedQty = ev.quantity;
+      });
+      mockProductsService.lookupBarcode.and.returnValue(of(sampleBarcodeLookup));
+
+      component.searchQuery.set('*5 100000000001');
+      component.handleEnterSubmit();
+      tick();
+
+      expect(mockProductsService.lookupBarcode).toHaveBeenCalledWith('100000000001');
+      expect(emittedQty).toBe(5);
+      expect(component.pendingMultiplier()).toBe(1);
+    }));
+  });
 });

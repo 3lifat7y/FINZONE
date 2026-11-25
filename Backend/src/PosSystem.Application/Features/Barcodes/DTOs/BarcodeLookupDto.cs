@@ -12,4 +12,7 @@ public record BarcodeLookupDto(
     string? SupplierName,
     decimal SellingPrice,
     decimal DefaultPurchasePrice,
-    string BarcodeNumber);
+    string BarcodeNumber,
+    decimal ScannedQuantity = 1.000m,
+    bool IsScaleBarcode = false,
+    string? AttributesJson = null);

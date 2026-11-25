@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
 using PosSystem.Domain.Exceptions;
 
@@ -6,25 +7,91 @@ namespace PosSystem.Infrastructure.Services;
 
 public class TimeZoneService : ITimeZoneService
 {
-    private readonly TimeZoneInfo _cairoTimeZone;
+    private readonly IApplicationDbContext? _context;
+    private readonly ITenantContext? _tenantContext;
+    private readonly TimeZoneInfo _defaultCairoTimeZone;
+    private Guid? _cachedTenantId;
+    private TimeZoneInfo? _cachedTenantTimeZone;
 
-    public TimeZoneService()
+    public TimeZoneService(
+        IApplicationDbContext? context = null,
+        ITenantContext? tenantContext = null)
     {
-        try
-        {
-            _cairoTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Egypt Standard Time");
-        }
-        catch (TimeZoneNotFoundException)
-        {
-            _cairoTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo");
-        }
+        _context = context;
+        _tenantContext = tenantContext;
+        _defaultCairoTimeZone = FindTimeZoneOrDefault("Africa/Cairo", "Egypt Standard Time");
     }
 
-    public TimeZoneInfo GetCairoTimeZone() => _cairoTimeZone;
+    public TimeZoneInfo GetCairoTimeZone()
+    {
+        var tenantId = _tenantContext?.TenantId ?? Guid.Empty;
+        if (tenantId == Guid.Empty || _context == null)
+        {
+            return _defaultCairoTimeZone;
+        }
+
+        if (_cachedTenantId == tenantId && _cachedTenantTimeZone != null)
+        {
+            return _cachedTenantTimeZone;
+        }
+
+        var configuredTz = _context.TenantSettings
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(s => s.TenantId == tenantId)
+            .Select(s => s.Timezone)
+            .FirstOrDefault();
+
+        var resolved = ResolveTimeZone(configuredTz);
+        _cachedTenantId = tenantId;
+        _cachedTenantTimeZone = resolved;
+        return resolved;
+    }
+
+    public TimeZoneInfo ResolveTimeZone(string? timeZoneId)
+    {
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+        {
+            return _defaultCairoTimeZone;
+        }
+
+        var trimmed = timeZoneId.Trim();
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(trimmed, out var tz))
+        {
+            return tz;
+        }
+
+        if (TimeZoneInfo.TryConvertIanaIdToWindowsId(trimmed, out var windowsId) &&
+            TimeZoneInfo.TryFindSystemTimeZoneById(windowsId, out tz))
+        {
+            return tz;
+        }
+
+        if (TimeZoneInfo.TryConvertWindowsIdToIanaId(trimmed, out var ianaId) &&
+            TimeZoneInfo.TryFindSystemTimeZoneById(ianaId, out tz))
+        {
+            return tz;
+        }
+
+        return _defaultCairoTimeZone;
+    }
+
+    private static TimeZoneInfo FindTimeZoneOrDefault(string primaryId, string fallbackId)
+    {
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(primaryId, out var tz))
+        {
+            return tz;
+        }
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(fallbackId, out tz))
+        {
+            return tz;
+        }
+        return TimeZoneInfo.Utc;
+    }
 
     public DateTime ConvertToCairoLocal(DateTime utcDateTime)
     {
-        return TimeZoneInfo.ConvertTimeFromUtc(utcDateTime, _cairoTimeZone);
+        return TimeZoneInfo.ConvertTimeFromUtc(utcDateTime, GetCairoTimeZone());
     }
 
     public string FormatCairoLocal(DateTime utcDateTime, string format = "yyyy-MM-dd hh:mm tt")
@@ -41,7 +108,8 @@ public class TimeZoneService : ITimeZoneService
         int? year,
         int? month)
     {
-        var cairoNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, _cairoTimeZone);
+        var activeZone = GetCairoTimeZone();
+        var cairoNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, activeZone);
         var normPeriod = (period ?? "daily").Trim().ToLowerInvariant();
 
         DateTime startLocal;
@@ -123,8 +191,8 @@ public class TimeZoneService : ITimeZoneService
                 throw new BusinessRuleValidationException("UNSUPPORTED_PERIOD", $"Period '{period}' is not supported. Supported periods: daily, weekly, monthly, custom.");
         }
 
-        var startUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal, _cairoTimeZone);
-        var endUtc = TimeZoneInfo.ConvertTimeToUtc(endLocal, _cairoTimeZone);
+        var startUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal, activeZone);
+        var endUtc = TimeZoneInfo.ConvertTimeToUtc(endLocal, activeZone);
 
         return (startUtc, endUtc);
     }

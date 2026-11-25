@@ -1,6 +1,7 @@
-import { Component, input, forwardRef } from '@angular/core';
+import { Component, input, forwardRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/forms';
+import { TenantStateService } from '../../../core/services/tenant-state.service';
 
 /**
  * Global Form Input Primitive
@@ -34,7 +35,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/f
       <div class="relative flex items-center">
         @if (currencyPrefix()) {
           <span class="absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-[#5A6860] dark:text-[#9BAAA0] pointer-events-none">
-            ج.م
+            {{ tenantState?.currencyLabel() || 'ج.م' }}
           </span>
         }
 
@@ -73,6 +74,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/f
   `
 })
 export class InputComponent implements ControlValueAccessor {
+  protected readonly tenantState = inject(TenantStateService, { optional: true });
   readonly id = input<string>(`input-${Math.random().toString(36).substring(2, 9)}`);
   readonly label = input<string>('');
   readonly type = input<string>('text');

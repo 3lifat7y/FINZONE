@@ -24,13 +24,14 @@ public record SalesInvoicesListResponse(
 public record SalesInvoiceItemDetailDto(
     int ProductId,
     string ProductName,
-    int QuantitySold,
+    decimal QuantitySold,
     decimal SellingPricePerUnit,
     decimal LineTotal,
     decimal? UnitPurchaseCost = null,
     decimal? LineProfit = null,
-    int QuantityReturned = 0,
-    int NetQuantity = 0);
+    decimal QuantityReturned = 0m,
+    decimal NetQuantity = 0m,
+    string? AttributesJson = null);
 
 public record SalesInvoiceDetailsDto(
     int Id,
@@ -52,14 +53,16 @@ public record SalesInvoiceDetailsDto(
     int? LastModifiedByUserId = null,
     string? LastModifiedByUserName = null,
     decimal? TotalProfit = null,
-    bool HasUndeterminedCost = false);
+    bool HasUndeterminedCost = false,
+    string? OrderType = null,
+    string? Notes = null);
 
 public record SalesReportInvoiceItemDto(
     int ProductId,
     string ProductName,
-    int QuantitySold,
-    int QuantityReturned,
-    int NetQuantity,
+    decimal QuantitySold,
+    decimal QuantityReturned,
+    decimal NetQuantity,
     decimal SellingPricePerUnit,
     decimal? UnitPurchaseCost,
     decimal LineTotal,
@@ -72,9 +75,9 @@ public record SalesReportInvoiceDto(
     string InvoiceDateTimeLocal,
     string? CustomerName,
     int ItemsCount,
-    int TotalQuantitySold,
-    int TotalQuantityReturned,
-    int NetQuantitySold,
+    decimal TotalQuantitySold,
+    decimal TotalQuantityReturned,
+    decimal NetQuantitySold,
     decimal InvoiceTotal,
     decimal PaidAmount,
     decimal RemainingAmount,
@@ -97,7 +100,7 @@ public record SalesReportDto(
     decimal TotalProfit,
     int TotalInvoicesCount,
     int TotalItemsCount,
-    int TotalUnitsSold,
+    decimal TotalUnitsSold,
     int InvoicesWithMissingCostCount,
     bool HasAnyUndeterminedCost,
     string ProfitStatusMessage,

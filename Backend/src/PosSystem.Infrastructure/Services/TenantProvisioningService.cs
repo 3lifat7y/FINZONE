@@ -96,14 +96,42 @@ public class TenantProvisioningService : ITenantProvisioningService
 
         if (existingUser != null)
         {
-            // Public registration flow is now for new phone numbers only.
-            // Existing merchants who need additional stores must use the authenticated account flow.
-            // Do not allow an unauthenticated user to link an existing AppUser merely by entering its phone number.
-            if (_currentUserService == null || !_currentUserService.IsAuthenticated || _currentUserService.UserId != existingUser.Id)
+            var isAuthenticatedSameUser = _currentUserService != null &&
+                                          _currentUserService.IsAuthenticated &&
+                                          _currentUserService.UserId == existingUser.Id;
+
+            if (!isAuthenticatedSameUser)
             {
-                throw new BusinessRuleValidationException(
-                    "PHONE_ALREADY_REGISTERED",
-                    "رقم الهاتف مسجل بالفعل. يرجى تسجيل الدخول إلى حسابك.");
+                if (string.IsNullOrWhiteSpace(command.Password) ||
+                    !_passwordHasher.VerifyPassword(existingUser.PasswordHash, command.Password))
+                {
+                    throw new BusinessRuleValidationException(
+                        "INVALID_EXISTING_ACCOUNT_PASSWORD",
+                        "رقم الهاتف مسجل بالفعل. يرجى إدخال كلمة المرور الصحيحة لحسابك لربط متجر جديد بنشاط مختلف.");
+                }
+            }
+
+            // Ensure the same phone number cannot register two stores of the exact same industry
+            var userTenantIds = await _context.TenantMemberships
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(m => m.UserId == existingUser.Id && (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment))
+                .Select(m => m.TenantId)
+                .ToListAsync(ct);
+
+            if (userTenantIds.Count > 0)
+            {
+                var hasSameIndustry = await _context.TenantIndustryProfiles
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .AnyAsync(p => userTenantIds.Contains(p.TenantId) && p.IndustryCode == command.IndustryCode, ct);
+
+                if (hasSameIndustry)
+                {
+                    throw new BusinessRuleValidationException(
+                        "DUPLICATE_INDUSTRY_FOR_PHONE",
+                        $"رقم الهاتف مربوط بالفعل بمتجر مسجل في نشاط '{industry.NameAr}'. لا يمكن تسجيل متجرين من نفس النشاط على نفس رقم الهاتف.");
+                }
             }
 
             if (!existingUser.IsActive)
@@ -302,7 +330,9 @@ public class TenantProvisioningService : ITenantProvisioningService
                 Role: membership.Role,
                 AssignedSections: defaultSections,
                 SessionId: session.Id,
-                AvailableStores: availableStores
+                AvailableStores: availableStores,
+                Currency: branding.Currency,
+                Timezone: setting.Timezone
             );
         }
         catch (Exception ex)

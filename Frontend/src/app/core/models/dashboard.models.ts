@@ -16,6 +16,9 @@ export interface DailySalesSummaryDto {
   totalInvoicesCount: number;
   cashPaymentsTotal: number;
   electronicWalletPaymentsTotal: number;
+  totalCost?: number | null;
+  totalProfit?: number | null;
+  profitMarginPercentage?: number | null;
 }
 
 export interface TodaySalesInvoiceSummaryDto {

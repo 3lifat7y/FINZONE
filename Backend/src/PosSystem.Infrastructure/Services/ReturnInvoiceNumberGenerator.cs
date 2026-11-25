@@ -15,12 +15,17 @@ public class ReturnInvoiceNumberGenerator : IReturnInvoiceNumberGenerator
 {
     private readonly ApplicationDbContext _context;
     private readonly ITenantContext? _tenantContext;
+    private readonly ITimeZoneService? _timeZoneService;
     private static readonly object _lock = new();
 
-    public ReturnInvoiceNumberGenerator(ApplicationDbContext context, ITenantContext? tenantContext = null)
+    public ReturnInvoiceNumberGenerator(
+        ApplicationDbContext context,
+        ITenantContext? tenantContext = null,
+        ITimeZoneService? timeZoneService = null)
     {
         _context = context;
         _tenantContext = tenantContext;
+        _timeZoneService = timeZoneService;
     }
 
     private Guid ResolveTenantId()
@@ -36,7 +41,7 @@ public class ReturnInvoiceNumberGenerator : IReturnInvoiceNumberGenerator
     public async Task<string> GenerateReturnNumberAsync(CancellationToken cancellationToken = default)
     {
         var tenantId = ResolveTenantId();
-        var cairoZone = GetSimpleReceiptQueryHandler.GetCairoTimeZone();
+        var cairoZone = _timeZoneService?.GetCairoTimeZone() ?? GetSimpleReceiptQueryHandler.GetCairoTimeZone();
         var cairoNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, cairoZone);
         var datePrefix = cairoNow.ToString("yyyyMMdd");
 

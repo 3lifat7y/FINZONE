@@ -12,13 +12,18 @@ public class PurchaseInvoiceItem : BaseEntity<int>, ITenantEntity
     public int PurchaseInvoiceId { get; private set; }
     public int ProductId { get; private set; }
     public string ProductNameSnapshot { get; private set; } = string.Empty;
-    public int Quantity { get; private set; }
+    public decimal Quantity { get; private set; }
     public decimal ActualPurchasePricePerUnit { get; private set; }
     public decimal LineTotal { get; private set; }
+    public int? ProductVariantId { get; private set; }
+    public string? BatchNumber { get; private set; }
+    public DateTime? ExpiryDate { get; private set; }
+    public string? SerialNumbersJson { get; private set; }
 
     // Navigation properties
     public virtual PurchaseInvoice? PurchaseInvoice { get; private set; }
     public virtual Product? Product { get; private set; }
+    public virtual ProductVariant? ProductVariant { get; private set; }
 
     // EF Core parameterless constructor
     protected PurchaseInvoiceItem() { }
@@ -26,8 +31,12 @@ public class PurchaseInvoiceItem : BaseEntity<int>, ITenantEntity
     public PurchaseInvoiceItem(
         int productId,
         string productNameSnapshot,
-        int quantity,
-        decimal actualPurchasePricePerUnit)
+        decimal quantity,
+        decimal actualPurchasePricePerUnit,
+        int? productVariantId = null,
+        string? batchNumber = null,
+        DateTime? expiryDate = null,
+        string? serialNumbersJson = null)
     {
         if (productId <= 0)
         {
@@ -39,12 +48,12 @@ public class PurchaseInvoiceItem : BaseEntity<int>, ITenantEntity
             throw new BusinessRuleValidationException("PRODUCT_NAME_SNAPSHOT_REQUIRED", "Product name snapshot is required.");
         }
 
-        if (quantity <= 0)
+        if (quantity <= 0m)
         {
             throw new BusinessRuleValidationException("INVALID_QUANTITY", "Purchase item quantity must be greater than zero.");
         }
 
-        if (actualPurchasePricePerUnit < 0)
+        if (actualPurchasePricePerUnit < 0m)
         {
             throw new BusinessRuleValidationException("INVALID_PURCHASE_PRICE", "Actual purchase price per unit cannot be negative.");
         }
@@ -53,23 +62,27 @@ public class PurchaseInvoiceItem : BaseEntity<int>, ITenantEntity
         ProductNameSnapshot = productNameSnapshot.Trim();
         Quantity = quantity;
         ActualPurchasePricePerUnit = actualPurchasePricePerUnit;
-        LineTotal = quantity * actualPurchasePricePerUnit;
+        LineTotal = Math.Round(quantity * actualPurchasePricePerUnit, 2, MidpointRounding.AwayFromZero);
+        ProductVariantId = productVariantId;
+        BatchNumber = string.IsNullOrWhiteSpace(batchNumber) ? null : batchNumber.Trim();
+        ExpiryDate = expiryDate?.Date;
+        SerialNumbersJson = string.IsNullOrWhiteSpace(serialNumbersJson) ? null : serialNumbersJson.Trim();
     }
 
-    public void UpdateLine(int quantity, decimal actualPurchasePricePerUnit)
+    public void UpdateLine(decimal quantity, decimal actualPurchasePricePerUnit)
     {
-        if (quantity <= 0)
+        if (quantity <= 0m)
         {
             throw new BusinessRuleValidationException("INVALID_QUANTITY", "Purchase item quantity must be greater than zero.");
         }
 
-        if (actualPurchasePricePerUnit < 0)
+        if (actualPurchasePricePerUnit < 0m)
         {
             throw new BusinessRuleValidationException("INVALID_PURCHASE_PRICE", "Actual purchase price per unit cannot be negative.");
         }
 
         Quantity = quantity;
         ActualPurchasePricePerUnit = actualPurchasePricePerUnit;
-        LineTotal = quantity * actualPurchasePricePerUnit;
+        LineTotal = Math.Round(quantity * actualPurchasePricePerUnit, 2, MidpointRounding.AwayFromZero);
     }
 }

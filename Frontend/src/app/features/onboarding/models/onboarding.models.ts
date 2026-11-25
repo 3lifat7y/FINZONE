@@ -107,4 +107,6 @@ export interface TenantProvisioningResult {
   assignedSections: string[];
   sessionId: string;
   availableStores: UserStoreDto[];
+  currency?: string;
+  timezone?: string;
 }

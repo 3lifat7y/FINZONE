@@ -1,16 +1,29 @@
 namespace PosSystem.Application.Features.Pos.DTOs;
 
-public record DraftItemInput(int ProductId, int QuantitySold);
+public record DraftItemInput(
+    int ProductId,
+    decimal QuantitySold,
+    string? AttributesJson = null,
+    decimal? UnitSellingPriceOverride = null,
+    int? ProductVariantId = null,
+    string? SerialNumber = null,
+    string? BatchNumber = null,
+    decimal? UnitRate = null);
 
 public record PaymentInput(decimal Amount, string PaymentMethod);
 
 public record SalesInvoiceDraftItemDto(
     int ProductId,
     string ProductName,
-    int QuantitySold,
+    decimal QuantitySold,
     decimal SellingPricePerUnit,
     decimal LineTotal,
-    string? BarcodeNumber = null);
+    string? BarcodeNumber = null,
+    string? AttributesJson = null,
+    int? ProductVariantId = null,
+    string? SerialNumber = null,
+    string? BatchNumber = null,
+    decimal? UnitRate = null);
 
 public record SalesInvoiceDraftDto(
     int Id,
@@ -20,7 +33,9 @@ public record SalesInvoiceDraftDto(
     decimal TotalAmount,
     IReadOnlyList<SalesInvoiceDraftItemDto> Items,
     DateTime CreatedAtUtc,
-    string? CustomerPhoneNumber = null);
+    string? CustomerPhoneNumber = null,
+    string? OrderType = null,
+    string? Notes = null);
 
 public record SalesInvoiceDraftSummaryDto(
     int Id,
@@ -29,7 +44,8 @@ public record SalesInvoiceDraftSummaryDto(
     string? CustomerName,
     decimal TotalAmount,
     int TotalItems,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    string? OrderType = null);
 
 public record CompleteSaleResultDto(
     int Id,
@@ -65,12 +81,15 @@ public record SimpleSalesReceiptDto(
     IReadOnlyList<ReceiptItemDto> Items,
     decimal TotalAmount,
     decimal PaidAmount,
-    decimal RemainingAmount);
+    decimal RemainingAmount,
+    string? OrderType = null,
+    string? Notes = null);
 
 public record ReceiptItemDto(
     string ProductName,
-    int Quantity,
-    decimal UnitSellingPrice);
+    decimal Quantity,
+    decimal UnitSellingPrice,
+    string? AttributesJson = null);
 
 public record DailySalesSummaryDto(
     string DateLocal,
@@ -79,7 +98,18 @@ public record DailySalesSummaryDto(
     decimal TotalRemainingAmount,
     int TotalInvoicesCount,
     decimal CashPaymentsTotal,
-    decimal ElectronicWalletPaymentsTotal);
+    decimal ElectronicWalletPaymentsTotal,
+    decimal? TotalCost = null,
+    decimal? TotalProfit = null,
+    decimal? ProfitMarginPercentage = null);
+
+public record LowStockAlertItemDto(
+    int ProductId,
+    string ProductName,
+    decimal AvailableQuantity,
+    string? CategoryName,
+    string? SupplierName,
+    decimal SellingPrice);
 
 public record SalesInvoiceSummaryDto(
     int Id,

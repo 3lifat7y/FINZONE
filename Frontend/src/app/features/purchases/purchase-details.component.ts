@@ -11,6 +11,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Purchase Invoice Details & Audit View Component
  * Displays the complete frozen snapshot of a supplier purchase invoice.
@@ -29,8 +30,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
     ButtonComponent,
     BadgeComponent,
     LoadingSpinnerComponent,
-    PurchaseCancelModalComponent
-  ],
+    PurchaseCancelModalComponent, StoreCurrencyPipe],
   template: `
     <div class="max-w-5xl mx-auto space-y-6 select-none" dir="rtl">
       <!-- Breadcrumb / Header Bar -->
@@ -209,7 +209,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
             <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
               <span class="text-[#B9AFC2] text-[11px]">إجمالي القيمة:</span>
               <p class="font-bold text-[#F2BE45] text-sm font-mono">
-                {{ invoice()?.totalAmount | number:'1.2-2' }} ج.م
+                {{ invoice()?.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}
               </p>
             </div>
 
@@ -273,10 +273,10 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                       {{ item.quantity }} عبوة
                     </td>
                     <td class="px-4 py-3 font-mono text-[#D99B32]">
-                      {{ item.actualPurchasePricePerUnit | number:'1.2-2' }} ج.م
+                      {{ item.actualPurchasePricePerUnit | number:'1.2-2' }} {{ '' | storeCurrency }}
                     </td>
                     <td class="px-4 py-3 font-bold text-[#F4EFF8] font-mono">
-                      {{ item.lineTotal | number:'1.2-2' }} ج.م
+                      {{ item.lineTotal | number:'1.2-2' }} {{ '' | storeCurrency }}
                     </td>
                   </tr>
                 }
@@ -288,7 +288,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
           <div class="flex items-center justify-between p-4 rounded-xl bg-[#30213D]/40 border border-[#453157] text-xs">
             <span class="text-[#B9AFC2]">إجمالي القيمة المسددة للمورد عن هذه الفاتورة:</span>
             <span class="text-lg font-bold text-[#F2BE45] font-mono">
-              {{ invoice()?.totalAmount | number:'1.2-2' }} ج.م
+              {{ invoice()?.totalAmount | number:'1.2-2' }} {{ '' | storeCurrency }}
             </span>
           </div>
         </div>

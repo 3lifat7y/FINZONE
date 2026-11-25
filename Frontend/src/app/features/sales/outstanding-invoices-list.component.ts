@@ -11,6 +11,7 @@ import { SalesCreditService } from '../../core/services/sales-credit.service';
 import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Outstanding Sales Invoices & Credit List Screen
  * Displays completed sales invoices that carry an unpaid or partially paid balance (remainingAmount > 0).
@@ -25,8 +26,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     DecimalPipe,
     FormsModule,
     RouterLink,
-    CopyInvoiceButtonComponent
-  ],
+    CopyInvoiceButtonComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-4" dir="rtl">
       <!-- Screen Header -->
@@ -67,7 +67,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <span class="text-2xl lg:text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
               {{ totalOutstandingAmount() | number:'1.2-2' }}
             </span>
-            <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
+            <span class="text-sm font-bold text-[#D99B32]">{{ '' | storeCurrency }}</span>
           </div>
         </div>
 
@@ -192,14 +192,14 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                       {{ inv.customerName || 'عميل نقدي (معلق)' }}
                     </td>
                     <td class="px-4 py-3.5 text-center font-mono font-bold text-[#F4EFF8]">
-                      {{ inv.totalAmount | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">ج.م</span>
+                      {{ inv.totalAmount | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">{{ '' | storeCurrency }}</span>
                     </td>
                     <td class="px-4 py-3.5 text-center font-mono text-[#4ADE80]">
-                      {{ inv.paidAmount | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">ج.م</span>
+                      {{ inv.paidAmount | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">{{ '' | storeCurrency }}</span>
                     </td>
                     <!-- Highlighted Remaining Amount Column -->
                     <td class="px-4 py-3.5 text-center font-mono font-black text-sm text-[#FCD34D]">
-                      {{ inv.remainingAmount | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
+                      {{ inv.remainingAmount | number:'1.2-2' }} <span class="text-[10px]">{{ '' | storeCurrency }}</span>
                     </td>
                     <td class="px-4 py-3.5 text-center">
                       @if (inv.paymentStatus === 'PartiallyPaid') {

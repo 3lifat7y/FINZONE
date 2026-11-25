@@ -30,6 +30,7 @@ public class TerminalSessionMiddleware
 
                 // Endpoints permitted even when terminal is locked
                 var isExemptEndpoint = path.EndsWith("/auth/unlock-terminal") ||
+                                       path.EndsWith("/auth/unlock-terminal-with-password") ||
                                        path.EndsWith("/auth/revoke-session") ||
                                        path.EndsWith("/auth/terminal-status") ||
                                        path.EndsWith("/auth/me");

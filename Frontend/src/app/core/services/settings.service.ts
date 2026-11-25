@@ -2,15 +2,18 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap, catchError, throwError, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { TenantStateService } from './tenant-state.service';
 import {
   ChangePinRequest,
   UserProfileDto,
   SystemHealthDto,
   AutoLockSettingDto,
-  UpdateAutoLockSettingRequest
+  UpdateAutoLockSettingRequest,
+  StorePreferencesDto,
+  UpdateStorePreferencesRequest
 } from '../models/settings.models';
 
-export type { ChangePinRequest, UserProfileDto, SystemHealthDto, AutoLockSettingDto, UpdateAutoLockSettingRequest };
+export type { ChangePinRequest, UserProfileDto, SystemHealthDto, AutoLockSettingDto, UpdateAutoLockSettingRequest, StorePreferencesDto, UpdateStorePreferencesRequest };
 
 /**
  * System Settings & Security Service
@@ -23,6 +26,7 @@ export type { ChangePinRequest, UserProfileDto, SystemHealthDto, AutoLockSetting
 })
 export class SettingsService {
   private readonly http = inject(HttpClient);
+  private readonly tenantState = inject(TenantStateService, { optional: true });
   private readonly endpoint = `${environment.apiBaseUrl}/settings`;
   private readonly authEndpoint = `${environment.apiBaseUrl}/auth`;
 
@@ -56,6 +60,27 @@ export class SettingsService {
   updateAutoLockSetting(minutes: number): Observable<AutoLockSettingDto> {
     const payload: UpdateAutoLockSettingRequest = { autoLockTimeoutMinutes: minutes };
     return this.http.put<AutoLockSettingDto>(`${this.endpoint}/auto-lock`, payload);
+  }
+
+  getStorePreferences(): Observable<StorePreferencesDto> {
+    return this.http.get<StorePreferencesDto>(`${this.endpoint}/store-preferences`).pipe(
+      tap((prefs) => {
+        if (prefs) {
+          this.tenantState?.setPreferences(prefs.currency, prefs.timezone);
+        }
+      })
+    );
+  }
+
+  updateStorePreferences(currency: string, timezone: string): Observable<StorePreferencesDto> {
+    const payload: UpdateStorePreferencesRequest = { currency, timezone };
+    return this.http.put<StorePreferencesDto>(`${this.endpoint}/store-preferences`, payload).pipe(
+      tap((prefs) => {
+        if (prefs) {
+          this.tenantState?.setPreferences(prefs.currency, prefs.timezone);
+        }
+      })
+    );
   }
 
   /**

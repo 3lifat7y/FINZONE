@@ -34,3 +34,13 @@ export interface SystemHealthDto {
   timestamp: string;
   version: string;
 }
+
+export interface StorePreferencesDto {
+  currency: string;
+  timezone: string;
+}
+
+export interface UpdateStorePreferencesRequest {
+  currency: string;
+  timezone: string;
+}

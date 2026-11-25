@@ -32,6 +32,7 @@ public class SalesInvoiceItemConfiguration : IEntityTypeConfiguration<SalesInvoi
             .IsRequired();
 
         builder.Property(i => i.QuantitySold)
+            .HasPrecision(18, 3)
             .IsRequired();
 
         builder.Property(i => i.SellingPricePerUnit)
@@ -45,6 +46,22 @@ public class SalesInvoiceItemConfiguration : IEntityTypeConfiguration<SalesInvoi
         builder.Property(i => i.UnitPurchaseCost)
             .HasPrecision(18, 4)
             .IsRequired(false);
+
+        builder.Property(i => i.AttributesJson)
+            .HasMaxLength(2048)
+            .IsRequired(false);
+
+        builder.Property(i => i.ProductVariantId).IsRequired(false);
+        builder.Property(i => i.SerialNumber).HasMaxLength(120).IsRequired(false);
+        builder.Property(i => i.BatchNumber).HasMaxLength(100).IsRequired(false);
+        builder.Property(i => i.UnitRate).HasPrecision(18, 4).IsRequired(false);
+
+        builder.HasOne(i => i.ProductVariant)
+            .WithMany()
+            .HasForeignKey(i => new { i.TenantId, i.ProductVariantId })
+            .HasPrincipalKey(v => new { v.TenantId, v.Id })
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasQueryFilter(i => !i.SalesInvoice!.IsDeleted);
 

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Application.Features.Products.Common;
 using PosSystem.Application.Features.Products.DTOs;
 
 namespace PosSystem.Application.Features.Products.Queries.GetProducts;
@@ -45,22 +46,45 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, IReadOn
                                      (p.Barcode != null && p.Barcode.BarcodeNumber.Contains(search)));
         }
 
-        return await query
+        var rows = await query
             .OrderBy(p => p.Name)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.CategoryId,
+                CategoryName = p.Category != null ? p.Category.Name : null,
+                p.SupplierId,
+                SupplierName = p.Supplier != null ? p.Supplier.Name : null,
+                p.DefaultPurchasePrice,
+                p.SellingPrice,
+                BarcodeNumber = p.Barcode != null ? p.Barcode.BarcodeNumber : null,
+                p.CreatedAtUtc,
+                p.LastModifiedAtUtc,
+                BarcodeFormat = p.Barcode != null ? p.Barcode.BarcodeFormat : null,
+                BarcodeSource = p.Barcode != null ? p.Barcode.Source : null,
+                p.AttributesJson
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
             .Select(p => new ProductDto(
                 p.Id,
                 p.Name,
                 p.CategoryId,
-                p.Category != null ? p.Category.Name : null,
+                p.CategoryName,
                 p.SupplierId,
-                p.Supplier != null ? p.Supplier.Name : null,
+                p.SupplierName,
                 p.DefaultPurchasePrice,
                 p.SellingPrice,
-                p.Barcode != null ? p.Barcode.BarcodeNumber : null,
+                p.BarcodeNumber,
                 p.CreatedAtUtc,
                 p.LastModifiedAtUtc,
-                p.Barcode != null ? p.Barcode.BarcodeFormat : null,
-                p.Barcode != null ? p.Barcode.Source : null))
-            .ToListAsync(cancellationToken);
+                p.BarcodeFormat,
+                p.BarcodeSource,
+                p.AttributesJson,
+                ProductAttributesSchema.ExtractProductKind(p.AttributesJson),
+                ProductAttributesSchema.ExtractAllowOpenPrice(p.AttributesJson)))
+            .ToList();
     }
 }

@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Application.Features.Products.Common;
 using PosSystem.Application.Features.Returns.DTOs;
 using PosSystem.Domain.Constants;
 using PosSystem.Domain.Entities;
@@ -13,7 +14,8 @@ public record ProcessSaleReturnCommand(
     int SalesInvoiceId,
     string RefundPaymentMethod,
     string? Reason,
-    List<ProcessReturnItemInput> Items) : IRequest<SaleReturnResultDto>;
+    List<ProcessReturnItemInput> Items,
+    bool? ManagerOverride = null) : IRequest<SaleReturnResultDto>;
 
 public class ProcessSaleReturnCommandValidator : AbstractValidator<ProcessSaleReturnCommand>
 {
@@ -42,7 +44,7 @@ public class ProcessSaleReturnCommandValidator : AbstractValidator<ProcessSaleRe
                     .WithMessage("Valid sales invoice item ID is required.");
 
                 item.RuleFor(i => i.QuantityReturned)
-                    .GreaterThan(0)
+                    .GreaterThan(0m)
                     .WithMessage("Quantity returned must be greater than zero.");
             });
         });
@@ -101,38 +103,52 @@ public class ProcessSaleReturnCommandHandler : IRequestHandler<ProcessSaleReturn
 
             var invoiceItemsMap = invoice.Items.ToDictionary(i => i.Id);
 
+            // Load products & serial units for industry-specific return policies
+            var productIds = invoice.Items.Select(i => i.ProductId).Distinct().ToList();
+            var productsMap = await _context.Products
+                .AsNoTracking()
+                .Where(p => productIds.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, cancellationToken);
+
             // Group requested items in case client sent duplicate line entries
             var requestedAggregated = request.Items
-                .GroupBy(i => i.SalesInvoiceItemId)
+                .GroupBy(i => new { i.SalesInvoiceItemId, Serial = i.SerialNumber?.Trim().ToUpperInvariant(), i.Disposition })
                 .Select(g => new
                 {
-                    SalesInvoiceItemId = g.Key,
+                    SalesInvoiceItemId = g.Key.SalesInvoiceItemId,
+                    SerialNumber = g.Key.Serial,
+                    Disposition = g.Key.Disposition,
                     QuantityReturned = g.Sum(x => x.QuantityReturned)
                 })
                 .ToList();
 
-            foreach (var req in requestedAggregated)
+            // Also verify cumulative per SalesInvoiceItemId doesn't exceed eligibleQty
+            foreach (var itemGroup in requestedAggregated.GroupBy(x => x.SalesInvoiceItemId))
             {
-                if (!invoiceItemsMap.TryGetValue(req.SalesInvoiceItemId, out var originalItem))
+                if (!invoiceItemsMap.TryGetValue(itemGroup.Key, out var originalItem))
                 {
                     throw new BusinessRuleValidationException(
                         "INVALID_INVOICE_ITEM",
-                        $"Invoice item with ID {req.SalesInvoiceItemId} does not belong to invoice {invoice.InvoiceNumber}.");
+                        $"Invoice item with ID {itemGroup.Key} does not belong to invoice {invoice.InvoiceNumber}.");
                 }
 
-                var alreadyReturned = previousReturns.TryGetValue(req.SalesInvoiceItemId, out var returnedCount) ? returnedCount : 0;
+                var alreadyReturned = previousReturns.TryGetValue(itemGroup.Key, out var returnedCount) ? returnedCount : 0m;
                 var eligibleQty = originalItem.QuantitySold - alreadyReturned;
+                var totalRequestedForItem = itemGroup.Sum(x => x.QuantityReturned);
 
-                if (req.QuantityReturned > eligibleQty)
+                if (totalRequestedForItem > eligibleQty)
                 {
                     throw new BusinessRuleValidationException(
                         "OVER_RETURN_PREVENTED",
-                        $"Return quantity ({req.QuantityReturned}) exceeds eligible return quantity ({eligibleQty}) for product '{originalItem.ProductNameSnapshot}'.");
+                        $"Return quantity ({totalRequestedForItem}) exceeds eligible return quantity ({eligibleQty}) for product '{originalItem.ProductNameSnapshot}'.");
                 }
             }
 
             var returnNumber = await _returnNumberGenerator.GenerateReturnNumberAsync(cancellationToken);
             var cashierUserId = _currentUserService.UserId ?? 1;
+            var currentRole = _currentUserService.Role;
+            var isManager = string.Equals(currentRole, StoreRoles.TenantOwner, StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(currentRole, Roles.Admin, StringComparison.OrdinalIgnoreCase);
             var now = DateTime.UtcNow;
 
             var returnEntity = new Return(
@@ -143,18 +159,114 @@ public class ProcessSaleReturnCommandHandler : IRequestHandler<ProcessSaleReturn
                 request.RefundPaymentMethod,
                 request.Reason);
 
+            var restoredUnitsCount = 0;
+
             foreach (var req in requestedAggregated)
             {
                 var originalItem = invoiceItemsMap[req.SalesInvoiceItemId];
+                productsMap.TryGetValue(originalItem.ProductId, out var prod);
+                var prodAttrs = prod?.AttributesJson;
+
+                // 1. Restaurant policy (Sub-Phase 4.1): Prepared dishes become Waste and never restore sellable stock
+                var isMenuDish = ProductAttributesSchema.ExtractProductKind(prodAttrs ?? originalItem.AttributesJson) == ProductAttributesSchema.ProductKindMenuDish;
+                var isService = prod?.IsService == true || ProductAttributesSchema.ExtractProductKind(prodAttrs ?? originalItem.AttributesJson) == ProductAttributesSchema.ProductKindService;
+
+                // 2. Pharmacy policy (Sub-Phase 4.4): Cold-chain / injection items require Admin/TenantOwner approval
+                var isColdChain = ProductAttributesSchema.IsColdChainOrInjection(prodAttrs);
+                if (isColdChain && (!isManager || request.ManagerOverride != true))
+                {
+                    throw new BusinessRuleValidationException(
+                        "COLD_CHAIN_MANAGER_REQUIRED",
+                        $"الصنف الدوائي '{originalItem.ProductNameSnapshot}' يخضع لسلسلة التبريد/الحقن ولا يُسمح بإرجاعه تلقائياً إلا بموافقة المدير.");
+                }
+
+                // 3. Electronics policy (Sub-Phase 4.5): Serial verification & intact vs defective state
+                var (origAttrSerial, origAttrImei) = ProductAttributesSchema.ExtractSerialOrImei(originalItem.AttributesJson);
+                var expectedSerial = originalItem.SerialNumber ?? origAttrSerial ?? origAttrImei;
+                var requiresSerial = ProductAttributesSchema.RequiresSerial(prodAttrs) || !string.IsNullOrWhiteSpace(expectedSerial);
+
+                string? resolvedSerial = req.SerialNumber;
+                if (requiresSerial)
+                {
+                    if (string.IsNullOrWhiteSpace(resolvedSerial))
+                    {
+                        throw new BusinessRuleValidationException(
+                            "SERIAL_RETURN_REQUIRED",
+                            $"يرجى مسح وإدخال رقم السيريال للجهاز '{originalItem.ProductNameSnapshot}' قبل إتمام الإرجاع.");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(expectedSerial) &&
+                        !string.Equals(resolvedSerial, expectedSerial, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new BusinessRuleValidationException(
+                            "SERIAL_RETURN_MISMATCH",
+                            $"رقم السيريال المدخل '{resolvedSerial}' غير مطابق للسيريال المباع في الفاتورة ('{expectedSerial}').");
+                    }
+                }
+
+                var disposition = ReturnDisposition.Restock;
+                var restock = true;
+
+                if (isMenuDish)
+                {
+                    disposition = ReturnDisposition.Waste;
+                    restock = false;
+                }
+                else if (isService)
+                {
+                    disposition = ReturnDisposition.Restock;
+                    restock = false;
+                }
+                else if (!string.IsNullOrWhiteSpace(req.Disposition) && ReturnDisposition.All.Contains(req.Disposition.Trim()))
+                {
+                    disposition = req.Disposition.Trim();
+                    restock = disposition == ReturnDisposition.Restock || disposition == ReturnDisposition.Exchange;
+                }
+
+                if (!string.IsNullOrWhiteSpace(resolvedSerial))
+                {
+                    var serialUnit = await _context.InventorySerialUnits
+                        .FirstOrDefaultAsync(u => u.SerialNumber == resolvedSerial, cancellationToken);
+                    if (serialUnit != null)
+                    {
+                        var targetSerialStatus = disposition == ReturnDisposition.Defective
+                            ? SerialUnitStatus.Defective
+                            : SerialUnitStatus.InStock;
+                        serialUnit.MarkReturned(targetSerialStatus, request.Reason);
+                    }
+                }
+
                 returnEntity.AddItem(
                     originalItem.Id,
                     originalItem.ProductId,
                     originalItem.ProductNameSnapshot,
                     req.QuantityReturned,
-                    originalItem.SellingPricePerUnit);
+                    originalItem.SellingPricePerUnit,
+                    originalItem.ProductVariantId,
+                    resolvedSerial,
+                    disposition,
+                    restock);
 
-                // Increment stock atomically
-                await _inventoryService.InitializeOrIncrementStockAsync(originalItem.ProductId, req.QuantityReturned, cancellationToken);
+                if (restock)
+                {
+                    // Restore physical stock (variant-aware for Fashion Sub-Phase 4.3)
+                    await _inventoryService.InitializeOrIncrementStockAsync(
+                        originalItem.ProductId,
+                        req.QuantityReturned,
+                        originalItem.ProductVariantId,
+                        cancellationToken);
+                    restoredUnitsCount++;
+
+                    // Restore batch balance if batch-tracked (Sub-Phases 4.2 & 4.4)
+                    if (!string.IsNullOrWhiteSpace(originalItem.BatchNumber))
+                    {
+                        var batch = await _context.InventoryBatches
+                            .FirstOrDefaultAsync(b =>
+                                b.ProductId == originalItem.ProductId &&
+                                b.BatchNumber == originalItem.BatchNumber, cancellationToken);
+                        batch?.Restore(req.QuantityReturned);
+                    }
+                }
             }
 
             var totalReturnValue = returnEntity.TotalRefundAmount;

@@ -39,7 +39,7 @@ import {
       dir="rtl"
       role="dialog"
       aria-modal="true"
-      aria-label="مسح باركود العطر بالكاميرا"
+      aria-label="مسح باركود الصنف بالكاميرا"
     >
       <!-- TOP CONTROL BAR -->
       <div class="flex items-center justify-between px-4 py-3 bg-[#171020]/95 backdrop-blur-md border-b border-[#453157] z-20 flex-shrink-0">
@@ -51,7 +51,7 @@ import {
             </svg>
           </div>
           <div>
-            <h2 class="text-xs sm:text-sm font-bold text-[#F4EFF8] leading-tight">مسح باركود العطر بالكاميرا</h2>
+            <h2 class="text-xs sm:text-sm font-bold text-[#F4EFF8] leading-tight">مسح باركود الصنف بالكاميرا</h2>
             <p class="text-[10px] text-[#B9AFC2]">وجّه الكاميرا نحو باركود الصنف ليتم مسحه تلقائياً</p>
           </div>
         </div>

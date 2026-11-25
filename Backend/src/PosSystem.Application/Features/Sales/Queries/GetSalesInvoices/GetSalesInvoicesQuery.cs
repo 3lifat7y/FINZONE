@@ -128,8 +128,8 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
                 }
                 else
                 {
-                    var returnedQty = returnsByItem.GetValueOrDefault(item.Id, 0);
-                    var netQty = Math.Max(0, item.QuantitySold - returnedQty);
+                    var returnedQty = returnsByItem.GetValueOrDefault(item.Id, 0m);
+                    var netQty = Math.Max(0m, item.QuantitySold - returnedQty);
                     invoiceProfit += (item.SellingPricePerUnit - item.UnitPurchaseCost.Value) * netQty;
                 }
             }

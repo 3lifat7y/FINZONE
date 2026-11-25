@@ -209,7 +209,15 @@ public class ModularArchitectureTests
             nameof(ReturnItem),
             nameof(Barcode),
             nameof(BarcodeHistory),
-            nameof(BarcodeReservation)
+            nameof(BarcodeReservation),
+            nameof(RestaurantTable),
+            nameof(KitchenOrderTicket),
+            nameof(RestaurantModifierGroup),
+            nameof(RestaurantModifierOption),
+            nameof(InventoryBatch),
+            nameof(PromotionRule),
+            nameof(ProductVariant),
+            nameof(InventorySerialUnit)
         };
 
         var allowedModuleEntities = new HashSet<string>(identityEntities.Concat(posEntities));

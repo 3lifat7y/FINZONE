@@ -148,4 +148,24 @@ describe('ProductDetailsComponent', () => {
 
     expect(productsServiceSpy.getProductById).toHaveBeenCalledWith(1);
   });
+
+  it('should render specialized industry attributes card and DEC-11 exemption badge for MenuDish', () => {
+    component.product.set({
+      ...mockProduct,
+      name: 'Double Cheeseburger',
+      productKind: 'MenuDish',
+      attributesJson: JSON.stringify({
+        productKind: 'MenuDish',
+        preparationStation: 'Grill',
+        sizes: [{ name: 'جامبو', extraPrice: 35 }]
+      })
+    });
+    component.stock.set(null);
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-testid="product-attributes-card"]')).toBeTruthy();
+    expect(el.textContent).toContain('مشويات');
+    expect(el.textContent).toContain('معفى من DEC-11');
+  });
 });

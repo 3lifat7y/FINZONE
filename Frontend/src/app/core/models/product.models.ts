@@ -17,6 +17,9 @@ export interface ProductDto {
   barcodeSource?: string | null;
   createdAtUtc: string;
   lastModifiedAtUtc: string | null;
+  attributesJson?: string | null;
+  productKind?: 'StockItem' | 'MenuDish' | 'Service' | null;
+  allowOpenPrice?: boolean;
 }
 
 export interface CreateProductRequest {
@@ -25,6 +28,10 @@ export interface CreateProductRequest {
   supplierId: number | null;
   defaultPurchasePrice: number;
   sellingPrice: number;
+  attributesJson?: string | null;
+  productKind?: 'StockItem' | 'MenuDish' | 'Service' | null;
+  externalBarcode?: string | null;
+  allowOpenPrice?: boolean;
 }
 
 export interface UpdateProductRequest {
@@ -33,6 +40,9 @@ export interface UpdateProductRequest {
   supplierId: number | null;
   defaultPurchasePrice: number;
   sellingPrice: number;
+  attributesJson?: string | null;
+  productKind?: 'StockItem' | 'MenuDish' | 'Service' | null;
+  allowOpenPrice?: boolean;
 }
 
 export interface BarcodeDto {
@@ -51,6 +61,7 @@ export interface BarcodeLabelDto {
   barcodeNumber: string;
   barcodeFormat?: string | null;
   barcodeSource?: string | null;
+  attributesJson?: string | null;
 }
 
 export interface GenerateBarcodeRequest {

@@ -16,15 +16,18 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
     private readonly IApplicationDbContext _context;
     private readonly ITenantContext? _tenantContext;
     private readonly ISalesVisibilityService? _salesVisibilityService;
+    private readonly ITimeZoneService? _timeZoneService;
 
     public GetSimpleReceiptQueryHandler(
         IApplicationDbContext context,
         ITenantContext? tenantContext = null,
-        ISalesVisibilityService? salesVisibilityService = null)
+        ISalesVisibilityService? salesVisibilityService = null,
+        ITimeZoneService? timeZoneService = null)
     {
         _context = context;
         _tenantContext = tenantContext;
         _salesVisibilityService = salesVisibilityService;
+        _timeZoneService = timeZoneService;
     }
 
     public async Task<SimpleSalesReceiptDto> Handle(GetSimpleReceiptQuery request, CancellationToken cancellationToken)
@@ -54,7 +57,7 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
         }
 
         var targetTenantId = invoice.TenantId != Guid.Empty ? invoice.TenantId : (_tenantContext?.TenantId ?? Guid.Empty);
-        string storeName = "MONO";
+        string storeName = "نقطة البيع";
         if (targetTenantId != Guid.Empty)
         {
             var tenant = await _context.Tenants
@@ -63,12 +66,12 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
                 .FirstOrDefaultAsync(t => t.Id == targetTenantId, cancellationToken);
             if (!string.IsNullOrWhiteSpace(tenant?.Name))
             {
-                storeName = tenant.Name;
+                storeName = tenant.Name.Trim();
             }
         }
 
-        // Convert UTC timestamp to Cairo local time (Africa/Cairo / Egypt Standard Time)
-        var cairoZone = GetCairoTimeZone();
+        // Convert UTC timestamp to tenant local time
+        var cairoZone = _timeZoneService?.GetCairoTimeZone() ?? GetCairoTimeZone();
         var utcTimestamp = invoice.CompletedAtUtc ?? invoice.InvoiceDate;
         var cairoDateTime = TimeZoneInfo.ConvertTimeFromUtc(utcTimestamp, cairoZone);
         var dateTimeLocal = cairoDateTime.ToString("yyyy-MM-dd hh:mm tt", CultureInfo.InvariantCulture);
@@ -78,7 +81,8 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
             .Select(i => new ReceiptItemDto(
                 i.ProductNameSnapshot,
                 i.QuantitySold,
-                i.SellingPricePerUnit))
+                i.SellingPricePerUnit,
+                i.AttributesJson))
             .ToList();
 
         return new SimpleSalesReceiptDto(
@@ -88,7 +92,9 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
             receiptItems,
             invoice.TotalAmount,
             invoice.PaidAmount,
-            invoice.RemainingAmount);
+            invoice.RemainingAmount,
+            invoice.OrderType,
+            invoice.Notes);
     }
 
     public static TimeZoneInfo GetCairoTimeZone()

@@ -11,7 +11,11 @@ namespace PosSystem.Application.Features.Customers.Commands.CreateCustomer;
 public record CreateCustomerCommand(
     string Name,
     string PhoneNumber,
-    decimal InitialBalance = 0m) : IRequest<CustomerDto>;
+    decimal InitialBalance = 0m,
+    string? Allergies = null,
+    string? ChronicConditions = null,
+    string? InsuranceProvider = null,
+    decimal? DiscountRate = null) : IRequest<CustomerDto>;
 
 public class CreateCustomerCommandValidator : AbstractValidator<CreateCustomerCommand>
 {
@@ -26,6 +30,13 @@ public class CreateCustomerCommandValidator : AbstractValidator<CreateCustomerCo
             .NotEmpty().WithMessage("Phone number is required.")
             .MinimumLength(3).WithMessage("Phone number must be at least 3 characters.")
             .MaximumLength(20).WithMessage("Phone number cannot exceed 20 characters.");
+
+        When(x => x.DiscountRate.HasValue, () =>
+        {
+            RuleFor(x => x.DiscountRate!.Value)
+                .InclusiveBetween(0m, 100m)
+                .WithMessage("Discount rate must be between 0 and 100.");
+        });
     }
 }
 
@@ -58,7 +69,14 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
                 $"A customer with phone number '{trimmedPhone}' already exists.");
         }
 
-        var customer = new Customer(trimmedName, trimmedPhone, request.InitialBalance);
+        var customer = new Customer(
+            trimmedName,
+            trimmedPhone,
+            request.InitialBalance,
+            request.Allergies,
+            request.ChronicConditions,
+            request.InsuranceProvider,
+            request.DiscountRate);
         _context.Customers.Add(customer);
 
         var currentUserId = _currentUserService.UserId ?? 1;
@@ -85,6 +103,10 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
             customer.PhoneNumber,
             customer.OutstandingBalance,
             customer.CreatedAtUtc,
-            customer.LastModifiedAtUtc);
+            customer.LastModifiedAtUtc,
+            customer.Allergies,
+            customer.ChronicConditions,
+            customer.InsuranceProvider,
+            customer.DiscountRate);
     }
 }

@@ -11,6 +11,7 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
 import { CustomerCreateEditModalComponent } from './customer-create-edit-modal.component';
 import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adjustment-modal.component';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Customer Profile & Balance Audit History Screen
  * Exposes customer contact details, real-time independent account balance,
@@ -25,8 +26,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
     DecimalPipe,
     RouterLink,
     CustomerCreateEditModalComponent,
-    CustomerBalanceAdjustmentModalComponent
-  ],
+    CustomerBalanceAdjustmentModalComponent, StoreCurrencyPipe],
   template: `
     <div class="space-y-4 max-w-5xl mx-auto" dir="rtl">
       <!-- Loading State -->
@@ -124,7 +124,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                 >
                   {{ customer()?.outstandingBalance | number:'1.2-2' }}
                 </span>
-                <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
+                <span class="text-sm font-bold text-[#D99B32]">{{ '' | storeCurrency }}</span>
                 @if ((customer()?.outstandingBalance ?? 0) > 0) {
                   <span class="text-xs text-[#FCD34D] font-bold">(مدين للمتجر)</span>
                 } @else if ((customer()?.outstandingBalance ?? 0) < 0) {
@@ -197,18 +197,18 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                         {{ adj.adjustedAtUtc | date:'dd/MM/yyyy, hh:mm a' }}
                       </td>
                       <td class="px-4 py-3 text-center font-mono text-[#B9AFC2]">
-                        {{ adj.balanceBefore | number:'1.2-2' }} ج.م
+                        {{ adj.balanceBefore | number:'1.2-2' }} {{ '' | storeCurrency }}
                       </td>
                       <!-- Adjustment Value with Sign -->
                       <td class="px-4 py-3 text-center font-mono font-bold">
                         @if (adj.adjustmentAmount > 0) {
-                          <span class="text-[#FCD34D]">+{{ adj.adjustmentAmount | number:'1.2-2' }} ج.م</span>
+                          <span class="text-[#FCD34D]">+{{ adj.adjustmentAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
                         } @else {
-                          <span class="text-[#4ADE80]">{{ adj.adjustmentAmount | number:'1.2-2' }} ج.م</span>
+                          <span class="text-[#4ADE80]">{{ adj.adjustmentAmount | number:'1.2-2' }} {{ '' | storeCurrency }}</span>
                         }
                       </td>
                       <td class="px-4 py-3 text-center font-mono font-black text-[#F2BE45]">
-                        {{ adj.balanceAfter | number:'1.2-2' }} ج.م
+                        {{ adj.balanceAfter | number:'1.2-2' }} {{ '' | storeCurrency }}
                       </td>
                       <td class="px-4 py-3 text-[#F4EFF8]">
                         {{ adj.reason }}

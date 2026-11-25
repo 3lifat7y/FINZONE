@@ -296,6 +296,9 @@ export class AuthService {
           this.sessionId.set(status.sessionId);
           this.tenantId.set(status.tenantId);
           this.tenantState?.setTenant(status.tenantId);
+          if (status.currency || status.timezone) {
+            this.tenantState?.setPreferences(status.currency, status.timezone);
+          }
           this.membershipId.set(status.membershipId);
           this.userId.set(status.userId);
           this.fullName.set(status.fullName);
@@ -511,6 +514,9 @@ export class AuthService {
     this.tokenStorage.setToken(token);
     this.tenantId.set(resolvedTenantId);
     this.tenantState?.setTenant(resolvedTenantId);
+    if (res.currency || res.timezone) {
+      this.tenantState?.setPreferences(res.currency, res.timezone);
+    }
     this.sessionId.set(resolvedSessionId);
     this.expiresAtUtc.set(res.expiresAtUtc);
 
@@ -724,6 +730,9 @@ export class AuthService {
     if (response.tenantId) {
       this.tenantId.set(response.tenantId);
       this.tenantState?.setTenant(response.tenantId);
+    }
+    if (response.currency || response.timezone) {
+      this.tenantState?.setPreferences(response.currency, response.timezone);
     }
     if (response.sessionId) {
       this.sessionId.set(response.sessionId);

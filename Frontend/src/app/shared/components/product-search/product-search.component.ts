@@ -22,10 +22,11 @@ import { ProductDto } from '../../../core/models/product.models';
 import { BarcodeLookupDto } from '../../../core/models/pos.models';
 import { CameraBarcodeScannerModalComponent } from '../camera-barcode-scanner/camera-barcode-scanner-modal.component';
 
+import { StoreCurrencyPipe } from '../../pipes/store-currency.pipe';
 /**
  * Convert BarcodeLookupDto to standard ProductDto
  */
-export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto {
+export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto & { scannedQuantity?: number; isScaleBarcode?: boolean } {
   return {
     id: lookup.productId,
     name: lookup.productName,
@@ -37,13 +38,17 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
     defaultPurchasePrice: lookup.defaultPurchasePrice,
     barcodeNumber: lookup.barcodeNumber,
     createdAtUtc: new Date().toISOString(),
-    lastModifiedAtUtc: null
+    lastModifiedAtUtc: null,
+    attributesJson: lookup.attributesJson ?? null,
+    scannedQuantity: lookup.scannedQuantity,
+    isScaleBarcode: lookup.isScaleBarcode
   };
 }
 
 export interface ProductSelectEvent {
   product: ProductDto;
   source: 'barcode' | 'manual';
+  quantity?: number;
 }
 
 /**
@@ -58,7 +63,7 @@ export interface ProductSelectEvent {
 @Component({
   selector: 'app-product-search',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe, CameraBarcodeScannerModalComponent],
+  imports: [CommonModule, FormsModule, DecimalPipe, CameraBarcodeScannerModalComponent, StoreCurrencyPipe],
   template: `
     <div class="relative w-full select-none" dir="rtl" #containerRef>
       <!-- Unified Input Container -->
@@ -100,6 +105,19 @@ export interface ProductSelectEvent {
           autocomplete="off"
           spellcheck="false"
         />
+
+        <!-- Active *Qty Multiplier Badge -->
+        @if (pendingMultiplier() > 1) {
+          <button
+            type="button"
+            (click)="pendingMultiplier.set(1)"
+            class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 font-mono font-black text-[11px] flex-shrink-0 cursor-pointer border border-amber-300 dark:border-amber-700"
+            title="اضغط لإلغاء مضاعف الكمية"
+            data-testid="qty-multiplier-badge"
+          >
+            ×{{ pendingMultiplier() }} ✕
+          </button>
+        }
 
         <!-- Clear Button -->
         @if (searchQuery().length > 0) {
@@ -209,12 +227,12 @@ export interface ProductSelectEvent {
                   <div class="text-left flex-shrink-0 pl-1">
                     @if (priceType === 'purchase') {
                       <div class="text-xs font-mono font-bold text-[#5A6860] dark:text-[#9BAAA0]">
-                        {{ item.defaultPurchasePrice | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
+                        {{ item.defaultPurchasePrice | number:'1.2-2' }} <span class="text-[10px]">{{ '' | storeCurrency }}</span>
                       </div>
                       <span class="text-[9px] text-[#8B9690]">سعر الشراء</span>
                     } @else if (priceType === 'selling') {
                       <div class="text-xs sm:text-sm font-mono font-black text-[#111315] dark:text-[#E9FF78]">
-                        {{ item.sellingPrice | number:'1.2-2' }} <span class="text-[10px] font-normal">ج.م</span>
+                        {{ item.sellingPrice | number:'1.2-2' }} <span class="text-[10px] font-normal">{{ '' | storeCurrency }}</span>
                       </div>
                       <span class="text-[9px] text-[#8B9690]">سعر البيع</span>
                     }
@@ -226,7 +244,7 @@ export interface ProductSelectEvent {
             <!-- Empty Results State -->
             <div class="p-6 text-center space-y-1.5 text-xs text-[#B9AFC2]">
               
-              <p class="font-bold text-[#F4EFF8]">لم يتم العثور على أي عطر يطابق "{{ searchQuery() }}"</p>
+              <p class="font-bold text-[#F4EFF8]">لم يتم العثور على أي صنف يطابق "{{ searchQuery() }}"</p>
               <p class="text-[11px] text-[#8E829B]">
                 تأكد من كتابة اسم الصنف أو مسح رمز الباركود المعتمد بشكل صحيح.
               </p>
@@ -244,7 +262,7 @@ export interface ProductSelectEvent {
   `]
 })
 export class ProductSearchComponent implements OnInit, OnDestroy {
-  @Input() placeholder: string = 'امسح باركود العطر أو اكتب اسمه للبحث والإضافة الفورية...';
+  @Input() placeholder: string = 'امسح باركود الصنف أو اكتب اسمه للبحث والإضافة الفورية...';
   @Input() autoClearOnSelect: boolean = true;
   @Input() priceType: 'selling' | 'purchase' | 'none' = 'selling';
   @Input() enableGlobalScanner: boolean = true;
@@ -257,6 +275,7 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
 
   @Output() productSelect = new EventEmitter<ProductDto>();
   @Output() productSelectEvent = new EventEmitter<ProductSelectEvent>();
+  @Output() productSelectWithQty = new EventEmitter<{ product: ProductDto; source: 'barcode' | 'manual'; quantity: number }>();
   @Output() unknownBarcode = new EventEmitter<string>();
   @Output() searchQueryChange = new EventEmitter<string>();
   @Output() searchCleared = new EventEmitter<void>();
@@ -279,6 +298,7 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   readonly hasSearched = signal<boolean>(false);
   readonly unknownBarcodeError = signal<string | null>(null);
   readonly isCameraScannerOpen = signal<boolean>(false);
+  readonly pendingMultiplier = signal<number>(1);
 
   private readonly searchSubject = new Subject<string>();
   private searchSubscription?: Subscription;
@@ -432,14 +452,41 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
     const query = this.searchQuery().trim();
     if (!query) return;
 
+    // 2.5 Check standalone *Qty multiplier command (e.g. *10 + Enter)
+    const standaloneMultMatch = query.match(/^\*(\d+)$/);
+    if (standaloneMultMatch) {
+      const mult = Math.max(1, Math.min(9999, Number(standaloneMultMatch[1]) || 1));
+      this.pendingMultiplier.set(mult);
+      this.searchQuery.set('');
+      this.searchResults.set([]);
+      this.isOpen.set(false);
+      this.hasSearched.set(false);
+      this.focusInput();
+      return;
+    }
+
+    // 2.6 Check inline *Qty prefix/infix syntax (*10 CODE or 10*CODE)
+    let effectiveCode = query;
+    const prefixMultMatch = query.match(/^\*(\d+)\s+(.+)$/);
+    const xMultMatch = query.match(/^(\d+)\*(.+)$/);
+    if (prefixMultMatch) {
+      const mult = Math.max(1, Math.min(9999, Number(prefixMultMatch[1]) || 1));
+      this.pendingMultiplier.set(mult);
+      effectiveCode = prefixMultMatch[2].trim();
+    } else if (xMultMatch) {
+      const mult = Math.max(1, Math.min(9999, Number(xMultMatch[1]) || 1));
+      this.pendingMultiplier.set(mult);
+      effectiveCode = xMultMatch[2].trim();
+    }
+
     // 3. Lookup barcode or exact product match (treated as barcode scan)
     this.isLoading.set(true);
-    this.lookupBarcodeOrExact(query).subscribe({
+    this.lookupBarcodeOrExact(effectiveCode).subscribe({
       next: (product) => {
         this.selectProduct(product, 'barcode');
       },
       error: () => {
-        this.handleUnknownBarcode(query);
+        this.handleUnknownBarcode(effectiveCode);
       }
     });
   }
@@ -507,13 +554,21 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Selected product action: emits event and resets for consecutive scans
+   * Selected product action: emits event with active *Qty multiplier and resets for consecutive scans
    */
   selectProduct(product: ProductDto, source: 'barcode' | 'manual' = 'manual'): void {
+    const multiplier = Math.max(1, this.pendingMultiplier() || 1);
+    const scannedQty = (product as ProductDto & { scannedQuantity?: number }).scannedQuantity;
+    const effectiveQty = scannedQty !== undefined && scannedQty > 0
+      ? Math.round(scannedQty * multiplier * 1000) / 1000
+      : multiplier;
+    this.pendingMultiplier.set(1);
+
     this.isLoading.set(false);
     this.playAudioCue();
     this.productSelect.emit(product);
-    this.productSelectEvent.emit({ product, source });
+    this.productSelectEvent.emit({ product, source, quantity: effectiveQty });
+    this.productSelectWithQty.emit({ product, source, quantity: effectiveQty });
 
     const shouldRefocus = source === 'barcode' ? this.refocusOnBarcodeScan : this.refocusOnSelect;
 
@@ -536,6 +591,7 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
    */
   private handleUnknownBarcode(code: string): void {
     this.isLoading.set(false);
+    this.pendingMultiplier.set(1);
     this.unknownBarcodeError.set(code);
     this.unknownBarcode.emit(code);
     this.toastService?.showError(`الباركود [${code}] غير مسجل في دليل المنتجات`);
@@ -557,6 +613,7 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
     this.unknownBarcodeError.set(null);
     this.searchCleared.emit();
     if (refocus) {
+      this.pendingMultiplier.set(1);
       this.focusInput();
     }
   }

@@ -11,21 +11,34 @@ public record ReturnableInvoiceLookupDto(
     decimal RemainingAmount,
     string Status,
     string PaymentStatus,
-    List<ReturnableInvoiceItemDto> Items);
+    List<ReturnableInvoiceItemDto> Items,
+    int DaysSinceSale = 0,
+    bool IsReturnWindowExpired = false,
+    int ReturnWindowDays = 14);
 
 public record ReturnableInvoiceItemDto(
     int SalesInvoiceItemId,
     int ProductId,
     string ProductName,
-    int QuantitySold,
-    int PreviouslyReturnedQuantity,
-    int EligibleQuantity,
+    decimal QuantitySold,
+    decimal PreviouslyReturnedQuantity,
+    decimal EligibleQuantity,
     decimal SellingPricePerUnit,
-    decimal LineTotal);
+    decimal LineTotal,
+    int? ProductVariantId = null,
+    string? VariantLabel = null,
+    string? SerialNumber = null,
+    string? BatchNumber = null,
+    bool IsMenuDish = false,
+    bool IsColdChain = false,
+    bool RequiresSerial = false);
 
 public record ProcessReturnItemInput(
     int SalesInvoiceItemId,
-    int QuantityReturned);
+    decimal QuantityReturned,
+    int? ProductVariantId = null,
+    string? SerialNumber = null,
+    string? Disposition = null);
 
 public record SaleReturnResultDto(
     int ReturnId,
@@ -77,9 +90,13 @@ public record ReturnItemDetailsDto(
     int SalesInvoiceItemId,
     int ProductId,
     string ProductNameSnapshot,
-    int QuantityReturned,
+    decimal QuantityReturned,
     decimal UnitRefundPrice,
-    decimal LineTotalRefund);
+    decimal LineTotalRefund,
+    int? ProductVariantId = null,
+    string? SerialNumber = null,
+    string Disposition = "Restock",
+    bool RestockToInventory = true);
 
 public record ReturnReceiptDto(
     string StoreName,
@@ -97,6 +114,6 @@ public record ReturnReceiptDto(
 
 public record ReturnReceiptItemDto(
     string ProductName,
-    int QuantityReturned,
+    decimal QuantityReturned,
     decimal UnitRefundPrice,
     decimal LineTotalRefund);

@@ -13,6 +13,10 @@ export interface PurchaseItemInputDto {
   productId: number;
   quantity: number;
   actualPurchasePricePerUnit: number;
+  productVariantId?: number | null;
+  batchNumber?: string | null;
+  expiryDate?: string | null;
+  serialNumbers?: string[] | null;
 }
 
 export interface PurchaseInvoiceItemDto {
@@ -23,6 +27,11 @@ export interface PurchaseInvoiceItemDto {
   actualPurchasePricePerUnit: number;
   lineTotal: number;
   barcodeNumber?: string | null;
+  productVariantId?: number | null;
+  variantLabel?: string | null;
+  batchNumber?: string | null;
+  expiryDate?: string | null;
+  serialNumbers?: string[] | null;
 }
 
 export interface PurchaseInvoiceDto {
@@ -81,6 +90,11 @@ export interface PurchaseDraftLineItem {
   quantity: number | null;
   actualPurchasePricePerUnit: number;
   lineTotal: number;
+  productVariantId?: number | null;
+  variantLabel?: string | null;
+  batchNumber?: string | null;
+  expiryDate?: string | null;
+  serialNumbersText?: string | null;
 }
 
 export interface PurchaseDraftSnapshot {

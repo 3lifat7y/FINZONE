@@ -13,7 +13,10 @@ import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
 import { UserProfileDto } from '../../core/models/settings.models';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { PosService } from '../../core/services/pos.service';
+import { StoreIndustryProfileDto } from '../../core/models/industry-profile.models';
 
+import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 /**
  * Settings Overview Screen Component
  * Central navigation hub for system security, operational parameters, and native printer management.
@@ -24,7 +27,7 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
 @Component({
   selector: 'app-settings-overview',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, StoreCurrencyPipe],
   template: `
     <div class="p-4 md:p-8 max-w-5xl mx-auto space-y-6" dir="rtl">
       <!-- Screen Header -->
@@ -217,6 +220,75 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
           </div>
         </div>
 
+        <!-- Card: Store Industry Profile (تخصيص نشاط المتجر ونقاط البيع) -->
+        <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg flex flex-col justify-between space-y-4 md:col-span-2 industry-profile-card">
+          <div class="space-y-4">
+            <!-- Header -->
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#453157]/60 pb-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#30213D] text-[#F2BE45] flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                </div>
+                <div>
+                  <h2 class="text-base font-bold text-[#F4EFF8]">تخصيص نشاط المتجر ونقاط البيع (Store Industry Profile)</h2>
+                  <span class="text-[11px] text-[#D99B32] font-semibold">تكييف شاشة الكاشير والميزات التشغيلية وفق نوع النشاط التجاري</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30 flex items-center gap-1.5 text-xs">
+                  <span>{{ currentIndustry().icon }}</span>
+                  <span>النشاط الفعّال: {{ currentIndustry().nameAr }}</span>
+                </span>
+              </div>
+            </div>
+
+            <p class="text-xs text-[#B9AFC2] leading-relaxed">
+              يتم تحديد النشاط التجاري للمتجر وقت الإنشاء ولا يمكن تغييره لاحقاً. لتشغيل نشاط تجاري آخر، يرجى إنشاء متجر جديد.
+            </p>
+
+            <!-- Active Industry Read-Only Summary -->
+            <div class="p-4 rounded-xl border border-[#F2BE45]/60 bg-[#30213D]/60 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="text-3xl">{{ currentIndustry().icon }}</span>
+                <div>
+                  <h3 class="text-sm font-bold text-[#F4EFF8]">{{ currentIndustry().nameAr }}</h3>
+                  <span class="text-[11px] text-[#B9AFC2]">{{ currentIndustry().subtypeNameAr }} • {{ currentIndustry().operatingMode }}</span>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-[#100B18] text-[#F2BE45] text-[11px] font-bold border border-[#453157]">
+                مقفل على هذا النشاط
+              </span>
+            </div>
+
+            <!-- Active Features Chips -->
+            <div class="p-3 rounded-xl bg-[#100B18] border border-[#453157] space-y-1.5 text-xs">
+              <span class="text-[11px] font-semibold text-[#B9AFC2]">الميزات التشغيلية المفعّلة لهذا النشاط:</span>
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                @for (cap of currentIndustry().capabilities; track cap) {
+                  <span class="px-2.5 py-0.5 rounded-md bg-[#30213D] text-[#F4EFF8] text-[11px] border border-[#453157] flex items-center gap-1 font-medium">
+                    <span class="text-[#4ADE80]">✓</span>
+                    <span>{{ cap }}</span>
+                  </span>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- New Store Link Notice -->
+          <div class="pt-2 flex items-center justify-between flex-wrap gap-3">
+            <span class="text-[11px] text-[#B9AFC2]">
+              هل ترغب في إدارة نشاط تجاري آخر؟ يمكنك إنشاء متجر جديد برقم هاتفك لنشاط مختلف.
+            </span>
+            <a
+              routerLink="/onboarding"
+              class="min-h-[40px] px-5 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] border border-[#F2BE45]/40 text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span>إنشاء متجر لنشاط جديد</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            </a>
+          </div>
+        </div>
+
         <!-- Card 3: Dedicated Native Browser Printing Section (إعدادات ومعاينة الطباعة الأصلية) -->
         <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg space-y-6 text-xs md:col-span-2">
           <!-- Section Header -->
@@ -326,7 +398,7 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
       </div>
       <div style="display: flex; justify-content: space-between; padding: 4px 0; font-weight: bold;">
         <span>الإجمالي التجريبي:</span>
-        <span>150.00 ج.م</span>
+        <span>150.00 {{ '' | storeCurrency }}</span>
       </div>
     </div>
   `
@@ -337,6 +409,7 @@ export class SettingsOverviewComponent implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly authService = inject(AuthService);
   private readonly printManager = inject(PrintManagerService);
+  private readonly posService = inject(PosService);
 
   getStoreName(): string {
     try {
@@ -355,6 +428,71 @@ export class SettingsOverviewComponent implements OnInit {
   readonly validationError = signal<string | null>(null);
   readonly isSaving = signal<boolean>(false);
 
+  // Industry Profile State
+  readonly availableIndustries = [
+    {
+      code: 'RESTAURANT_CAFE',
+      nameAr: 'المطاعم والكافيهات',
+      subtypeCode: 'FAST_CASUAL',
+      subtypeNameAr: 'وجبات سريعة وكافيه',
+      icon: '🍔',
+      operatingMode: 'لمس بصري 100%',
+      capabilities: ['طلب المطبخ (KOT)', 'إدارة الطاولات والسفري', 'إضافات وملاحظات الصنف (Modifiers)']
+    },
+    {
+      code: 'RETAIL_FOOD',
+      nameAr: 'السوبرماركت والمحامص',
+      subtypeCode: 'SUPERMARKET',
+      subtypeNameAr: 'سوبرماركت ومحامص',
+      icon: '🛒',
+      operatingMode: 'هجين (ماسح + أزرار وميزان)',
+      capabilities: ['قراءة ميزان الباركود وتصفير الوزن', 'أزرار سريعة للأوزان', 'محرك العروض المتعددة (Multi-buy)']
+    },
+    {
+      code: 'RETAIL_FASHION',
+      nameAr: 'الملابس والأزياء',
+      subtypeCode: 'APPAREL',
+      subtypeNameAr: 'أزياء وأحذية',
+      icon: '👔',
+      operatingMode: 'ماسح + مصفوفة مقاس ولون',
+      capabilities: ['مصفوفة المقاس واللون السريعة', 'توليد باركود لكل مقاس', 'سياسة الاستبدال خلال 14 يوماً']
+    },
+    {
+      code: 'HEALTHCARE_PHARMACY',
+      nameAr: 'الصيدليات والمستلزمات الطبية',
+      subtypeCode: 'COMMUNITY_PHARMACY',
+      subtypeNameAr: 'صيدلية ومستلزمات',
+      icon: '💊',
+      operatingMode: 'ماسح + تجزئة وبدائل',
+      capabilities: ['بيع وتجزئة بالأشرطة والكبسولات', 'حظر بيع الأصناف المنتهية الصلاحية', 'دليل البدائل الدوائية بالاسم العلمي']
+    },
+    {
+      code: 'ELECTRONICS',
+      nameAr: 'الأجهزة الكهربائية والإلكترونيات',
+      subtypeCode: 'MOBILE_APPLIANCES',
+      subtypeNameAr: 'موبايل وأجهزة منزلية',
+      icon: '📱',
+      operatingMode: 'ماسح + سيريال إلزامي',
+      capabilities: ['تتبع السيريال/IMEI الإلزامي', 'شهادة ضمان إلكترونية في الفاتورة', 'دفع مركب متعدد المصادر']
+    },
+    {
+      code: 'GENERAL_RETAIL',
+      nameAr: 'المكتبات والتجارة العامة',
+      subtypeCode: 'BOOKSTORE_GIFTS',
+      subtypeNameAr: 'مكتبات وهدايا',
+      icon: '📚',
+      operatingMode: 'ماسح 100% + خدمات سريعة',
+      capabilities: ['لوحة الخدمات السريعة (تصوير/تغليف)', 'مضاعف الكميات السريع (*Qty)', 'أصناف سعر مفتوح بدون باركود']
+    }
+  ];
+
+  readonly selectedIndustryCode = signal<string>('RESTAURANT_CAFE');
+  readonly isSavingIndustry = signal<boolean>(false);
+  readonly currentIndustry = computed(() => {
+    const code = this.selectedIndustryCode();
+    return this.availableIndustries.find((i) => i.code === code) || this.availableIndustries[0];
+  });
+
   ngOnInit(): void {
     this.settingsService.getCurrentUser().subscribe();
     this.selectedDuration.set(this.inactivityLockService.timeoutMinutes());
@@ -368,6 +506,39 @@ export class SettingsOverviewComponent implements OnInit {
         }
       },
       error: () => {}
+    });
+
+    // Sync industry profile from backend
+    this.posService.getStoreIndustryProfile().subscribe({
+      next: (profile) => {
+        if (profile?.industryCode) {
+          this.selectedIndustryCode.set(profile.industryCode);
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  selectIndustry(code: string): void {
+    this.selectedIndustryCode.set(code);
+  }
+
+  saveIndustryProfile(): void {
+    const ind = this.currentIndustry();
+    this.isSavingIndustry.set(true);
+    this.posService.updateStoreIndustryProfile({
+      industryCode: ind.code,
+      subtypeCode: ind.subtypeCode,
+      capabilities: ind.capabilities
+    }).subscribe({
+      next: () => {
+        this.isSavingIndustry.set(false);
+        this.toastService.showSuccess(`تم حفظ وتفعيل نشاط (${ind.nameAr}) بنجاح`);
+      },
+      error: () => {
+        this.isSavingIndustry.set(false);
+        this.toastService.showError('تعذر حفظ نشاط المتجر في الخادم. يرجى المحاولة مرة أخرى.');
+      }
     });
   }
 

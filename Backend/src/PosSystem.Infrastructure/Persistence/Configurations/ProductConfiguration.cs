@@ -37,6 +37,14 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasPrecision(18, 4)
             .IsRequired();
 
+        builder.Property(p => p.AttributesJson)
+            .HasMaxLength(2048)
+            .IsRequired(false);
+
+        builder.Property(p => p.IsService)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         builder.Property(p => p.CreatedAtUtc)
             .IsRequired()
             .HasDefaultValueSql("GETUTCDATE()");

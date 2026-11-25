@@ -10,7 +10,8 @@ import {
   CompleteSaleResultDto,
   SimpleSalesReceiptDto,
   BarcodeLookupDto,
-  CustomerLookupDto
+  CustomerLookupDto,
+  PosCatalogDto
 } from '../models/pos.models';
 import { StoreIndustryProfileDto } from '../models/industry-profile.models';
 
@@ -32,6 +33,7 @@ export class PosService {
   readonly activeDrafts = signal<SalesInvoiceDraftSummaryDto[]>([]);
   readonly activeDraftsCount = signal<number>(0);
   readonly industryProfile = signal<StoreIndustryProfileDto | null>(null);
+  readonly catalog = signal<PosCatalogDto | null>(null);
   readonly isLoading = signal<boolean>(false);
   readonly isCompletingSale = signal<boolean>(false);
 
@@ -42,6 +44,22 @@ export class PosService {
     this.activeDrafts.set([]);
     this.activeDraftsCount.set(0);
     this.industryProfile.set(null);
+    this.catalog.set(null);
+  }
+
+  /**
+   * Retrieve the unified real-time POS catalog (categories, products, stock, active drafts) from the database.
+   */
+  getPosCatalog(): Observable<PosCatalogDto> {
+    return this.http.get<PosCatalogDto>(`${this.endpoint}/catalog`).pipe(
+      tap((cat) => {
+        this.catalog.set(cat);
+        if (Array.isArray(cat.activeDrafts)) {
+          this.activeDrafts.set(cat.activeDrafts);
+          this.activeDraftsCount.set(cat.activeDrafts.length);
+        }
+      })
+    );
   }
 
   /**
@@ -49,6 +67,20 @@ export class PosService {
    */
   getStoreIndustryProfile(): Observable<StoreIndustryProfileDto> {
     return this.http.get<StoreIndustryProfileDto>(`${this.endpoint}/industry-profile`).pipe(
+      tap((profile) => this.industryProfile.set(profile))
+    );
+  }
+
+  /**
+   * Update the current store's industry profile, business activity, and enabled capabilities.
+   */
+  updateStoreIndustryProfile(request: {
+    industryCode: string;
+    subtypeCode?: string;
+    capabilities?: string[];
+    customConfigurationsJson?: string;
+  }): Observable<StoreIndustryProfileDto> {
+    return this.http.put<StoreIndustryProfileDto>(`${this.endpoint}/industry-profile`, request).pipe(
       tap((profile) => this.industryProfile.set(profile))
     );
   }

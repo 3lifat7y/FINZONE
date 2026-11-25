@@ -168,12 +168,28 @@ public class SwitchActiveStoreCommandHandler : IRequestHandler<SwitchActiveStore
         // 10. Mint access token
         var (accessToken, expiresAtUtc) = _jwtTokenService.GenerateSessionToken(user, targetMembership, targetSession);
 
+        var targetCurrency = await _context.TenantBrandings
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(b => b.TenantId == request.TargetTenantId)
+            .Select(b => b.Currency)
+            .FirstOrDefaultAsync(cancellationToken) ?? "EGP";
+
+        var targetTimezone = await _context.TenantSettings
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(s => s.TenantId == request.TargetTenantId)
+            .Select(s => s.Timezone)
+            .FirstOrDefaultAsync(cancellationToken) ?? "Africa/Cairo";
+
         return new SwitchStoreResponseDto(
             accessToken,
             rawTargetRt,
             expiresAtUtc,
             request.TargetTenantId,
             request.OperationId,
-            targetSession.Id);
+            targetSession.Id,
+            targetCurrency,
+            targetTimezone);
     }
 }

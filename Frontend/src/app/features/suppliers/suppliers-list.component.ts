@@ -90,7 +90,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
       } @else if (suppliers().length === 0) {
         <app-empty-state
           title="لا يوجد موردون مسجلون"
-          [description]="searchQuery() ? 'لم يتم العثور على أي موردين مطابقين لكلمة البحث.' : 'لم يتم تسجيل أي موردين للسلع والعطور حتى الآن.'"
+          [description]="searchQuery() ? 'لم يتم العثور على أي موردين مطابقين لكلمة البحث.' : 'لم يتم تسجيل أي موردين في الدليل حتى الآن.'"
         >
           <app-button
             variant="primary"
