@@ -168,7 +168,26 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
                   <tr class="hover:bg-[#30213D]/40 transition-colors">
                     <td class="px-4 py-3.5 text-center text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
                     <td class="px-4 py-3.5 font-bold text-[#F4EFF8]">
-                      {{ c.name }}
+                      <div>{{ c.name }}</div>
+                      @if (c.allergies || c.insuranceProvider || (c.discountRate ?? 0) > 0) {
+                        <div class="flex flex-wrap gap-1.5 mt-1 font-normal">
+                          @if (c.allergies) {
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#7F1D1D]/40 text-[#FCA5A5] font-semibold">
+                              حساسية: {{ c.allergies }}
+                            </span>
+                          }
+                          @if (c.insuranceProvider) {
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#30213D] text-[#E5DEEC]">
+                              {{ c.insuranceProvider }}
+                            </span>
+                          }
+                          @if ((c.discountRate ?? 0) > 0) {
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#14532D]/40 text-[#86EFAC] font-mono font-bold">
+                              خصم {{ c.discountRate }}%
+                            </span>
+                          }
+                        </div>
+                      }
                     </td>
                     <td class="px-4 py-3.5 font-mono text-[#F2BE45]">
                       {{ c.phoneNumber }}

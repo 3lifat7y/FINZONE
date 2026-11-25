@@ -15,7 +15,7 @@ import { NotificationMessage, NotificationType } from '../../../core/models/noti
   imports: [CommonModule],
   template: `
     <div
-      class="fixed top-4 left-1/2 -translate-x-1/2 sm:left-4 sm:translate-x-0 z-[100] flex flex-col items-center sm:items-start gap-2.5 w-[calc(100%-2rem)] max-w-md sm:max-w-sm pointer-events-none select-none"
+      class="fixed bottom-4 left-1/2 -translate-x-1/2 sm:left-4 sm:translate-x-0 z-[100] flex flex-col-reverse items-center sm:items-start gap-2.5 w-[calc(100%-2rem)] max-w-md sm:max-w-sm pointer-events-none select-none"
       dir="rtl"
       role="region"
       aria-label="إشعارات النظام"

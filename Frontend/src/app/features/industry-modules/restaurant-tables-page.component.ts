@@ -56,22 +56,22 @@ import { ToastService } from '../../core/services/toast.service';
                   <h3 class="text-base font-bold text-[#F4EFF8]">{{ t.name }}</h3>
                   <p class="text-[11px] text-[#B9AFC2]">السعة: {{ t.capacity }} أفراد</p>
                 </div>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border"
                   [ngClass]="{
-                    'bg-[#14532D] text-[#86EFAC]': t.status === 'Available',
-                    'bg-[#7F1D1D] text-[#FCA5A5]': t.status === 'Occupied',
-                    'bg-amber-900/70 text-amber-200': t.status === 'Reserved'
+                    'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-[#14532D] dark:text-[#86EFAC] dark:border-transparent': t.status === 'Available',
+                    'bg-rose-100 text-rose-800 border-rose-200 dark:bg-[#7F1D1D] dark:text-[#FCA5A5] dark:border-transparent': t.status === 'Occupied',
+                    'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/70 dark:text-amber-200 dark:border-transparent': t.status === 'Reserved'
                   }">
                   {{ t.status === 'Available' ? 'متاحة' : (t.status === 'Occupied' ? 'مشغولة' : 'محجوزة') }}
                 </span>
               </div>
-              <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#453157]/60 text-[11px]">
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-[#453157]/60 text-[11px]">
                 <select [ngModel]="t.status" (ngModelChange)="changeStatus(t, $event)" class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8]">
                   <option value="Available">متاحة</option>
                   <option value="Occupied">مشغولة</option>
                   <option value="Reserved">محجوزة</option>
                 </select>
-                <button type="button" (click)="removeTable(t)" class="min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-red-400 hover:bg-red-950/40 cursor-pointer">حذف</button>
+                <button type="button" (click)="removeTable(t)" class="min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 cursor-pointer">حذف</button>
               </div>
             </div>
           }

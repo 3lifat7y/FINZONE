@@ -45,7 +45,7 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
               </svg>
               <div class="flex items-center gap-2">
-                <span class="font-bold">تم إتمام عملية البيع وخصم المخزون بنجاح</span>
+                <span class="font-bold">{{ completedBannerText() }}</span>
                 @if (receipt()?.invoiceNumber) {
                   <span class="inline-flex items-center gap-1 font-mono text-emerald-800 dark:text-[#E9FF78] bg-emerald-100 dark:bg-[#1C1F23] px-2 py-0.5 rounded border border-emerald-300 dark:border-[#2D3339]">
                     <span>{{ receipt()?.invoiceNumber }}</span>
@@ -227,11 +227,11 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
             <app-button
               variant="secondary"
               size="sm"
-              title="معاملة بيع جديدة"
-              aria-label="معاملة بيع جديدة"
+              [title]="completedActionLabel()"
+              [attr.aria-label]="completedActionLabel()"
               (btnClick)="onNewSale()"
             >
-              معاملة بيع جديدة
+              {{ completedActionLabel() }}
             </app-button>
           } @else {
             <app-button
@@ -648,14 +648,20 @@ export class SimpleReceiptModalComponent {
     'unitOfMeasure',
     'requiresExpiryTracking',
     'pluCode',
+    'defaultTareGrams',
     'quickKey',
-    'category'
+    'isQuickKey',
+    'isBestSeller',
+    'category',
+    'colorHex'
   ]);
 
   readonly isOpen = input<boolean>(false);
   readonly receipt = input<SimpleSalesReceiptDto | null>(null);
   readonly storeName = input<string | null>(null);
   readonly isCompletedSale = input<boolean>(false);
+  readonly completedBannerText = input<string>('تم إتمام عملية البيع وخصم المخزون بنجاح');
+  readonly completedActionLabel = input<string>('معاملة بيع جديدة');
 
   readonly closed = output<void>();
   readonly newSale = output<void>();

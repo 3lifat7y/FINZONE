@@ -47,6 +47,6 @@ public class WhatsAppActivationPaymentProvider : IManualPaymentProvider
     {
         return Task.FromResult(new ProofValidationResult(
             false,
-            "قناة واتساب مخصصة للاستفسار والتواصل المباشر فقط. لتسجيل تحويل مالي، يرجى اختيار فودافون كاش أو انستاباي."));
+            "قناة واتساب مخصصة للاستفسار والتواصل المباشر فقط. لتسجيل تحويل مالي، يرجى اختيار المحفظة الإلكترونية أو انستاباي."));
     }
 }

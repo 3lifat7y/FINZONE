@@ -67,8 +67,8 @@ import { TenantStateService } from '../../../core/services/tenant-state.service'
         }
       </div>
 
-      @if (errorMessage()) {
-        <p class="mt-1 text-xs text-[#EF4444] font-medium">{{ errorMessage() }}</p>
+      @if (hasError() && errorMessage()) {
+        <p class="mt-1 text-xs text-[#EF4444] font-medium text-right">{{ errorMessage() }}</p>
       }
     </div>
   `

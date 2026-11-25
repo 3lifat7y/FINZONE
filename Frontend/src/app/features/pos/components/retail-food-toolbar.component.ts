@@ -60,7 +60,7 @@ export interface ScaleProductOption {
             (click)="isQuickKeysOpen.set(!isQuickKeysOpen())"
             class="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-[#111315] dark:text-[#F3F5F3] font-bold text-xs border border-[#D0DCD2] dark:border-[#2D3339] flex items-center gap-1 cursor-pointer"
           >
-            <span>المنفرقات السريعة ({{ quickKeys().length }})</span>
+            <span>المتفرقات السريعة ({{ quickKeys().length }})</span>
             <span>{{ isQuickKeysOpen() ? '▲' : '▾' }}</span>
           </button>
         </div>
@@ -70,7 +70,7 @@ export interface ScaleProductOption {
       @if (isQuickKeysOpen()) {
         @if (quickKeys().length === 0) {
           <div class="p-3 rounded-xl bg-gray-50 dark:bg-[#25292E] text-[11px] text-[#555E57] dark:text-[#9DA4A0] text-center border border-dashed border-[#D0DCD2] dark:border-[#2D3339]">
-            لم يتم تثبيت أي أصناف في المنفرقات السريعة بعد (فعّل خيار "تثبيت في شريط المنفرقات السريعة" أثناء إضافة الصنف).
+            لم يتم تثبيت أي أصناف في المتفرقات السريعة بعد (فعّل خيار "تثبيت في شريط المتفرقات السريعة" أثناء إضافة الصنف).
           </div>
         } @else {
           <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 pt-2 border-t border-[#EAEFEA] dark:border-[#282E34] animate-fade-in">

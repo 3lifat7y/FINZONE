@@ -46,36 +46,36 @@ import { ToastService } from '../../core/services/toast.service';
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           @for (k of orders(); track k.id) {
             <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] space-y-3 shadow-md text-xs">
-              <div class="flex items-start justify-between border-b border-[#453157] pb-2">
+              <div class="flex items-start justify-between border-b border-slate-200 dark:border-[#453157] pb-2">
                 <div>
-                  <span class="font-mono font-bold text-[#F2BE45]">{{ k.orderNumber }}</span>
+                  <span class="font-mono font-bold text-amber-700 dark:text-[#F2BE45]">{{ k.orderNumber }}</span>
                   <p class="text-[11px] text-[#B9AFC2]">{{ k.station }} @if (k.tableName) { • {{ k.tableName }} }</p>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#30213D] text-[#E9FF78]">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-lime-100 text-lime-900 border-lime-300 dark:bg-[#30213D] dark:text-[#E9FF78] dark:border-transparent">
                   {{ k.status }}
                 </span>
               </div>
-              <div class="space-y-2 text-[#F4EFF8]">
+              <div class="space-y-2 text-slate-900 dark:text-[#F4EFF8]">
                 @for (item of parseItems(k.itemsSnapshotJson); track $index) {
-                  <div class="p-2 rounded-lg bg-[#25292E]/70 border border-[#453157]/60 space-y-0.5">
+                  <div class="p-2 rounded-lg bg-slate-100 dark:bg-[#25292E]/70 border border-slate-200 dark:border-[#453157]/60 space-y-0.5">
                     <div class="flex justify-between items-center">
-                      <span class="font-bold">{{ item.name || item.productName }}</span>
-                      <span class="font-mono font-bold text-[#F2BE45]">× {{ item.qty || item.quantity || 1 }}</span>
+                      <span class="font-bold text-slate-900 dark:text-[#F4EFF8]">{{ item.name || item.productName }}</span>
+                      <span class="font-mono font-bold text-amber-700 dark:text-[#F2BE45]">× {{ item.qty || item.quantity || 1 }}</span>
                     </div>
                     @if (item.size) {
-                      <div class="text-[11px] text-amber-300">الحجم: {{ item.size }}</div>
+                      <div class="text-[11px] text-amber-700 dark:text-amber-300">الحجم: {{ item.size }}</div>
                     }
                     @if (item.addOns && item.addOns.length) {
-                      <div class="text-[11px] text-emerald-300">إضافات: {{ item.addOns.join('، ') }}</div>
+                      <div class="text-[11px] text-emerald-700 dark:text-emerald-300">إضافات: {{ item.addOns.join('، ') }}</div>
                     }
                     @if (item.kitchenNotes) {
-                      <div class="text-[11px] text-red-300 font-semibold">ملاحظة: {{ item.kitchenNotes }}</div>
+                      <div class="text-[11px] text-red-700 dark:text-red-300 font-semibold">ملاحظة: {{ item.kitchenNotes }}</div>
                     }
                   </div>
                 }
               </div>
               @if (k.notes) {
-                <p class="p-2 rounded bg-[#30213D]/60 text-[11px] text-amber-200">{{ k.notes }}</p>
+                <p class="p-2 rounded bg-amber-50 border border-amber-200 text-[11px] text-amber-900 dark:bg-[#30213D]/60 dark:border-transparent dark:text-amber-200">{{ k.notes }}</p>
               }
               <div class="flex flex-wrap gap-2 pt-2 border-t border-[#453157]/60">
                 @if (k.status === 'Pending') {

@@ -103,27 +103,27 @@ import { StoreSwitcherComponent } from './store-switcher.component';
           <button
             type="button"
             (click)="toggleDropdown($event)"
-            class="min-h-[44px] flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#E9EFEB] dark:bg-[#24272C] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] hover:bg-[#DFE7E1] dark:hover:bg-[#2C3036] focus:outline-none focus:ring-2 focus:ring-[#E9FF78]/40 transition-all cursor-pointer flex-shrink-0"
+            class="min-h-[34px] sm:min-h-[44px] flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 sm:py-2 rounded-full bg-[#E9EFEB] dark:bg-[#24272C] border border-[#D0DCD2] dark:border-[#2D3339] text-[#111315] dark:text-[#F3F5F3] hover:bg-[#DFE7E1] dark:hover:bg-[#2C3036] focus:outline-none focus:ring-2 focus:ring-[#E9FF78]/40 transition-all cursor-pointer flex-shrink-0"
             [attr.aria-expanded]="isDropdownOpen()"
             aria-haspopup="menu"
             aria-label="قائمة إجراءات المشغل والنظام"
             data-testid="admin-dropdown-trigger"
           >
             <!-- Online status green dot -->
-            <span class="w-2 h-2 rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.6)] flex-shrink-0" aria-hidden="true"></span>
+            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.6)] flex-shrink-0" aria-hidden="true"></span>
 
             <!-- Trigger Label -->
-            <span class="text-xs font-bold font-sans flex items-center gap-1.5">
-              <span class="text-[#111315] dark:text-[#E9FF78] font-bold truncate max-w-[85px] sm:max-w-[105px] md:max-w-[120px]">{{ authService.fullName() || 'المشغل' }}</span>
-              <span class="text-[#5A6860] dark:text-[#9BAAA0] font-normal hidden min-[400px]:inline">·</span>
-              <span class="text-[#111315] dark:text-[#F3F5F3] font-medium hidden min-[400px]:inline">
+            <span class="text-[11px] sm:text-xs font-bold font-sans flex items-center gap-1 sm:gap-1.5">
+              <span class="text-[#111315] dark:text-[#E9FF78] font-bold truncate max-w-[70px] sm:max-w-[105px] md:max-w-[120px]">{{ authService.fullName() || 'المشغل' }}</span>
+              <span class="text-[#5A6860] dark:text-[#9BAAA0] font-normal hidden sm:inline">·</span>
+              <span class="text-[#111315] dark:text-[#F3F5F3] font-medium hidden sm:inline">
                 {{ authService.isAdmin() ? 'مشرف عام' : 'كاشير' }}
               </span>
             </span>
 
             <!-- Chevron indicator -->
             <svg
-              class="w-4 h-4 text-[#5A6860] dark:text-[#9BAAA0] transition-transform duration-200 transform"
+              class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#5A6860] dark:text-[#9BAAA0] transition-transform duration-200 transform"
               [class.rotate-180]="isDropdownOpen()"
               fill="none"
               stroke="currentColor"

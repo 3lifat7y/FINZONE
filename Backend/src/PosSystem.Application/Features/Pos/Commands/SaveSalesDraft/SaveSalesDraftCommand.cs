@@ -152,6 +152,16 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
             _context.SalesInvoices.Add(invoice);
         }
 
+        decimal? customerDiscountRate = null;
+        if (request.CustomerId.HasValue && request.CustomerId.Value > 0)
+        {
+            customerDiscountRate = await _context.Customers
+                .AsNoTracking()
+                .Where(c => c.Id == request.CustomerId.Value)
+                .Select(c => c.DiscountRate)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
         // Resolve variants if supplied on items or inside attributesJson
         var variantIds = request.Items
             .Select(i => i.ProductVariantId ?? ProductAttributesSchema.ExtractProductVariantId(i.AttributesJson))
@@ -209,6 +219,10 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
                 }
 
                 unitSellingPrice = itemInput.UnitSellingPriceOverride.Value;
+            }
+            else if (customerDiscountRate.HasValue && customerDiscountRate.Value > 0m && customerDiscountRate.Value <= 100m)
+            {
+                unitSellingPrice = Math.Round(unitSellingPrice * (1m - customerDiscountRate.Value / 100m), 2, MidpointRounding.AwayFromZero);
             }
 
             var (attrSerial, attrImei) = ProductAttributesSchema.ExtractSerialOrImei(itemInput.AttributesJson);

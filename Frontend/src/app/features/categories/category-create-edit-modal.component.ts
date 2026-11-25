@@ -140,6 +140,9 @@ export class CategoryCreateEditModalComponent {
     if (this.nameConflictError()) {
       return this.nameConflictError()!;
     }
+    if (!this.isFieldInvalid('name')) {
+      return '';
+    }
     const control = this.form.get('name');
     if (control?.hasError('required')) {
       return 'اسم التصنيف مطلوب.';

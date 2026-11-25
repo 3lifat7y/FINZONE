@@ -285,7 +285,7 @@ export class PharmacyToolsComponent {
   dispenseMedicine(med: PharmacyQuickMedicine, fraction: 'box' | 'strip'): void {
     const strips = Math.max(1, med.stripsCount || 1);
     const isStrip = fraction === 'strip' && strips > 1;
-    const quantity = isStrip ? Math.round((1 / strips) * 1000) / 1000 : 1;
+    const quantity = isStrip ? Math.round((1 / strips) * 10000) / 10000 : 1;
 
     const attributes = {
       dispenseUnit: isStrip ? 'شريط' : 'علبة كاملة',

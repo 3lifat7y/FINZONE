@@ -651,6 +651,7 @@ export function getCairoTodayIso(timeZone?: string): string {
       <app-simple-receipt-modal
         [isOpen]="receiptModalOpen()"
         [receipt]="activeReceipt()"
+        [isCompletedSale]="true"
         (closed)="closeReceiptModal()"
       />
 

@@ -916,15 +916,44 @@ export interface LookupProductDisplay {
               <!-- Financial Summary Header -->
               <div class="space-y-4">
                 <div class="border-b border-[#D0DCD2] dark:border-[#2D3339] pb-3">
-                  <p class="text-xs text-[#555E57] dark:text-[#9DA4A0] font-medium">المبلغ الإجمالي النهائي (Zero Tax - REQ-POS-04)</p>
+                  <p class="text-xs text-[#555E57] dark:text-[#9DA4A0] font-medium">المبلغ الإجمالي النهائي</p>
                   <div class="flex items-baseline justify-between mt-1">
                     <span class="text-3xl sm:text-4xl font-black text-[#111315] dark:text-[#E9FF78] font-mono tracking-tight">
                       {{ grandTotal() | number:'1.2-2' }}
                     </span>
                     <span class="text-sm font-bold text-amber-800 dark:text-[#E9FF78]">{{ '' | storeCurrency }}</span>
                   </div>
+                  @if ((selectedCustomer()?.discountRate ?? 0) > 0) {
+                    <p class="text-[11px] text-emerald-700 dark:text-[#86EFAC] font-bold mt-1">
+                      شامل خصم التعاقد / التأمين ({{ selectedCustomer()?.discountRate }}%)
+                    </p>
+                  }
                   <p class="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">ضريبة المبيعات: 0.00 {{ '' | storeCurrency }} (0% معتمد)</p>
                 </div>
+
+                <!-- Pharmacy Customer Medical & Insurance Alert -->
+                @if (selectedCustomer(); as cust) {
+                  @if (cust.allergies || cust.chronicConditions || cust.insuranceProvider || (cust.discountRate ?? 0) > 0) {
+                    <div class="p-3 rounded-xl bg-red-50 dark:bg-[#7F1D1D]/40 border border-red-300 dark:border-[#EF4444]/50 space-y-1.5 text-xs animate-fade-in">
+                      @if (cust.allergies) {
+                        <div class="flex items-start gap-1.5 text-red-900 dark:text-[#FCA5A5] font-bold">
+                          <span>⚠️</span>
+                          <span>تنبيه حساسية دوائية: {{ cust.allergies }}</span>
+                        </div>
+                      }
+                      @if (cust.chronicConditions) {
+                        <div class="text-[11px] text-red-800 dark:text-[#FDE68A]">
+                          أمراض مزمنة: {{ cust.chronicConditions }}
+                        </div>
+                      }
+                      @if (cust.insuranceProvider || (cust.discountRate ?? 0) > 0) {
+                        <div class="text-[11px] text-emerald-800 dark:text-[#86EFAC] font-semibold">
+                          تعاقد/تأمين: {{ cust.insuranceProvider || 'مفعل' }} ({{ cust.discountRate ?? 0 }}% خصم)
+                        </div>
+                      }
+                    </div>
+                  }
+                }
 
                 <!-- Restaurant Order Type Selector & Collapsible Notes (Phase 07.4) -->
                 @if (isRestaurant()) {
@@ -1014,14 +1043,14 @@ export interface LookupProductDisplay {
                         <span class="truncate">نقداً (F4)</span>
                       </button>
 
-                      <!-- Electronic Wallet (فودافون كاش) -->
+                      <!-- Electronic Wallet (المحفظة الإلكترونية) -->
                       <button
                         type="button"
                         (click)="selectPaymentMode('ElectronicWallet')"
                         [ngClass]="paymentMode() === 'ElectronicWallet' ? 'bg-blue-600 text-white font-bold shadow-sm' : 'text-[#555E57] dark:text-[#9DA4A0] hover:text-[#111315] dark:hover:text-[#F3F5F3] hover:bg-white dark:hover:bg-[#25292E]'"
                         class="min-h-[44px] py-2 px-1 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none text-center"
                       >
-                        <span class="truncate text-[11px] sm:text-xs">فودافون كاش (F5)</span>
+                        <span class="text-[11px] sm:text-xs whitespace-nowrap">محفظة (F5)</span>
                       </button>
 
                       <!-- Split Payment (دفع مختلط) -->
@@ -1053,7 +1082,7 @@ export interface LookupProductDisplay {
                   @if (paymentMode() === 'ElectronicWallet') {
                     <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-300 dark:border-blue-700/50 flex items-center justify-between text-xs animate-fade-in">
                       <div>
-                        <p class="font-bold text-blue-900 dark:text-[#F3F5F3]">سداد فودافون كاش / محفظة (تلقائي)</p>
+                        <p class="font-bold text-blue-900 dark:text-[#F3F5F3]">سداد بالمحفظة الإلكترونية (تلقائي)</p>
                         <p class="text-[10px] text-blue-700 dark:text-[#9DA4A0]">يُسجل كامل المبلغ بالمحفظة دون إدخال يدوي</p>
                       </div>
                       <div class="text-left font-mono font-bold text-blue-700 dark:text-[#60A5FA] text-sm">
@@ -1089,7 +1118,7 @@ export interface LookupProductDisplay {
                       <!-- Electronic Wallet Split Input -->
                       <div>
                         <label for="splitWalletInput" class="block text-xs text-[#555E57] dark:text-[#9DA4A0] mb-1 font-medium">
-                          المبلغ المدفوع فودافون كاش (Wallet):
+                          المبلغ المدفوع بالمحفظة الإلكترونية (Wallet):
                         </label>
                         <div class="relative flex items-center">
                           <input
@@ -1611,7 +1640,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   // Computed Financial Metrics
   readonly grandTotal = computed(() => {
-    return Math.round(this.cart().reduce((acc, curr) => acc + curr.lineTotal, 0) * 100) / 100;
+    const subtotal = this.cart().reduce((acc, curr) => acc + curr.lineTotal, 0);
+    const discountRate = this.selectedCustomer()?.discountRate ?? 0;
+    const discounted = discountRate > 0 && discountRate <= 100
+      ? subtotal * (1 - discountRate / 100)
+      : subtotal;
+    return Math.round(discounted * 100) / 100;
   });
 
   readonly totalUnitsCount = computed(() => {
@@ -2104,7 +2138,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
           'requiresExpiry', 'stripsPerBox', 'expiryAlertDays', 'boxSize',
           'unitType', 'productVariantId', 'preparationStation', 'icon',
           'unitOfMeasure', 'requiresExpiryTracking', 'pluCode', 'defaultTareGrams',
-          'quickKey', 'category'
+          'quickKey', 'isQuickKey', 'isBestSeller', 'category', 'colorHex'
         ]);
         const labelMap: Record<string, string> = {
           size: 'المقاس',
@@ -3144,6 +3178,13 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       }
     }
 
+    const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
+    if (totalPaid + 0.005 < this.grandTotal() && !this.selectedCustomer()) {
+      this.isSubmittingCheckout.set(false);
+      this.toastService.showError('يرجى اختيار العميل أولاً لإتمام البيع الآجل أو السداد الجزئي.');
+      return;
+    }
+
     const draftItems = this.cart().map((i) => this.toDraftItemInput(i));
     const draftId = this.currentDraftId();
 
@@ -3178,6 +3219,23 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       this.posService.updateDraft(draftId, draftPayload).subscribe({
         next: () => this.executeSaleCompletion(draftId, payments),
         error: (err) => {
+          if (err?.status === 404) {
+            // Stale/deleted draft: clear reference and create a fresh draft seamlessly
+            this.currentDraftId.set(null);
+            this.currentDraftInvoiceNumber.set(null);
+            this.sessionRestoration.clearActiveDraft();
+            this.posService.createDraft(draftPayload).subscribe({
+              next: (created) => {
+                this.currentDraftId.set(created.id);
+                this.executeSaleCompletion(created.id, payments);
+              },
+              error: (createErr) => {
+                this.isSubmittingCheckout.set(false);
+                this.toastService.showError(createErr.parsedError?.detail || 'فشل في تسجيل عملية البيع');
+              }
+            });
+            return;
+          }
           this.isSubmittingCheckout.set(false);
           this.toastService.showError(err.parsedError?.detail || 'فشل في تحديث بيانات البيع');
         }

@@ -44,7 +44,7 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
           <div>
             <div class="flex items-center gap-2">
               <a routerLink="/products" class="text-xs text-[#B9AFC2] hover:text-[#F2BE45] transition-colors">
-                ← العودة إلى دليل المنتجات
+                → العودة إلى دليل المنتجات
               </a>
               <span class="text-xs text-[#453157]">/</span>
               <span class="text-xs text-[#D99B32] font-semibold">{{ product()?.categoryName || 'بدون تصنيف' }}</span>

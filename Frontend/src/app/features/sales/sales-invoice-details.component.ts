@@ -519,8 +519,30 @@ export class SalesInvoiceDetailsComponent implements OnInit {
         if (Array.isArray(parsed)) {
           return parsed.join(', ');
         }
+        const hiddenKeys = new Set([
+          'returnEligibleDays', 'isScaleItem', 'warrantyTerms', 'productKind',
+          'allowOpenPrice', 'isService', 'hasModifiers', 'requiresSerial',
+          'requiresExpiry', 'stripsPerBox', 'expiryAlertDays', 'boxSize',
+          'unitType', 'productVariantId', 'preparationStation', 'icon',
+          'unitOfMeasure', 'requiresExpiryTracking', 'pluCode', 'defaultTareGrams',
+          'quickKey', 'isQuickKey', 'isBestSeller', 'category', 'colorHex'
+        ]);
+        const labelMap: Record<string, string> = {
+          size: 'المقاس',
+          color: 'اللون',
+          variantSku: 'SKU',
+          serialNumber: 'السيريال',
+          imei: 'IMEI',
+          dispenseUnit: 'الوحدة',
+          weightKg: 'الوزن (كجم)',
+          tareGrams: 'العبوة (جم)',
+          pricePerKg: 'سعر الكيلو',
+          kitchenNotes: 'ملاحظات المطبخ',
+          addOns: 'الإضافات'
+        };
         return Object.entries(parsed)
-          .map(([k, v]) => `${k}: ${v}`)
+          .filter(([k, v]) => !hiddenKeys.has(k) && v !== null && v !== undefined && v !== '' && v !== false && (!Array.isArray(v) || v.length > 0))
+          .map(([k, v]) => `${labelMap[k] || k}: ${Array.isArray(v) ? v.join('، ') : v}`)
           .join(' | ');
       }
       return String(parsed);

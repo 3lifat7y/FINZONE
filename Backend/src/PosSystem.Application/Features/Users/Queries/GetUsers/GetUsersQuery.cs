@@ -39,10 +39,26 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListRespo
         Guid? tenantId = _currentUserService.TenantId;
         if (tenantId.HasValue && tenantId.Value != Guid.Empty)
         {
-            query = query.Where(u => _context.TenantMemberships.Any(m => m.TenantId == tenantId.Value && m.UserId == u.Id && (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment)));
+            if (request.IsActive == true)
+            {
+                query = query.Where(u => u.IsActive && _context.TenantMemberships.Any(m =>
+                    m.TenantId == tenantId.Value && m.UserId == u.Id &&
+                    (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment)));
+            }
+            else if (request.IsActive == false)
+            {
+                query = query.Where(u => _context.TenantMemberships.Any(m =>
+                    m.TenantId == tenantId.Value && m.UserId == u.Id &&
+                    (!m.IsActive && m.Status == MembershipStatus.Deactivated || !u.IsActive)));
+            }
+            else
+            {
+                query = query.Where(u => _context.TenantMemberships.Any(m =>
+                    m.TenantId == tenantId.Value && m.UserId == u.Id &&
+                    (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment || m.Status == MembershipStatus.Deactivated)));
+            }
         }
-
-        if (request.IsActive.HasValue)
+        else if (request.IsActive.HasValue)
         {
             query = query.Where(u => u.IsActive == request.IsActive.Value);
         }
@@ -67,26 +83,28 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListRespo
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        Dictionary<int, (string Role, string Scope)>? membershipInfo = null;
+        Dictionary<int, (string Role, string Scope, bool IsActive)>? membershipInfo = null;
         if (tenantId.HasValue && tenantId.Value != Guid.Empty && users.Any())
         {
             var userIds = users.Select(u => u.Id).ToList();
             membershipInfo = await _context.TenantMemberships
-                .Where(m => m.TenantId == tenantId.Value && userIds.Contains(m.UserId) && (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment))
-                .ToDictionaryAsync(m => m.UserId, m => (m.Role, m.SalesVisibilityScope), cancellationToken);
+                .Where(m => m.TenantId == tenantId.Value && userIds.Contains(m.UserId) && (m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment || m.Status == MembershipStatus.Deactivated))
+                .ToDictionaryAsync(m => m.UserId, m => (m.Role, m.SalesVisibilityScope, m.IsActive || m.Status == MembershipStatus.PendingPinEnrollment), cancellationToken);
         }
 
         var items = users.Select(u =>
         {
-            var effectiveRole = (membershipInfo != null && membershipInfo.TryGetValue(u.Id, out var mInfo))
-                ? mInfo.Role
+            var effectiveRole = (membershipInfo != null && membershipInfo.TryGetValue(u.Id, out var rInfo))
+                ? rInfo.Role
                 : u.Role;
-
             var effectiveScope = (membershipInfo != null && membershipInfo.TryGetValue(u.Id, out var sInfo))
                 ? sInfo.Scope
                 : (effectiveRole == Roles.Admin || effectiveRole == StoreRoles.TenantOwner
                     ? Domain.Constants.SalesVisibilityScope.AllSales
                     : Domain.Constants.SalesVisibilityScope.OwnSalesOnly);
+            var effectiveIsActive = (membershipInfo != null && membershipInfo.TryGetValue(u.Id, out var aInfo))
+                ? (u.IsActive && aInfo.IsActive)
+                : u.IsActive;
 
             var assignedSections = (effectiveRole == Roles.Admin || effectiveRole == StoreRoles.TenantOwner)
                 ? Sections.All.ToList()
@@ -97,7 +115,7 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, UserListRespo
                 u.FullName,
                 u.PhoneNumber,
                 effectiveRole,
-                u.IsActive,
+                effectiveIsActive,
                 assignedSections,
                 u.CreatedAtUtc,
                 u.Username,

@@ -79,7 +79,7 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
           <div class="h-8 w-[1px] bg-[#453157]"></div>
           <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#30213D] border border-[#453157] text-[11px] text-[#FCD34D]">
             <span>ℹ️</span>
-            <span>الآجل يخص الفاتورة ولا يعدل رصيد العميل العام</span>
+            <span>تحديث أرصدة الفواتير والعملاء تلقائياً</span>
           </div>
         </div>
       </div>

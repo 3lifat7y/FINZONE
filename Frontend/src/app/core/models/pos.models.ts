@@ -119,6 +119,10 @@ export interface CustomerLookupDto {
   name: string;
   phoneNumber: string;
   outstandingBalance: number;
+  allergies?: string | null;
+  chronicConditions?: string | null;
+  insuranceProvider?: string | null;
+  discountRate?: number | null;
 }
 
 export interface PosCatalogCategoryDto {

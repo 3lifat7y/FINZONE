@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, NgZone, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, effect, HostListener, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -8,6 +8,9 @@ import { DashboardService } from '../../core/services/dashboard.service';
 import { PosService } from '../../core/services/pos.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
+import { InventoryService } from '../../core/services/inventory.service';
+import { IndustryContextService } from '../../core/services/industry-context.service';
+import { InventoryBatchDto } from '../../core/models/inventory.models';
 import { TodaySalesInvoiceSummaryDto, LowStockAlertItemDto } from '../../core/models/dashboard.models';
 import { SalesInvoiceDraftSummaryDto, SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
@@ -289,7 +292,7 @@ export interface DashboardGroup {
               </span>
             </div>
             <div class="text-[10px] text-[#737C75] dark:text-[#A69AA8] flex items-center justify-between">
-              <span>إنستاباي / فودافون</span>
+              <span>إنستاباي / المحفظة الإلكترونية</span>
               <span class="text-blue-700 dark:text-[#60A5FA] font-semibold">إلكتروني</span>
             </div>
           </div>
@@ -803,6 +806,53 @@ export interface DashboardGroup {
         } <!-- end @if Sales drafts -->
       </div>
       } <!-- end @if Sales || Inventory -->
+
+      <!-- Pharmacy Expiry & Batch Alerts Widget -->
+      @if (industryContext.industryCode() === 'HEALTHCARE_PHARMACY' && authService.hasSection('Inventory')) {
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1F23] border border-[#D0DCD2] dark:border-[#2D3339] shadow-sm space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-[#D0DCD2] dark:border-[#2D3339]">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-bold text-[#111315] dark:text-[#F4EFF8]">⏰ تنبيهات صلاحية التشغيلات (خلال 90 يوماً)</h3>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-[#78350F] text-amber-800 dark:text-[#FCD34D] text-xs font-mono font-bold">
+              {{ expiringBatches().length }}
+            </span>
+          </div>
+
+          @if (expiringBatches().length === 0) {
+            <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-center text-xs text-emerald-800 dark:text-[#86EFAC] border border-emerald-200 dark:border-emerald-800">
+              جميع التشغيلات الدوائية ضمن نطاق الصلاحية الآمن (أكثر من 90 يوماً).
+            </div>
+          } @else {
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              @for (b of expiringBatches().slice(0, 6); track b.id) {
+                <a
+                  [routerLink]="['/inventory', b.productId]"
+                  class="p-3 rounded-xl bg-[#F8FAF8] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:border-amber-400 transition-colors flex items-center justify-between gap-2 text-xs"
+                >
+                  <div class="min-w-0">
+                    <div class="font-bold text-[#111315] dark:text-[#F4EFF8] truncate">{{ b.productName }}</div>
+                    <div class="text-[10px] font-mono text-[#555E57] dark:text-[#A69AA8]">تشغيلة: {{ b.batchNumber }}</div>
+                  </div>
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
+                    [ngClass]="b.isExpired ? 'bg-red-100 text-red-800 dark:bg-[#7F1D1D] dark:text-[#FCA5A5]' : 'bg-amber-100 text-amber-800 dark:bg-[#78350F] dark:text-[#FCD34D]'"
+                  >
+                    {{ b.isExpired ? 'منتهي' : ('متبقي ' + b.daysUntilExpiry + ' يوم') }}
+                  </span>
+                </a>
+              }
+            </div>
+          }
+
+          <a
+            routerLink="/pharmacy/batches"
+            class="block w-full text-center py-2.5 rounded-xl bg-[#F3F5F3] dark:bg-[#25292E] border border-[#D0DCD2] dark:border-[#2D3339] hover:bg-[#E4ECE5] dark:hover:bg-[#2D3339] text-xs font-bold text-[#111315] dark:text-[#E5DEEC] transition-colors"
+          >
+            عرض سجل التشغيلات والصلاحية الكامل
+          </a>
+        </div>
+      }
     </div>
 
     <!-- Active Drafts Drawer Modal — Only rendered for operators with Sales permission -->
@@ -835,11 +885,15 @@ export interface DashboardGroup {
 export class DashboardOverviewComponent implements OnInit, OnDestroy {
   readonly dashboardService = inject(DashboardService);
   readonly authService = inject(AuthService);
+  readonly industryContext = inject(IndustryContextService);
+  private readonly inventoryService = inject(InventoryService);
   private readonly ngZone = inject(NgZone);
   private readonly posService = inject(PosService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
+
+  readonly expiringBatches = signal<InventoryBatchDto[]>([]);
 
   readonly searchQuery = signal<string>('');
   readonly isDraftsDrawerOpen = signal<boolean>(false);
@@ -993,6 +1047,15 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
         dest.safeIconSvg = this.sanitizer.bypassSecurityTrustHtml(dest.iconSvg);
       }
     }
+
+    effect(() => {
+      if (this.industryContext.industryCode() === 'HEALTHCARE_PHARMACY' && this.authService.hasSection('Inventory')) {
+        this.inventoryService.getBatches(90, true).subscribe({
+          next: (batches) => this.expiringBatches.set(batches || []),
+          error: () => {}
+        });
+      }
+    });
   }
 
 
@@ -1035,6 +1098,12 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
         // Handled via dashboardService.error signal
       }
     });
+    if (this.industryContext.industryCode() === 'HEALTHCARE_PHARMACY' && this.authService.hasSection('Inventory')) {
+      this.inventoryService.getBatches(90, true).subscribe({
+        next: (batches) => this.expiringBatches.set(batches || []),
+        error: () => {}
+      });
+    }
   }
 
   refreshData(): void {

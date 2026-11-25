@@ -312,7 +312,7 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
                       {{ prod.name }}
                     </a>
                     <span class="text-[11px] text-[#B9AFC2] block truncate">
-                      {{ prod.categoryName }} • {{ prod.supplierName }}
+                      {{ prod.categoryName || 'بدون تصنيف' }}@if (prod.supplierName) { • {{ prod.supplierName }} }
                     </span>
                   </div>
                   <div>

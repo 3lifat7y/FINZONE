@@ -286,32 +286,32 @@ const RESTAURANT_ICONS = ['🍔', '🍕', '🍗', '🥗', '🌯', '🥤', '☕',
                   (ngModelChange)="setFoodField('isQuickKey', $event)"
                   class="accent-[#F2BE45]"
                 />
-                <span class="font-semibold text-[#F4EFF8]">⚡ تثبيت في شريط المنفرقات السريعة</span>
+                <span class="font-semibold text-[#F4EFF8]">⚡ تثبيت في شريط المتفرقات السريعة</span>
               </label>
             </div>
 
             @if (isScaleItem()) {
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-[#065F46]/20 border border-[#10B981]/50">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-emerald-50 border border-emerald-300 dark:bg-[#065F46]/20 dark:border-[#10B981]/50">
                 <div>
-                  <label class="block text-[#6EE7B7] font-medium mb-1">كود الميزان (PLU Code)</label>
+                  <label class="block text-emerald-800 dark:text-[#6EE7B7] font-medium mb-1">كود الميزان (PLU Code)</label>
                   <input
                     type="text"
                     maxlength="20"
                     [ngModel]="pluCode()"
                     (ngModelChange)="setFoodField('pluCode', $event)"
                     placeholder="مثال: 20105"
-                    class="w-full rounded-lg bg-[#1C1426] border border-[#10B981]/40 text-[#F4EFF8] font-mono px-3 py-2 text-xs"
+                    class="w-full rounded-lg bg-white border border-emerald-300 text-slate-900 dark:bg-[#1C1426] dark:border-[#10B981]/40 dark:text-[#F4EFF8] font-mono px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label class="block text-[#6EE7B7] font-medium mb-1">وزن العبوة الفارغة الافتراضي (Tare بالجرام)</label>
+                  <label class="block text-emerald-800 dark:text-[#6EE7B7] font-medium mb-1">وزن العبوة الفارغة الافتراضي (Tare بالجرام)</label>
                   <input
                     type="number"
                     min="0"
                     [ngModel]="defaultTareGrams()"
                     (ngModelChange)="setFoodField('defaultTareGrams', $event)"
                     placeholder="مثال: 15"
-                    class="w-full rounded-lg bg-[#1C1426] border border-[#10B981]/40 text-[#F4EFF8] font-mono px-3 py-2 text-xs"
+                    class="w-full rounded-lg bg-white border border-emerald-300 text-slate-900 dark:bg-[#1C1426] dark:border-[#10B981]/40 dark:text-[#F4EFF8] font-mono px-3 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -736,7 +736,7 @@ export class IndustryProductAttributesFormComponent implements OnInit {
         return {
           icon: '🛒',
           title: 'خصائص الميزان والصلاحية والوحدات',
-          subtitle: 'أكواد PLU، وزن العبوة الفارغة، المنفرقات السريعة، والباركود الغذائي',
+          subtitle: 'أكواد PLU، وزن العبوة الفارغة، المتفرقات السريعة، والباركود الغذائي',
           badge: 'السوبرماركت والمحامص'
         };
       case 'RETAIL_FASHION':

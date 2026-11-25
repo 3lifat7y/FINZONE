@@ -19,7 +19,8 @@ import {
   UpdatePurchaseInvoiceRequest,
   PurchaseInvoiceDto,
   PurchaseItemInputDto,
-  PurchaseDraftSnapshot
+  PurchaseDraftSnapshot,
+  PurchaseDraftLineItem
 } from '../../core/models/purchase.models';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
@@ -184,23 +185,21 @@ interface LineItemView {
 
       <!-- Invariant Info Banners -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <!-- DEC-05 Uniqueness Invariant -->
+        <!-- Uniqueness Info -->
         <div class="p-3.5 rounded-xl bg-[#1E1B4B]/70 border border-[#4338CA] text-xs text-[#C7D2FE] flex items-start gap-2.5 shadow-md">
-          
           <div>
-            <span class="font-bold text-[#A5B4FC]">رقم الفاتورة فريد عالمياً (DEC-05):</span>
+            <span class="font-bold text-[#A5B4FC]">رقم الفاتورة فريد عبر كافة الموردين:</span>
             <p class="text-[11px] text-[#E0E7FF] mt-0.5">
-              يجب أن يكون رقم فاتورة المشتريات فريداً عبر كافة الموردين في النظام، ولا يمكن تكراره.
+              يجب أن يكون رقم فاتورة المشتريات فريداً في النظام ولا يمكن تكراره.
             </p>
           </div>
         </div>
 
-        <!-- DEC-11 Stock Initialization Invariant -->
-        <div class="p-3.5 rounded-xl bg-[#14532D]/40 border border-[#22C55E]/60 text-xs text-[#BBF7D0] flex items-start gap-2.5 shadow-md">
-          
+        <!-- Stock Initialization Info -->
+        <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-[#14532D]/40 border border-emerald-300 dark:border-[#22C55E]/60 text-xs text-emerald-950 dark:text-[#BBF7D0] flex items-start gap-2.5 shadow-md">
           <div>
-            <span class="font-bold text-[#86EFAC]">تهيئة المخزون الفعلي بالاستلام (DEC-11):</span>
-            <p class="text-[11px] text-[#DCFCE7] mt-0.5">
+            <span class="font-bold text-emerald-800 dark:text-[#86EFAC]">تهيئة المخزون الفعلي بالاستلام:</span>
+            <p class="text-[11px] text-emerald-900 dark:text-[#DCFCE7] mt-0.5">
               حفظ المسودة لا يغير المخزون؛ تأكيد الاستلام الفعلي ينشئ رصيد المخزون الأولي للأصناف الجديدة.
             </p>
           </div>
@@ -241,7 +240,7 @@ interface LineItemView {
                   </span>
                 }
                 @case ('SAVED') {
-                  <span class="flex items-center gap-1 text-[#86EFAC] font-medium">
+                  <span class="flex items-center gap-1 text-emerald-800 dark:text-[#86EFAC] font-medium">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <span>تم الحفظ على السيرفر {{ lastSavedAt() | date:'HH:mm:ss' }}</span>
                   </span>
@@ -255,7 +254,9 @@ interface LineItemView {
                 @case ('LOCAL_ONLY') {
                   <span class="flex items-center gap-1 text-[#A5B4FC]">
                     <svg class="w-3.5 h-3.5 text-[#A5B4FC]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-                    <span>محفوظة محلياً (اختر المورد للحفظ على السيرفر)</span>
+                    <span>
+                      {{ purchaseForm.get('supplierId')?.value ? 'محفوظة محلياً (جاهزة للحفظ على السيرفر)' : 'محفوظة محلياً (اختر المورد للحفظ على السيرفر)' }}
+                    </span>
                   </span>
                 }
                 @case ('SAVE_FAILED') {
@@ -367,13 +368,13 @@ interface LineItemView {
             </div>
 
             <!-- Mobile Guidance Banner -->
-            <div class="flex md:hidden p-3 rounded-xl bg-[#F2BE45]/15 border border-[#F2BE45]/60 text-xs text-[#F2BE45] flex-col gap-2 shadow-md animate-fade-in">
+            <div class="flex md:hidden p-3 rounded-xl bg-amber-50 dark:bg-[#F2BE45]/15 border border-amber-300 dark:border-[#F2BE45]/60 text-xs text-amber-900 dark:text-[#F2BE45] flex-col gap-2 shadow-md animate-fade-in">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                  <svg class="w-4 h-4 text-amber-700 dark:text-[#F2BE45] flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                   <span>
                     أدخل كمية الصنف 
-                    <strong class="text-white font-bold">[{{ getPendingProductName() }}]</strong>
+                    <strong class="text-[#111315] dark:text-white font-bold">[{{ getPendingProductName() }}]</strong>
                   </span>
                 </div>
                 <button
@@ -384,8 +385,8 @@ interface LineItemView {
                   حقل الكمية
                 </button>
               </div>
-              <p class="text-[11px] text-[#F4EFF8]/90">
-                ثم اضغط على زر <span class="font-bold text-[#F2BE45]">"تأكيد الكمية والمنتج التالي"</span> في بطاقة الصنف بالأسفل.
+              <p class="text-[11px] text-amber-900 dark:text-[#F4EFF8]/90">
+                ثم اضغط على زر <span class="font-bold text-amber-950 dark:text-[#F2BE45]">"تأكيد الكمية والمنتج التالي"</span> في بطاقة الصنف بالأسفل.
               </p>
             </div>
           }
@@ -394,7 +395,7 @@ interface LineItemView {
           @if (workflowState() === 'READY_FOR_NEXT_PRODUCT' && !pendingQuantityProductId() && lineItems().length > 0) {
             <div class="block md:hidden p-3 rounded-xl bg-[#30213D] border border-[#F2BE45]/60 text-xs shadow-lg animate-fade-in space-y-2.5">
               <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-[#86EFAC] font-bold text-xs">
+                <div class="flex items-center gap-2 text-emerald-800 dark:text-[#86EFAC] font-bold text-xs">
                   <span class="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse"></span>
                   <span>تم تأكيد الكمية — جاهز للمنتج التالي</span>
                 </div>
@@ -796,8 +797,10 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
 
   readonly isEditMode = signal<boolean>(false);
   readonly editingInvoiceId = signal<number | null>(null);
+  readonly editingInvoiceStatus = signal<string | null>(null);
   readonly isLoadingDetails = signal<boolean>(false);
   private isPatchingOrLoading = false;
+  private hasConfirmedReceiving = false;
   readonly isSubmitting = signal<boolean>(false);
   readonly confirmingAfterSave = signal<boolean>(false);
   readonly conflictError = signal<string | null>(null);
@@ -935,6 +938,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
           return;
         }
 
+        this.editingInvoiceStatus.set(invoice.status);
         const localSnap = this.purchaseDraftService.getDraftSnapshotById(id);
         const serverLines: LineItemView[] = (invoice.items || []).map((it) => ({
           productId: it.productId,
@@ -942,18 +946,28 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
           barcodeNumber: it.barcodeNumber || null,
           quantity: it.quantity,
           actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
-          lineTotal: it.lineTotal
+          lineTotal: it.lineTotal,
+          productVariantId: it.productVariantId ?? null,
+          variantLabel: it.variantLabel ?? null,
+          batchNumber: it.batchNumber ?? '',
+          expiryDate: it.expiryDate ? it.expiryDate.substring(0, 10) : '',
+          serialNumbersText: it.serialNumbers && it.serialNumbers.length > 0 ? it.serialNumbers.join('\n') : ''
         }));
 
         let linesToUse = serverLines;
-        if (localSnap && localSnap.draftId === id && localSnap.items && localSnap.items.length >= serverLines.length && localSnap.items.length > 0) {
+        if (invoice.status === 'Draft' && localSnap && localSnap.draftId === id && localSnap.items && localSnap.items.length >= serverLines.length && localSnap.items.length > 0) {
           linesToUse = localSnap.items.map((it) => ({
             productId: it.productId,
             productName: it.productName,
             barcodeNumber: it.barcodeNumber || null,
             quantity: it.quantity,
             actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
-            lineTotal: it.lineTotal
+            lineTotal: it.lineTotal,
+            productVariantId: it.productVariantId ?? null,
+            variantLabel: it.variantLabel ?? null,
+            batchNumber: it.batchNumber ?? '',
+            expiryDate: it.expiryDate ? it.expiryDate.substring(0, 10) : '',
+            serialNumbersText: it.serialNumbersText ?? ''
           }));
         }
 
@@ -1062,6 +1076,10 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
    * on failure unless the user explicitly acknowledges the risk.
    */
   canDeactivate(): Observable<boolean> | Promise<boolean> | boolean {
+    if (this.hasConfirmedReceiving || this.editingInvoiceStatus() === 'Received') {
+      return true;
+    }
+
     if (this.isSubmitting()) {
       return false;
     }
@@ -1090,14 +1108,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
 
     if (hasSupplier && hasValidItems) {
       const invoiceNumber = formRaw.invoiceNumber ? formRaw.invoiceNumber.trim() : '';
-      const lines = this.lineItems().map((it) => ({
-        productId: it.productId,
-        productName: it.productName,
-        barcodeNumber: it.barcodeNumber,
-        quantity: it.quantity,
-        actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
-        lineTotal: it.lineTotal
-      }));
+      const lines = this.buildDraftLineItems();
 
       return this.purchaseDraftService.flushPendingSave(
         this.editingInvoiceId(),
@@ -1146,22 +1157,31 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
     this.triggerAutoSave();
   }
 
+  private buildDraftLineItems(): PurchaseDraftLineItem[] {
+    return this.lineItems().map((it) => ({
+      productId: it.productId,
+      productName: it.productName,
+      barcodeNumber: it.barcodeNumber,
+      quantity: it.quantity,
+      actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
+      lineTotal: it.lineTotal,
+      productVariantId: it.productVariantId ?? null,
+      variantLabel: it.variantLabel ?? null,
+      batchNumber: it.batchNumber?.trim() || null,
+      expiryDate: it.expiryDate?.trim() || null,
+      serialNumbersText: it.serialNumbersText ?? null
+    }));
+  }
+
   triggerAutoSave(): void {
-    if (this.isLoadingDetails() || this.isPatchingOrLoading) return;
+    if (this.isLoadingDetails() || this.isPatchingOrLoading || this.hasConfirmedReceiving || this.editingInvoiceStatus() === 'Received') return;
     const formRaw = this.purchaseForm.getRawValue();
     this.purchaseDraftService.notifyChange(
       this.editingInvoiceId(),
       formRaw.invoiceNumber,
       formRaw.supplierId,
       formRaw.invoiceDate,
-      this.lineItems().map((it) => ({
-        productId: it.productId,
-        productName: it.productName,
-        barcodeNumber: it.barcodeNumber,
-        quantity: it.quantity,
-        actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
-        lineTotal: it.lineTotal
-      }))
+      this.buildDraftLineItems()
     );
   }
 
@@ -1490,6 +1510,21 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
   }
 
   saveInvoice(confirmReceivingDirectly: boolean): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+
+    if (!this.isEditMode()) {
+      const autoSavedId = this.purchaseDraftService.activeDraftId();
+      if (autoSavedId) {
+        this.isEditMode.set(true);
+        this.editingInvoiceId.set(autoSavedId);
+      } else if (this.purchaseDraftService.isAutoSaving()) {
+        this.toastService.showInfo('جاري الحفظ التلقائي للمسودة، يرجى الانتظار لحظة...');
+        return;
+      }
+    }
+
     if (confirmReceivingDirectly) {
       if (this.isConfirmReceivingDisabled()) {
         if (this.purchaseForm.get('supplierId')?.invalid) {
@@ -1617,10 +1652,12 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
   private confirmReceivingAfterSave(invoiceId: number, invoiceNumber: string): void {
     this.purchasesService.confirmReceiving(invoiceId).subscribe({
       next: () => {
+        this.hasConfirmedReceiving = true;
+        this.editingInvoiceStatus.set('Received');
         this.isSubmitting.set(false);
-        this.purchaseDraftService.clearWorkingDraft();
+        this.purchaseDraftService.clearWorkingDraft(invoiceId);
         this.toastService.showSuccess(
-          `تم إنشاء الفاتورة ${invoiceNumber} وتأكيد استلامها وإيداع كمياتها في المخزن الفعلي بنجاح (DEC-11)`
+          `تم إنشاء الفاتورة ${invoiceNumber} وتأكيد استلامها وإيداع كمياتها في المخزن الفعلي بنجاح`
         );
         this.router.navigate(['/purchases', invoiceId]);
       },

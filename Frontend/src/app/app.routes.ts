@@ -98,16 +98,7 @@ export const routes: Routes = [
         path: 'retail-food/scale-plu',
         canActivate: [sectionGuard('Products'), industryGuard('RETAIL_FOOD', 'FOOD_GROCERY')],
         loadComponent: () =>
-          import('./features/industry-modules/industry-module-hub.component').then((m) => m.IndustryModuleHubComponent),
-        data: {
-          title: 'أكواد الميزان والباركود الموزون (PLU)',
-          subtitle: 'ربط أصناف الجبن واللحوم والمحامص بأكواد الميزان وأوزان التصفير',
-          icon: '⚖️',
-          primaryActionLabel: 'دليل الأصناف الغذائية',
-          primaryActionRoute: '/products',
-          phaseNote: 'محلل باركود الميزان ScaleBarcodeParser مفعّل في النظام، وسيتم ربط أكواد PLU بنموذج المنتج في المرحلة 2.',
-          features: ['تخصيص كود PLU لكل صنف موزون', 'ضبط وزن العبوة الفارغة (Tare)', 'تحديد سعر الكيلو والجرام', 'تصدير جدول الميزان']
-        }
+          import('./features/industry-modules/scale-plu-page.component').then((m) => m.ScalePluPageComponent),
       },
       {
         path: 'fashion/attributes',
@@ -134,16 +125,7 @@ export const routes: Routes = [
         path: 'pharmacy/substitutes',
         canActivate: [sectionGuard('Products'), industryGuard('HEALTHCARE_PHARMACY')],
         loadComponent: () =>
-          import('./features/industry-modules/industry-module-hub.component').then((m) => m.IndustryModuleHubComponent),
-        data: {
-          title: 'دليل البدائل والمادة الفعالة',
-          subtitle: 'ربط الأدوية بالاسم العلمي والتركيز لتوفير البديل المتاح فوراً عند النقص',
-          icon: '🧬',
-          primaryActionLabel: 'دليل الأدوية والمستحضرات',
-          primaryActionRoute: '/products',
-          phaseNote: 'محرك البحث عن البدائل يعمل في POS، وسيتم إدراج حقول المادة الفعالة في شاشة الدواء ضمن المرحلة 2 و 3.',
-          features: ['الفهرسة بالاسم العلمي والمادة الفعالة', 'التركيز والشكل الصيدلاني', 'تحديد عدد الأشرطة بالعلبة للتجزئة', 'إبراز البدائل المتوفرة بالمخزن']
-        }
+          import('./features/industry-modules/pharmacy-substitutes-page.component').then((m) => m.PharmacySubstitutesPageComponent),
       },
       {
         path: 'electronics/serials',

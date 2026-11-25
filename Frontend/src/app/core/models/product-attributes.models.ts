@@ -191,7 +191,7 @@ export function formatProductAttributeBadges(
     badges.push({ label: 'الميزان', value: `${pluText}${tareText}`, tone: 'green' });
   }
   if (attrs.isQuickKey) {
-    badges.push({ label: 'اختصار الكاشير', value: 'مثبت في المنفرقات السريعة', tone: 'green' });
+    badges.push({ label: 'اختصار الكاشير', value: 'مثبت في المتفرقات السريعة', tone: 'green' });
   }
 
   // Fashion

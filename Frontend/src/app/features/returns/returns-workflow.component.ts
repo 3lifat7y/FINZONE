@@ -490,7 +490,7 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
           <div class="w-full max-w-md rounded-2xl bg-[#1C1426] border border-[#F2BE45] p-5 space-y-4 text-right">
             <h3 class="text-base font-bold text-[#F4EFF8]">استبدال مباشر للأزياء (Exchange)</h3>
             <p class="text-xs text-[#B9AFC2]">اختر الموديل والمقاس البديل لإتمام الاستبدال وحساب فرق السعر آلياً.</p>
-            <div>
+            <div class="relative z-30">
               <label class="block text-xs text-[#B9AFC2] mb-1">بحث عن الصنف البديل:</label>
               <app-product-search
                 placeholder="اكتب اسم الموديل أو امسح الباركود..."
@@ -499,7 +499,7 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
             </div>
             @if (replacementProductName) {
               <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] space-y-2 text-xs">
-                <p class="font-bold text-[#E9FF78]">البديل المختار: {{ replacementProductName }}</p>
+                <p class="font-bold text-[#111315] dark:text-[#E9FF78]">البديل المختار: {{ replacementProductName }}</p>
                 @if (replacementVariants.length > 0) {
                   <label class="block text-[#B9AFC2]">المقاس / اللون البديل:</label>
                   <select [(ngModel)]="replacementVariantId" class="w-full px-3 py-2 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8]">

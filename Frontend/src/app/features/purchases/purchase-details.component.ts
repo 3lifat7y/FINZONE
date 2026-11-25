@@ -50,13 +50,13 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
             @if (invoice()) {
               @switch (invoice()?.status) {
                 @case ('Draft') {
-                  <app-badge variant="warning">مسودة (Draft)</app-badge>
+                  <app-badge variant="warning">مسودة</app-badge>
                 }
                 @case ('Received') {
                   <app-badge variant="success">مستلمة (في المخزن)</app-badge>
                 }
                 @case ('Cancelled') {
-                  <app-badge variant="danger">ملغاة (Cancelled)</app-badge>
+                  <app-badge variant="danger">ملغاة</app-badge>
                 }
               }
             }
@@ -241,12 +241,11 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
           </div>
         </div>
 
-        <!-- Line Items Table (Frozen Prices REQ-PUR-03) -->
+        <!-- Line Items Table -->
         <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
           <div class="flex items-center justify-between border-b border-[#453157] pb-3">
             <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2">
-              
-              <span>أصناف الفاتورة والأسعار الفعلية المجمدة (REQ-PUR-03)</span>
+              <span>أصناف الفاتورة والأسعار والتشغيلات</span>
             </h2>
             <span class="text-xs text-[#B9AFC2]">
               إجمالي الأصناف: <strong class="text-[#F2BE45]">{{ invoice()?.items?.length || 0 }}</strong>
@@ -258,9 +257,11 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
               <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold">
                 <tr>
                   <th class="px-4 py-3">#</th>
-                  <th class="px-4 py-3">اسم المنتج في الدليل</th>
+                  <th class="px-4 py-3">اسم الصنف</th>
                   <th class="px-4 py-3 text-center">الكمية المستلمة</th>
-                  <th class="px-4 py-3">سعر الشراء الفعلي للوحدة</th>
+                  <th class="px-4 py-3">رقم التشغيلة</th>
+                  <th class="px-4 py-3">تاريخ الانتهاء</th>
+                  <th class="px-4 py-3">سعر الشراء للوحدة</th>
                   <th class="px-4 py-3">إجمالي البند</th>
                 </tr>
               </thead>
@@ -271,6 +272,12 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
                     <td class="px-4 py-3 font-bold text-[#F4EFF8]">{{ item.productName }}</td>
                     <td class="px-4 py-3 text-center font-bold text-[#F2BE45] font-mono">
                       {{ item.quantity }} عبوة
+                    </td>
+                    <td class="px-4 py-3 font-mono text-[#E5DEEC]">
+                      {{ item.batchNumber || '—' }}
+                    </td>
+                    <td class="px-4 py-3 font-mono text-[#E5DEEC]">
+                      {{ item.expiryDate ? (item.expiryDate | date:'yyyy/MM/dd') : '—' }}
                     </td>
                     <td class="px-4 py-3 font-mono text-[#D99B32]">
                       {{ item.actualPurchasePricePerUnit | number:'1.2-2' }} {{ '' | storeCurrency }}

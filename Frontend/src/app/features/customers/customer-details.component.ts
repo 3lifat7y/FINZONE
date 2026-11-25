@@ -126,9 +126,9 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
                 </span>
                 <span class="text-sm font-bold text-[#D99B32]">{{ '' | storeCurrency }}</span>
                 @if ((customer()?.outstandingBalance ?? 0) > 0) {
-                  <span class="text-xs text-[#FCD34D] font-bold">(مدين للمتجر)</span>
+                  <span class="text-xs text-[#FCD34D] font-bold">(مدين)</span>
                 } @else if ((customer()?.outstandingBalance ?? 0) < 0) {
-                  <span class="text-xs text-[#4ADE80] font-bold">(دائن للمتجر)</span>
+                  <span class="text-xs text-[#4ADE80] font-bold">(دائن)</span>
                 } @else {
                   <span class="text-xs text-[#B9AFC2]">(خالص / بدون مديونية)</span>
                 }
@@ -143,6 +143,28 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
               تسجيل تسوية مالية
             </button>
           </div>
+
+          <!-- Medical & Insurance Profile (Pharmacy) -->
+          @if (customer()?.allergies || customer()?.chronicConditions || customer()?.insuranceProvider || (customer()?.discountRate ?? 0) > 0) {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="p-3 rounded-xl bg-[#7F1D1D]/30 border border-[#EF4444]/40 space-y-1">
+                <span class="text-[11px] text-[#FCA5A5] font-semibold">الحساسية الدوائية</span>
+                <p class="font-bold text-[#F4EFF8] text-xs">{{ customer()?.allergies || 'لا توجد' }}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-[#30213D]/40 border border-[#453157] space-y-1">
+                <span class="text-[11px] text-[#B9AFC2]">الأمراض المزمنة</span>
+                <p class="font-bold text-[#F4EFF8] text-xs">{{ customer()?.chronicConditions || 'لا توجد' }}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-[#30213D]/40 border border-[#453157] space-y-1">
+                <span class="text-[11px] text-[#B9AFC2]">شركة التأمين / التعاقد</span>
+                <p class="font-bold text-[#F4EFF8] text-xs">{{ customer()?.insuranceProvider || 'نقدي (بدون تأمين)' }}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-[#14532D]/40 border border-[#22C55E]/40 space-y-1">
+                <span class="text-[11px] text-[#86EFAC] font-semibold">نسبة خصم التعاقد</span>
+                <p class="font-bold font-mono text-[#86EFAC] text-sm">{{ customer()?.discountRate ?? 0 }}%</p>
+              </div>
+            </div>
+          }
 
           <!-- System Invariant Banner -->
           <div class="p-3.5 rounded-xl bg-[#78350F]/20 border border-[#F59E0B]/40 text-xs text-[#FCD34D] flex items-start gap-2.5">

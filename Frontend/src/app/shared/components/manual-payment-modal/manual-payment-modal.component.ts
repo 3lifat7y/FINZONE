@@ -45,7 +45,7 @@ import { ManualPaymentConfigurationDto, PaymentTransactionDto } from '../../../c
                     'text-[#5A6860] dark:text-[#9BAAA0] hover:text-[#111315] dark:hover:text-[#F3F5F3]': selectedMethod()?.methodCode !== method.methodCode
                   }"
                 >
-                  {{ method.methodCode === 'VodafoneCash' ? 'فودافون كاش' : method.methodCode === 'InstaPay' ? 'انستاباي' : 'واتساب' }}
+                  {{ method.methodCode === 'VodafoneCash' ? 'المحفظة الإلكترونية' : method.methodCode === 'InstaPay' ? 'انستاباي' : 'واتساب' }}
                 </button>
               }
             </div>

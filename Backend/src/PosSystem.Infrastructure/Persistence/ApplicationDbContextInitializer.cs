@@ -206,10 +206,10 @@ public class ApplicationDbContextInitializer
         {
             vfCash = new ManualPaymentConfiguration(
                 ManualPaymentMethodCodes.VodafoneCash,
-                "فودافون كاش (Vodafone Cash)",
+                "المحفظة الإلكترونية (E-Wallet)",
                 "01000000000",
                 "MONO Subscriptions",
-                "قم بتحويل قيمة الاشتراك إلى محفظة فودافون كاش الموضحة، ثم أدخل رقم الهاتف المحول منه وارفع صورة إيصال التحويل.",
+                "قم بتحويل قيمة الاشتراك إلى المحفظة الإلكترونية الموضحة، ثم أدخل رقم الهاتف المحول منه وارفع صورة إيصال التحويل.",
                 true);
             await _context.ManualPaymentConfigurations.AddAsync(vfCash);
             hasChanges = true;

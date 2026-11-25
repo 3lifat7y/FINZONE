@@ -347,9 +347,11 @@ export class PurchaseDraftService implements OnDestroy {
       return of(null);
     }
 
-    if (this.isSaveInFlight && !isExplicitSave) {
-      this.pendingSnapshotToSave = { snapshot, version, isExplicitSave };
-      this.autoSaveStatus.set('SAVING');
+    if (this.isSaveInFlight) {
+      if (!isExplicitSave) {
+        this.pendingSnapshotToSave = { snapshot, version, isExplicitSave };
+        this.autoSaveStatus.set('SAVING');
+      }
       return of(null);
     }
 
@@ -361,11 +363,20 @@ export class PurchaseDraftService implements OnDestroy {
     this.autoSaveStatus.set('SAVING');
     this.saveError.set(null);
 
-    const itemsPayload = snapshot.items.map((it) => ({
-      productId: it.productId,
-      quantity: it.quantity!,
-      actualPurchasePricePerUnit: it.actualPurchasePricePerUnit
-    }));
+    const itemsPayload = snapshot.items.map((it) => {
+      const serials = it.serialNumbersText
+        ? it.serialNumbersText.split(/[\r\n,]+/).map((s) => s.trim().toUpperCase()).filter((s) => s.length > 0)
+        : [];
+      return {
+        productId: it.productId,
+        quantity: it.quantity!,
+        actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
+        productVariantId: it.productVariantId ?? null,
+        batchNumber: it.batchNumber?.trim() || null,
+        expiryDate: it.expiryDate?.trim() || null,
+        serialNumbers: serials.length > 0 ? serials : null
+      };
+    });
 
     const save$ = snapshot.draftId
       ? this.purchasesService.updatePurchase(snapshot.draftId, {

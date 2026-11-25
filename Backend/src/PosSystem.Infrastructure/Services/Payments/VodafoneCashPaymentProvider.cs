@@ -17,7 +17,7 @@ public class VodafoneCashPaymentProvider : IManualPaymentProvider
     }
 
     public string ProviderCode => ManualPaymentMethodCodes.VodafoneCash;
-    public string DisplayName => "فودافون كاش (Vodafone Cash)";
+    public string DisplayName => "المحفظة الإلكترونية (E-Wallet)";
     public string ProviderType => PaymentProviderType.Manual;
 
     public async Task<PaymentInstructions> GetPaymentInstructionsAsync(
@@ -48,7 +48,7 @@ public class VodafoneCashPaymentProvider : IManualPaymentProvider
     {
         if (string.IsNullOrWhiteSpace(submission.SenderIdentifier))
         {
-            return Task.FromResult(new ProofValidationResult(false, "رقم هاتف محفظة فودافون كاش المحول منها مطلوب."));
+            return Task.FromResult(new ProofValidationResult(false, "رقم هاتف المحفظة الإلكترونية المحول منها مطلوب."));
         }
 
         var normalizedPhone = AppUser.NormalizePhoneNumber(submission.SenderIdentifier);

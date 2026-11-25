@@ -49,14 +49,14 @@ textarea,
 h1, .page-title {
   font-family: var(--font-family-base);
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   line-height: 1.3;
 }
 
 h2, h3, h4 {
   font-family: var(--font-family-base);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   line-height: 1.35;
 }
 
@@ -379,8 +379,11 @@ body.light {
 
   /* Semantic Warning / Draft Banners in Light Mode */
   .bg-\[\#78350F\],
+  .bg-\[\#78350F\]\/30,
   .bg-\[\#78350F\]\/40,
-  .bg-\[\#78350F\]\/60 {
+  .bg-\[\#78350F\]\/50,
+  .bg-\[\#78350F\]\/60,
+  .bg-\[\#78350F\]\/70 {
     background-color: #FFFBEB !important;
     border-color: #FDE68A !important;
     color: #92400E !important;
@@ -390,20 +393,25 @@ body.light {
   .bg-\[\#78350F\]\/60 .text-\[\#FCD34D\],
   .bg-\[\#78350F\]\/40 .text-\[\#FDBA74\],
   .text-\[\#FCD34D\],
+  .text-\[\#FDE68A\],
+  .text-\[\#FEF3C7\],
   .text-\[\#FDBA74\] {
     color: #92400E !important;
   }
 
   /* Semantic Danger / Stock Shortage Banners in Light Mode */
+  .bg-\[\#7F1D1D\],
   .bg-\[\#7F1D1D\]\/30,
   .bg-\[\#7F1D1D\]\/40,
   .bg-\[\#7F1D1D\]\/50,
   .bg-\[\#7F1D1D\]\/60,
+  .bg-\[\#7F1D1D\]\/70,
   .bg-\[\#450A0A\]\/80 {
     background-color: #FEF2F2 !important;
     border-color: #FECACA !important;
     color: #991B1B !important;
   }
+  .bg-\[\#7F1D1D\] .text-\[\#FCA5A5\],
   .bg-\[\#7F1D1D\]\/40 .text-\[\#FCA5A5\],
   .bg-\[\#7F1D1D\]\/50 .text-\[\#FCA5A5\],
   .bg-\[\#7F1D1D\]\/60 .text-\[\#FCA5A5\],
@@ -412,12 +420,17 @@ body.light {
   }
 
   /* Semantic Success / Available Stock Badges in Light Mode */
+  .bg-\[\#14532D\],
+  .bg-\[\#14532D\]\/30,
   .bg-\[\#14532D\]\/40,
-  .bg-\[\#14532D\]\/60 {
+  .bg-\[\#14532D\]\/50,
+  .bg-\[\#14532D\]\/60,
+  .bg-\[\#14532D\]\/70 {
     background-color: #ECFDF5 !important;
     border-color: #A7F3D0 !important;
     color: #065F46 !important;
   }
+  .bg-\[\#14532D\] .text-\[\#86EFAC\],
   .bg-\[\#14532D\]\/40 .text-\[\#86EFAC\],
   .bg-\[\#14532D\]\/60 .text-\[\#86EFAC\],
   .text-\[\#86EFAC\],
@@ -1092,6 +1105,7 @@ body.dark {
 
   /* Default: HIDE all isolated print containers so none ever bleed into unselected print jobs */
   #thermal-receipt-isolated-container,
+  #test-receipt-isolated-container,
   #kot-ticket-isolated-container,
   #daily-report-isolated-container,
   #sales-history-report-isolated-container,
@@ -1127,6 +1141,7 @@ body.dark {
     app-dashboard-overview > div,
     app-products-list > div,
     app-product-details > div,
+    app-settings-overview > *:not(#test-receipt-isolated-container):not(#barcode-isolated-print-container):not(#sales-history-report-isolated-container),
     app-returns-workflow > div > *:not(#returns-receipt-isolated-container) {
       display: none !important;
     }
@@ -1165,6 +1180,7 @@ body.dark {
 
   body.printing-sales-history-report {
     #thermal-receipt-isolated-container,
+    #test-receipt-isolated-container,
     #daily-report-isolated-container,
     #returns-receipt-isolated-container,
     #barcode-isolated-print-container,
@@ -1204,6 +1220,7 @@ body.dark {
 
   body.printing-barcode-labels {
     #thermal-receipt-isolated-container,
+    #test-receipt-isolated-container,
     #sales-history-report-isolated-container,
     #daily-report-isolated-container,
     #returns-receipt-isolated-container,
@@ -1233,6 +1250,7 @@ body.dark {
   }
 
   body.printing-thermal-receipt #thermal-receipt-isolated-container,
+  body.printing-thermal-receipt #test-receipt-isolated-container,
   body.printing-kot-ticket #kot-ticket-isolated-container {
     display: block !important;
     position: static !important;

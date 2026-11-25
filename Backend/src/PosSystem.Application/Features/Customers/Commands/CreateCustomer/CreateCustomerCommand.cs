@@ -79,6 +79,9 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
             request.DiscountRate);
         _context.Customers.Add(customer);
 
+        // Persist customer first so database-generated customer.Id is available for the initial balance audit record
+        await _context.SaveChangesAsync(cancellationToken);
+
         var currentUserId = _currentUserService.UserId ?? 1;
 
         if (request.InitialBalance != 0m)
@@ -93,9 +96,8 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
                 adjustedAtUtc: DateTime.UtcNow);
 
             _context.CustomerBalanceAdjustments.Add(initialAudit);
+            await _context.SaveChangesAsync(cancellationToken);
         }
-
-        await _context.SaveChangesAsync(cancellationToken);
 
         return new CustomerDto(
             customer.Id,

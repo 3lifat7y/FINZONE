@@ -139,7 +139,7 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
         </div>
 
         <!-- Integrated Customer Balance Alert -->
-        <div class="p-3.5 rounded-xl bg-[#1E3A8A]/30 border border-[#3B82F6]/50 text-xs text-[#93C5FD] flex items-start gap-2.5">
+        <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 dark:bg-[#1E3A8A]/30 dark:border-[#3B82F6]/50 dark:text-[#93C5FD] flex items-start gap-2.5">
           <span class="text-base">ℹ️</span>
           <div class="space-y-0.5">
             <p class="font-bold">تنبيه مالي معتمد:</p>
@@ -151,9 +151,9 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
 
         <!-- Already Fully Paid Banner -->
         @if (invoice()?.remainingAmount === 0) {
-          <div class="p-5 rounded-xl bg-[#14532D]/30 border border-[#22C55E]/50 text-center space-y-3">
+          <div class="p-5 rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-[#14532D]/30 dark:border-[#22C55E]/50 text-center space-y-3">
             
-            <p class="text-sm font-bold text-[#4ADE80]">هذه الفاتورة مسددة بالكامل (100% Paid)</p>
+            <p class="text-sm font-bold text-emerald-700 dark:text-[#4ADE80]">هذه الفاتورة مسددة بالكامل (100% Paid)</p>
             <p class="text-xs text-[#B9AFC2]">لا توجد مبالغ متبقية للتحصيل على هذه الفاتورة.</p>
             <div class="pt-2 flex items-center justify-center gap-2">
               <button
@@ -266,7 +266,7 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
                   <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                   <span>جاري تسجيل الدفعة وتحديث الفاتورة...</span>
                 } @else {
-                  <span>تأكيد تحصيل الدفعة وطباعة الإيصال المحّدث</span>
+                  <span>تأكيد تحصيل الدفعة وطباعة الإيصال المحدّث</span>
                 }
               </button>
             </div>
@@ -279,7 +279,10 @@ import { StoreCurrencyPipe } from '../../shared/pipes/store-currency.pipe';
         [isOpen]="receiptModalOpen()"
         [receipt]="activeReceipt()"
         [isCompletedSale]="true"
+        [completedBannerText]="'تم تحصيل الدفعة وتحديث الفاتورة ورصيد العميل بنجاح'"
+        [completedActionLabel]="'العودة لقائمة الآجل'"
         (closed)="closeReceiptModal()"
+        (newSale)="goBackToCreditList()"
       />
     </div>
   `
@@ -427,5 +430,10 @@ export class OutstandingPaymentCollectionComponent implements OnInit {
   closeReceiptModal(): void {
     this.receiptModalOpen.set(false);
     this.activeReceipt.set(null);
+  }
+
+  goBackToCreditList(): void {
+    this.closeReceiptModal();
+    this.router.navigate(['/sales/credit']);
   }
 }
